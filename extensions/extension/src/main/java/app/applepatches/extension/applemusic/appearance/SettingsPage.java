@@ -27,6 +27,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
+
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -41,10 +43,35 @@ public class SettingsPage {
     public final int cardFill;
     public final int separator;
     public final int systemGray;
-    private final Typeface regular;
+    final Typeface regular;
     private final Typeface semibold;
 
     public SettingsPage(Activity activity, String title, String backLabel) {
+        this(activity);
+        FrameLayout toolbar = new FrameLayout(activity);
+        TextView heading = text(title, 17, true, primary);
+        heading.setGravity(Gravity.CENTER);
+        heading.setSingleLine(true);
+        heading.setEllipsize(TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams headingParams = new FrameLayout.LayoutParams(-1, -1);
+        headingParams.setMargins(dp(56), 0, dp(56), 0);
+        toolbar.addView(heading, headingParams);
+
+        ImageButton back = new ImageButton(activity);
+        int backIcon = resourceId("drawable", "sf_chevron_backward_monochrome_medium_medium");
+        if (backIcon != 0) {
+            back.setImageResource(backIcon);
+            back.setImageTintList(ColorStateList.valueOf(accent));
+        }
+        back.setBackground(ripple(null));
+        back.setContentDescription(backLabel);
+        back.setOnClickListener(v -> PredictiveBack.close(dialog, dialog::dismiss));
+        toolbar.addView(back, new FrameLayout.LayoutParams(dp(52), -1, Gravity.START));
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
+        root.addView(separator(), new LinearLayout.LayoutParams(-1, 1));
+    }
+
+    protected SettingsPage(Activity activity) {
         this.activity = activity;
         this.background = resolveColor("background_color", 0xFF1C1C1E);
         this.primary = resolveColor("label_color", Color.WHITE);
@@ -74,28 +101,6 @@ public class SettingsPage {
             });
         }
 
-        FrameLayout toolbar = new FrameLayout(activity);
-        TextView heading = text(title, 17, true, primary);
-        heading.setGravity(Gravity.CENTER);
-        heading.setSingleLine(true);
-        heading.setEllipsize(TextUtils.TruncateAt.END);
-        FrameLayout.LayoutParams headingParams = new FrameLayout.LayoutParams(-1, -1);
-        headingParams.setMargins(dp(56), 0, dp(56), 0);
-        toolbar.addView(heading, headingParams);
-
-        ImageButton back = new ImageButton(activity);
-        int backIcon = resourceId("drawable", "sf_chevron_backward_monochrome_medium_medium");
-        if (backIcon != 0) {
-            back.setImageResource(backIcon);
-            back.setImageTintList(ColorStateList.valueOf(accent));
-        }
-        back.setBackground(ripple(null));
-        back.setContentDescription(backLabel);
-        back.setOnClickListener(v -> dialog.dismiss());
-        toolbar.addView(back, new FrameLayout.LayoutParams(dp(52), -1, Gravity.START));
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
-        root.addView(separator(), new LinearLayout.LayoutParams(-1, 1));
-
         dialog.setContentView(root);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -108,6 +113,7 @@ public class SettingsPage {
             window.setStatusBarColor(Color.TRANSPARENT);
             window.setNavigationBarColor(background);
         }
+        PredictiveBack.prepare(dialog);
         dialog.show();
         if (window != null) {
             window.setLayout(-1, -1);
@@ -126,6 +132,7 @@ public class SettingsPage {
             }
         }
         root.requestApplyInsets();
+        PredictiveBack.attach(dialog, root);
     }
 
     public LinearLayout createScrollBody() {
@@ -340,12 +347,16 @@ public class SettingsPage {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
-    private int resourceId(String type, String name) {
+    final int resourceId(String type, String name) {
         return activity.getResources().getIdentifier(name, type, activity.getPackageName());
     }
 
-    private int resolveColor(String name, int fallback) {
-        int resId = resourceId("color", name);
+    final int resolveColor(String name, int fallback) {
+        return resolveColor(activity, name, fallback);
+    }
+
+    public static int resolveColor(Activity activity, String name, int fallback) {
+        int resId = activity.getResources().getIdentifier(name, "color", activity.getPackageName());
         if (resId == 0) return fallback;
         try {
             return activity.getColor(resId);

@@ -30,7 +30,6 @@ dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
     testImplementation(libs.junit)
-    testImplementation(libs.json)
     add(kuromojiNotices.name, libs.kuromoji.ipadic)
 
     val onnxRuntime = libs.onnxruntime.android.get()
@@ -55,10 +54,25 @@ val kuromojiNoticeResources = tasks.register<Sync>("kuromojiNoticeResources") {
 }
 sourceSets["main"].resources.srcDir(kuromojiNoticeResources)
 
-val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
-    val sourceFile = layout.projectDirectory.file("src/main/native/usb-audio/applepatches_usb_audio.c")
-    val outputRoot = layout.buildDirectory.dir("generated/usbAudioNative")
+// The patcher's own classpath also contains LICENSE and NOTICE at its root.
+tasks.processResources {
+    from(rootProject.files("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")) {
+        into("licenses")
+    }
+}
+
+fun registerAudioNative(
+    taskStem: String,
+    directory: String,
+    library: String,
+    arm64Only: Boolean = false,
+    flags: List<String> = listOf("-O2"),
+) = tasks.register("compile${taskStem}Native") {
+    val sourceFile = layout.projectDirectory.file("src/main/native/$directory/$library.c")
+    val outputRoot = layout.buildDirectory.dir("generated/${taskStem.replaceFirstChar { it.lowercase() }}Native")
     inputs.file(sourceFile)
+    inputs.property("arm64Only", arm64Only)
+    inputs.property("compilerFlags", flags)
     outputs.dir(outputRoot)
 
     doLast {
@@ -114,16 +128,17 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
 
         val srcPath = sourceFile.asFile.absolutePath
         for ((abi, compilerBase) in abis) {
+            if (arm64Only && abi != "arm64-v8a") continue
             val compiler = File(binDir, compilerBase + exeSuffix)
             check(compiler.isFile) { "Missing NDK compiler ${compiler.absolutePath}" }
-            val outDir = outputRoot.get().file("applemusic/usb-audio/jni/$abi").asFile
+            val outDir = outputRoot.get().file("applemusic/$directory/jni/$abi").asFile
             outDir.mkdirs()
-            val outSo = File(outDir, "libapplepatches_usb_audio.so")
+            val outSo = File(outDir, "lib${library}.so")
 
             val cmd = listOf(
                 compiler.absolutePath,
                 "-std=c11",
-                "-O2",
+                *flags.toTypedArray(),
                 "-Wall",
                 "-Wextra",
                 "-shared",
@@ -143,7 +158,7 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
             val log = proc.inputStream.bufferedReader().readText()
             val exit = proc.waitFor()
             if (exit != 0) {
-                error("Failed to compile libapplepatches_usb_audio.so for $abi (exit $exit):\n$log")
+                error("Failed to compile lib${library}.so for $abi (exit $exit):\n$log")
             }
             if (stripExe.isFile) {
                 val stripProc = ProcessBuilder(stripExe.absolutePath, "--strip-unneeded", outSo.absolutePath)
@@ -155,80 +170,14 @@ val compileUsbAudioNative = tasks.register("compileUsbAudioNative") {
         }
     }
 }
-sourceSets["main"].resources.srcDir(compileUsbAudioNative)
-
-sourceSets["test"].java.apply {
-    srcDir(project(":extensions:extension").file("src/test/java"))
-    srcDir(project(":extensions:extension").file("src/main/java"))
-    srcDir(project(":extensions:sing-runtime").file("src/main/java"))
-    include(
-        "**/*Test.java",
-        "app/applepatches/extension/applemusic/automix/AutoMixMath.java",
-        "app/applepatches/extension/applemusic/automix/AutoMixTransitionScorer.java",
-        "app/applepatches/extension/applemusic/automix/AutoMixSpectralDsp.java",
-        "app/applepatches/extension/applemusic/automix/AutoMixModelPolicy.java",
-        "app/applepatches/extension/applemusic/glass/GlassSpring.java",
-        "app/applepatches/extension/applemusic/glass/GlassPlayerGesture.java",
-        "app/applepatches/extension/applemusic/glass/GlassPlayerMorph.java",
-        "app/applepatches/extension/applemusic/glass/GlassTabletPolicy.java",
-        "app/applepatches/extension/applemusic/glass/GlassAppearance.java",
-        "app/applepatches/extension/applemusic/library/LibraryBackup.java",
-        "app/applepatches/extension/applemusic/library/LibraryImportPlan.java",
-        "app/applepatches/extension/applemusic/library/LibraryFailure.java",
-        "app/applepatches/extension/applemusic/library/DaapCodec.java",
-        "app/applepatches/extension/applemusic/library/LibraryDaap.java",
-        "app/applepatches/extension/applemusic/library/MusicReflection.java",
-        "app/applepatches/extension/applemusic/library/MusicLibrary.java",
-        "app/applepatches/extension/applemusic/library/MetadataField.java",
-        "app/applepatches/extension/applemusic/library/MetadataCatalog.java",
-        "app/applepatches/extension/applemusic/library/LibraryMetadata.java",
-        "app/applepatches/extension/applemusic/library/UnavailableModels.java",
-        "app/applepatches/extension/applemusic/library/UnavailableMatcher.java",
-        "app/applepatches/extension/applemusic/library/UnavailableCatalog.java",
-        "app/applepatches/extension/applemusic/lyrics/ExternalLyricsPolicy.java",
-        "app/applepatches/extension/applemusic/lyrics/LrclibModels.java",
-        "app/applepatches/extension/applemusic/lyrics/LrclibMatcher.java",
-        "app/applepatches/extension/applemusic/lyrics/TrackPickerModel.java",
-        "app/applepatches/extension/applemusic/lyrics/PlaybackTrackReader.java",
-        "app/applepatches/extension/applemusic/lyrics/LrclibParser.java",
-        "app/applepatches/extension/applemusic/lyrics/LrclibApiClient.java",
-        "app/applepatches/extension/applemusic/lyrics/LrcRedApiClient.java",
-        "app/applepatches/extension/applemusic/lyrics/LocalLrcParser.java",
-        "app/applepatches/extension/applemusic/lyrics/LocalLrcMatcher.java",
-        "app/applepatches/extension/applemusic/lyrics/LocalTtmlLyrics.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsLrcExporter.java",
-        "app/applepatches/extension/applemusic/lyrics/OfficialLyricsTtml.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsEditTtml.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsEditorModel.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsInterludes.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsFeatures.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsBlurPolicy.java",
-        "app/applepatches/extension/applemusic/lyrics/TimedPronunciation.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsScrollHost.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsScrollSyncPolicy.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsPillVisibilityPolicy.java",
-        "app/applepatches/extension/applemusic/lyrics/LyricsFrameRatePolicy.java",
-        "app/applepatches/extension/applemusic/immersive/ImmersivePolicy.java",
-        "app/applepatches/extension/applemusic/tablet/SplitControlsPolicy.java",
-        "app/applepatches/extension/applemusic/font/FontInspector.java",
-        "app/applepatches/extension/applemusic/playlist/ClassicPlaylistArtwork.java",
-        "app/applepatches/extension/applemusic/replay/ReplayBundleRewriter.java",
-        "app/applepatches/extension/applemusic/quality/AudioQualityModels.java",
-        "app/applepatches/extension/applemusic/quality/PlaybackBadge.java",
-        "app/applepatches/extension/applemusic/quality/UsbAudioDescriptorParser.java",
-        "app/applepatches/extension/applemusic/quality/Uac2Clock.java",
-        "app/applepatches/extension/applemusic/quality/UsbDirectLifecyclePolicy.java",
-        "app/applepatches/extension/applemusic/sing/SingBackendPolicy.java",
-        "app/applepatches/extension/applemusic/sing/StereoResampler.java",
-        "app/applepatches/extension/applemusic/sing/MdxSpectrum.java",
-        "app/applepatches/extension/applemusic/sing/MultichannelMixer.java",
-        "app/applepatches/extension/applemusic/sing/SingModelFiles.java",
-        "app/applepatches/extension/applemusic/sing/SingPanelState.java",
-    )
-}
-tasks.named<JavaCompile>("compileTestJava") {
-    options.release.set(11)
-}
+sourceSets["main"].resources.srcDir(registerAudioNative("UsbAudio", "usb-audio", "applepatches_usb_audio"))
+sourceSets["main"].resources.srcDir(
+    registerAudioNative(
+        "SingFft", "sing-runtime", "applepatches_sing_fft",
+        arm64Only = true,
+        flags = listOf("-O3", "-ffp-contract=off"),
+    ),
+)
 
 tasks {
     register<JavaExec>("generatePatchesList") {

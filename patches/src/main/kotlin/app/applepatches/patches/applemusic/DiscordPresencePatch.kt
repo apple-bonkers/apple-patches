@@ -2,18 +2,18 @@ package app.applepatches.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 private const val SESSION = "Landroid/media/session/MediaSession;"
 private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val PRESENCE = "Lapp/applepatches/extension/applemusic/discord/DiscordPresence;"
-private const val ARTWORK = "Lapp/applepatches/extension/applemusic/discord/DiscordArtwork;"
 
 // Media3 has separate platform session factories for the two Android constructor signatures.
 private class PlaybackSessionFactory(constructorParameters: List<String>) : Fingerprint(
@@ -22,32 +22,28 @@ private class PlaybackSessionFactory(constructorParameters: List<String>) : Fing
     filters = listOf(methodCall(definingClass = SESSION, name = "<init>", parameters = constructorParameters)),
 )
 
+internal fun BytecodePatchContext.observePlaybackSessions(observer: String) {
+    val parameters = listOf(CONTEXT_TYPE, "Ljava/lang/String;")
+    for (signature in listOf(parameters, parameters + "Landroid/os/Bundle;")) {
+        val factories = PlaybackSessionFactory(signature).matchAll()
+        check(factories.isNotEmpty()) { "Missing platform MediaSession factory for $signature" }
+        for (factory in factories) {
+            val method = factory.method
+            val index = factory.instructionMatches.first().index
+            val call = method.instructions[index]
+            check(call is FiveRegisterInstruction && call.opcode == Opcode.INVOKE_DIRECT) {
+                "Expected invoke-direct for MediaSession$signature in ${method.definingClass}->${method.name}, got ${call.opcode}"
+            }
+            method.addInstruction(index + 1,
+                "invoke-static {v${call.registerD}, v${call.registerC}}, $observer->observe(${CONTEXT_TYPE}$SESSION)V")
+        }
+    }
+}
+
 private val discordPresenceHooks = bytecodePatch {
     dependsOn(appleMusicSettingsPatch)
     execute {
-        val provider = mutableClassDefBy("Lcom/apple/android/music/provider/ArtworkContentProvider;")
-        val artwork = mutableClassDefBy(ARTWORK)
-        for ((name, lastRegister) in mapOf("resolveLibraryArtwork" to 5, "cachedArtwork" to 2)) {
-            val hook = artwork.methods.single { it.name == name }
-            val lookup = provider.methods.single { it.parameterTypes == hook.parameterTypes && it.returnType == hook.returnType }
-            hook.addInstructions(0, """
-                invoke-static/range {p0 .. p$lastRegister}, $lookup
-                move-result-object p0
-                return-object p0
-            """)
-        }
-        val parameters = listOf(CONTEXT_TYPE, "Ljava/lang/String;")
-        for (signature in listOf(parameters, parameters + "Landroid/os/Bundle;")) {
-            val factories = PlaybackSessionFactory(signature).matchAll()
-            check(factories.isNotEmpty()) { "Missing platform MediaSession factory for $signature" }
-            for (factory in factories) {
-                val method = factory.method
-                val index = factory.instructionMatches.first().index
-                val call = method.instructions[index] as FiveRegisterInstruction
-                method.addInstruction(index + 1,
-                    "invoke-static {v${call.registerD}, v${call.registerC}}, $PRESENCE->observe(${CONTEXT_TYPE}$SESSION)V")
-            }
-        }
+        observePlaybackSessions(PRESENCE)
         enableSettingsEntry("discord")
     }
 }

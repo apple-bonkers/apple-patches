@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_spatial_title">Spatial Audio Engine</string>
+    <string name="applepatches_spatial_back">Back</string>
+    <string name="applepatches_spatial_sheet_header">Spatial</string>
+    <string name="applepatches_spatial_section_status">Current Device &amp; Spatializer</string>
+    <string name="applepatches_spatial_section_mode">Spatial Mode</string>
+    <string name="applepatches_spatial_section_tuning">Tuning</string>
+    <string name="applepatches_spatial_section_device_profile">Per-Device Profile</string>
+    <string name="applepatches_spatial_device_unknown">Current Audio Output</string>
+    <string name="applepatches_spatial_status_os_head_tracking">Android Spatializer active (head tracking ready)</string>
+    <string name="applepatches_spatial_status_os_enabled">Android Spatializer enabled</string>
+    <string name="applepatches_spatial_status_os_disabled">Android Spatializer disabled in system settings</string>
+    <string name="applepatches_spatial_status_os_unavailable">OS Spatializer unavailable on this output</string>
+    <string name="applepatches_spatial_status_bypass_binaural">Bypassed for Apple pre-rendered binaural mix</string>
+    <string name="applepatches_spatial_status_bypass_bit_perfect">Bypassed for USB Bit-Perfect / Direct output</string>
+    <string name="applepatches_spatial_level_multichannel">Multichannel</string>
+    <string name="applepatches_spatial_level_other">Stereo/Other</string>
+    <string name="applepatches_spatial_samsung_sony_note">Samsung One UI restricts native head tracking to Galaxy Buds. Use Built-in Binaural or 360° Upmix below for Sony spatial processing.</string>
+    <string name="applepatches_spatial_mode_os">OS Spatializer (Pixel &amp; Samsung)</string>
+    <string name="applepatches_spatial_mode_os_short">OS Spatializer</string>
+    <string name="applepatches_spatial_mode_os_desc">Routes multichannel Atmos PCM to Android\'s Spatializer (enables Sony head tracking on Pixel) and avoids double-processing Apple binaural tracks.</string>
+    <string name="applepatches_spatial_mode_binaural">Built-in Binaural (Atmos PCM)</string>
+    <string name="applepatches_spatial_mode_binaural_short">Binaural DSP</string>
+    <string name="applepatches_spatial_mode_binaural_desc">Renders decoded 5.1 / 7.1 / 5.1.4 / 7.1.4 Dolby Atmos PCM to headphones with ITD, head-shadow filtering, elevation cues, and optional head tracking.</string>
+    <string name="applepatches_spatial_mode_crossfeed">Natural Stage Crossfeed</string>
+    <string name="applepatches_spatial_mode_crossfeed_short">Crossfeed</string>
+    <string name="applepatches_spatial_mode_crossfeed_desc">Subtle speaker-style crossfeed with ~0.27 ms delay. Ideal for open-back and audiophile headphones like Sennheiser HD series and Momentum 4.</string>
+    <string name="applepatches_spatial_mode_upmix">360° Virtual Soundstage (Stereo Upmix)</string>
+    <string name="applepatches_spatial_mode_upmix_short">360° Upmix</string>
+    <string name="applepatches_spatial_mode_upmix_desc">Expands stereo AAC/ALAC using Mid/Side ambient separation and early reflections while keeping vocals centered.</string>
+    <string name="applepatches_spatial_mode_clean">Clean Stereo (Bypass OS Spatializer)</string>
+    <string name="applepatches_spatial_mode_clean_short">Clean Stereo</string>
+    <string name="applepatches_spatial_mode_clean_desc">Disables OS spatialization for purist stereo playback on Pixel and Samsung.</string>
+    <string name="applepatches_spatial_mode_off">Off</string>
+    <string name="applepatches_spatial_head_tracking">Dynamic head tracking</string>
+    <string name="applepatches_spatial_head_tracking_desc">Uses Android\'s open head-tracker sensor when supported by your headset and phone (e.g., Sony WH/WF-1000XM5/XM6 on Pixel).</string>
+    <string name="applepatches_spatial_recenter">Recenter soundstage</string>
+    <string name="applepatches_spatial_recentered">Soundstage recentered</string>
+    <string name="applepatches_spatial_width">Soundstage width</string>
+    <string name="applepatches_spatial_crossfeed">Crossfeed level</string>
+    <string name="applepatches_spatial_ambiance">Room ambiance</string>
+    <string name="applepatches_spatial_remember_device">Remember for this device</string>
+    <string name="applepatches_spatial_remember_device_desc">Save these settings separately for %1$s.</string>
+    <string name="applepatches_spatial_apply_sony_preset">Apply recommended Sony headset preset</string>
+    <string name="applepatches_spatial_apply_sennheiser_preset">Apply recommended Sennheiser preset</string>
+</resources>

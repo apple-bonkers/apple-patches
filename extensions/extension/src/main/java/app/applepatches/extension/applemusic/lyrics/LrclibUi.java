@@ -43,6 +43,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.applepatches.extension.applemusic.tablet.TabletLyricTextView;
+import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
 
 import app.applepatches.extension.applemusic.appearance.MaterialYouAccent;
 
@@ -398,7 +399,8 @@ final class LrclibUi {
                 page.dismiss();
             });
             utilCard.addView(page.separator(), page.sepParams());
-            String openSettingsKey = LyricsFeatures.frameRateLimit() || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
+            String openSettingsKey = LyricsFeatures.keepControlsVisible() || LyricsFeatures.frameRateLimit()
+                    || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
                     ? "open_settings_lyrics"
                     : (LyricsFeatures.localLyrics() ? "open_settings_local" : "open_settings");
             page.addActionRow(utilCard, LrclibStrings.text(activity, openSettingsKey), page.primary, () -> {
@@ -1234,11 +1236,12 @@ final class LrclibUi {
         final boolean hasPron = LyricsFeatures.pronunciation();
         final boolean hasEditor = LyricsFeatures.editor();
         final boolean hasBlur = LyricsFeatures.blur() && LyricsBlur.isSupported();
+        final boolean hasKeepControlsVisible = LyricsFeatures.keepControlsVisible();
         final boolean hasFrameRateLimit = LyricsFeatures.frameRateLimit();
         final boolean hasSizeSlider = LyricsFeatures.landscapeLyricSize();
         int enabledCount = (hasLrclib ? 1 : 0) + (hasLocal ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
         String titleKey;
-        if (hasLrclib || hasBlur || hasFrameRateLimit || hasSizeSlider || enabledCount > 1) {
+        if (hasLrclib || hasBlur || hasKeepControlsVisible || hasFrameRateLimit || hasSizeSlider || enabledCount > 1) {
             titleKey = "settings_title_lyrics";
         } else if (hasLocal) {
             titleKey = "settings_title_local";
@@ -1271,6 +1274,18 @@ final class LrclibUi {
                         checked -> LyricsBlur.setEnabled(activity, checked)
                 );
                 content.addView(blurCard, page.cardParams());
+            }
+
+            if (hasKeepControlsVisible) {
+                LinearLayout controlsCard = page.card();
+                page.addSwitchRow(
+                        controlsCard,
+                        LrclibStrings.text(activity, "keep_controls_visible"),
+                        LrclibStrings.text(activity, "keep_controls_visible_summary"),
+                        LyricsControls.isEnabled(activity),
+                        checked -> LyricsControls.setEnabled(activity, checked)
+                );
+                content.addView(controlsCard, page.cardParams());
             }
 
             if (hasFrameRateLimit) {
@@ -2768,7 +2783,7 @@ final class LrclibUi {
             }
             back.setBackground(ripple(null));
             back.setContentDescription(LrclibStrings.text(activity, "back"));
-            back.setOnClickListener(v -> dismiss());
+            back.setOnClickListener(v -> PredictiveBack.close(dialog, this::dismiss));
             toolbar.addView(back, new FrameLayout.LayoutParams(dp(52), -1, Gravity.START));
             root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
             root.addView(separator(), new LinearLayout.LayoutParams(-1, 1));
@@ -2789,6 +2804,7 @@ final class LrclibUi {
                 window.setStatusBarColor(Color.TRANSPARENT);
                 window.setNavigationBarColor(background);
             }
+            PredictiveBack.prepare(dialog);
             dialog.show();
             if (window != null) {
                 window.setLayout(-1, -1);
@@ -2800,6 +2816,7 @@ final class LrclibUi {
                 }
             }
             root.requestApplyInsets();
+            PredictiveBack.attach(dialog, root);
         }
 
         boolean isShowing() {

@@ -18,4 +18,8 @@ public final class AudioQualityFeatures {
     public static boolean playbackQualitySwitch() {
         return false;
     }
+
+    public static boolean spatialAudio() {
+        return false;
+    }
 }

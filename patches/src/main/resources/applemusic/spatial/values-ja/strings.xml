@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_spatial_title">空間オーディオエンジン</string>
+    <string name="applepatches_spatial_back">戻る</string>
+    <string name="applepatches_spatial_sheet_header">空間</string>
+    <string name="applepatches_spatial_section_status">現在のデバイスと Spatializer</string>
+    <string name="applepatches_spatial_section_mode">空間モード</string>
+    <string name="applepatches_spatial_section_tuning">調整</string>
+    <string name="applepatches_spatial_section_device_profile">デバイス別プロファイル</string>
+    <string name="applepatches_spatial_device_unknown">現在のオーディオ出力</string>
+    <string name="applepatches_spatial_status_os_head_tracking">Android Spatializer 有効（ヘッドトラッキング対応）</string>
+    <string name="applepatches_spatial_status_os_enabled">Android Spatializer 有効</string>
+    <string name="applepatches_spatial_status_os_disabled">システム設定で Spatializer が無効です</string>
+    <string name="applepatches_spatial_status_os_unavailable">この出力では OS Spatializer を利用できません</string>
+    <string name="applepatches_spatial_status_bypass_binaural">Apple バイノーラル音源のためバイパス中</string>
+    <string name="applepatches_spatial_status_bypass_bit_perfect">USB ビットパーフェクト／ダイレクト出力のためバイパス中</string>
+    <string name="applepatches_spatial_level_multichannel">マルチチャンネル</string>
+    <string name="applepatches_spatial_level_other">ステレオ／その他</string>
+    <string name="applepatches_spatial_samsung_sony_note">Samsung One UI はヘッドトラッキングを Galaxy Buds に制限しています。Sony ヘッドホンでは下の内蔵バイノーラルまたは 360° アップミックスをお試しください。</string>
+    <string name="applepatches_spatial_mode_os">OS Spatializer（Pixel／Samsung）</string>
+    <string name="applepatches_spatial_mode_os_short">OS Spatializer</string>
+    <string name="applepatches_spatial_mode_os_desc">マルチチャンネル Atmos PCM を Android Spatializer に渡し、Apple バイノーラル音源の二重処理を防ぎます。</string>
+    <string name="applepatches_spatial_mode_binaural">内蔵バイノーラル（Atmos PCM）</string>
+    <string name="applepatches_spatial_mode_binaural_short">バイノーラル DSP</string>
+    <string name="applepatches_spatial_mode_binaural_desc">5.1 / 7.1 / 5.1.4 / 7.1.4 Atmos PCM を ITD・頭部陰影フィルタ・高さ表現とヘッドトラッキングでレンダリングします。</string>
+    <string name="applepatches_spatial_mode_crossfeed">ナチュラル・クロスフィード</string>
+    <string name="applepatches_spatial_mode_crossfeed_short">クロスフィード</string>
+    <string name="applepatches_spatial_mode_crossfeed_desc">約0.27 msの遅延を持つ自然なクロスフィード。Sennheiser HD シリーズや Momentum 4 に最適です。</string>
+    <string name="applepatches_spatial_mode_upmix">360° バーチャル音場（ステレオアップミックス）</string>
+    <string name="applepatches_spatial_mode_upmix_short">360° アップミックス</string>
+    <string name="applepatches_spatial_mode_upmix_desc">ボーカルを中央に保ちながら、Mid/Side 環境成分と初期反射音でステレオ音源を広げます。</string>
+    <string name="applepatches_spatial_mode_clean">クリーンステレオ（OS Spatializer 無効）</string>
+    <string name="applepatches_spatial_mode_clean_short">クリーンステレオ</string>
+    <string name="applepatches_spatial_mode_clean_desc">OS の空間化処理をバイパスして原音そのままのステレオで再生します。</string>
+    <string name="applepatches_spatial_mode_off">オフ</string>
+    <string name="applepatches_spatial_head_tracking">ダイナミックヘッドトラッキング</string>
+    <string name="applepatches_spatial_head_tracking_desc">対応ヘッドホンと端末（Pixel＋Sony WH/WF-1000XM5/XM6 など）で Android のヘッドトラッカーセンサーを使用します。</string>
+    <string name="applepatches_spatial_recenter">音場を正面にリセット</string>
+    <string name="applepatches_spatial_recentered">音場を正面にリセットしました</string>
+    <string name="applepatches_spatial_width">音場の広さ</string>
+    <string name="applepatches_spatial_crossfeed">クロスフィード量</string>
+    <string name="applepatches_spatial_ambiance">ルームアンビエンス</string>
+    <string name="applepatches_spatial_remember_device">このデバイス用に記憶する</string>
+    <string name="applepatches_spatial_remember_device_desc">%1$s 用の設定として個別に保存します。</string>
+    <string name="applepatches_spatial_apply_sony_preset">Sony ヘッドホン向けおすすめ設定を適用</string>
+    <string name="applepatches_spatial_apply_sennheiser_preset">Sennheiser 向けおすすめ設定を適用</string>
+</resources>

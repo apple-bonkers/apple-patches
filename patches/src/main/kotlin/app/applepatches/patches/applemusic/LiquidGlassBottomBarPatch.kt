@@ -51,7 +51,7 @@ private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
 private const val NAV_TABS_VM = "Lcom/apple/android/music/common/NavTabsViewModel;"
 private const val MUSIC_CONTENT_FRAG = "Lcom/apple/android/music/common/fragment/MusicContentFragment;"
 
-private object MusicContentViewCreated : Fingerprint(
+internal object MusicContentViewCreated : Fingerprint(
     definingClass = "Lcom/apple/android/music/common/fragment/MusicContentFragment;",
     name = "onViewCreated",
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
@@ -128,13 +128,13 @@ private object PopupLayoutVisibleBounds : Fingerprint(
     },
 )
 
-private object PlayerSheetSlide : Fingerprint(
+internal object PlayerSheetSlide : Fingerprint(
     custom = { method, owner ->
-        owner.superclass == "Lcom/google/android/material/bottomsheet/BottomSheetBehavior\$c;" &&
+        (method.name == "b" || method.name == "glassNativeSlide") &&
+            owner.superclass == "Lcom/google/android/material/bottomsheet/BottomSheetBehavior\$c;" &&
             owner.instanceFields.any { it.type == "Lcom/apple/android/music/player/fragment/PlayerMainFragment;" } &&
             method.implementation != null
     },
-    name = "b",
     parameters = listOf("Landroid/view/View;", "F"),
     returnType = "V",
     strings = listOf("View.NO_ID"),
@@ -224,6 +224,7 @@ val liquidGlassBottomBarPatch = bytecodePatch(
             "invoke-static/range {p1 .. p1}, $EXTENSION->install(Landroid/view/View;)V",
         )
         val blur = mutableClassDefBy(BLUR_VIEW)
+        blur.addBlurUpdateBridge()
         val setup = blur.methods.singleOrNull { it.parameterTypes == listOf(BLUR_TARGET) } ?: run {
             val helper = MusicContentViewCreated.method.instructions.mapNotNull {
                 (it as? ReferenceInstruction)?.reference as? MethodReference
@@ -244,6 +245,7 @@ val liquidGlassBottomBarPatch = bytecodePatch(
         val materialRefs = patchTabletTopNav()
         patchOptionBlurMaterial(materialRefs)
         patchHazeControls()
+        patchArtistActions()
         patchPopupMultiWindowPosition(materialRefs)
         patchTabletSwipeDecorations()
         patchPlayerSlide()
@@ -258,6 +260,22 @@ val liquidGlassBottomBarPatch = bytecodePatch(
             return v0
         """, ExternalLabel("native", dispatch.getInstruction(0)))
     }
+}
+
+private fun MutableClass.addBlurUpdateBridge() {
+    val detach = methods.single { it.name == "onDetachedFromWindow" }.instructions.toList()
+    val controller = detach.filter { it.opcode == Opcode.IGET_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }.single { it.definingClass == BLUR_VIEW }
+    val toggle = detach.filter { it.opcode == Opcode.INVOKE_INTERFACE }
+        .map { (it as ReferenceInstruction).reference as MethodReference }.single {
+            it.definingClass == controller.type && it.parameterTypes == listOf("Z") && it.returnType == controller.type
+        }
+    interfaces.add("Lapp/applepatches/extension/applemusic/glass/LiquidGlass\$NativeBlur;")
+    addPlayerMethod("glassAutoUpdate", listOf("Z"), "V", 3, """
+        iget-object v0, p0, $controller
+        invoke-interface {v0, p1}, $toggle
+        return-void
+    """)
 }
 
 private data class MaterialComposeRefs(
@@ -1203,7 +1221,7 @@ private fun Iterable<Instruction>.firstField(
     .map { (it as ReferenceInstruction).reference as FieldReference }
     .first { it.type == type }
 
-private fun MutableClass.addPlayerMethod(
+internal fun MutableClass.addPlayerMethod(
     name: String, parameters: List<String>, returns: String, registers: Int, code: String,
 ) {
     val method = MutableMethod(
