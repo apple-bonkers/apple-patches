@@ -1,3 +1,9 @@
+## [1.15.0-dev.6](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-27)
+
+### ✨ New Features
+
+* port upstream Apple Music patches and add Spatial Audio Engine ([20da898](https://github.com/apple-bonkers/morphe-patches/commit/20da8988255252171f4d9e101fd74d480bf46ad0))
+
 ## [1.15.0-dev.5](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-13)
 
 ### 🐛 Bug Fixes
