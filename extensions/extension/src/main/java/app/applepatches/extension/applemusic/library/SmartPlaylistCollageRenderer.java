@@ -66,13 +66,13 @@ final class SmartPlaylistCollageRenderer {
 
     static Bitmap load(Context app, Song song, int size) {
         Bitmap image = song.content.isEmpty() ? null
-                : UnavailableRepairPage.decodeContentArtwork(app, song.content, size);
+                : LibraryArtwork.decodeContentArtwork(app, song.content, size);
         if (image == null && !song.trackContent.isEmpty()) {
-            image = UnavailableRepairPage.decodeContentArtwork(app, song.trackContent, size);
+            image = LibraryArtwork.decodeContentArtwork(app, song.trackContent, size);
         }
         if (image != null) return image;
         String url = UnavailableCatalog.normalizeArtworkUrl(song.url, size, 1024);
-        return url.isEmpty() ? null : UnavailableRepairPage.downloadBitmap(url);
+        return url.isEmpty() ? null : LibraryArtwork.downloadBitmap(url);
     }
 
     static Bitmap render(Context app, List<Song> songs, AtomicBoolean stop) {

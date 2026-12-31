@@ -222,8 +222,8 @@ abstract class LibraryPlaybackPage extends SettingsPage implements Application.A
             artwork.execute(() -> {
                 if (stop.get() || !image.equals(coverKey)) return;
                 Bitmap bitmap = local
-                        ? UnavailableRepairPage.decodeContentArtwork(activity.getApplicationContext(), image, 160)
-                        : UnavailableRepairPage.downloadBitmap(image);
+                        ? LibraryArtwork.decodeContentArtwork(activity.getApplicationContext(), image, 160)
+                        : LibraryArtwork.downloadBitmap(image);
                 if (bitmap == null || stop.get()) return;
                 covers.put(image, bitmap);
                 LibraryPlaybackPage.this.post(stop, () -> {

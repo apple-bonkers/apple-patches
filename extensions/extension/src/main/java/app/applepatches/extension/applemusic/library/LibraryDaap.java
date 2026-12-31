@@ -404,15 +404,18 @@ final class LibraryDaap {
         final Kind kind;
         final int status;
         final String detail;
+        final String retryAfter;
         Failure(Kind kind) { this(kind, 0, ""); }
         Failure(Kind kind, int status) { this(kind, status, ""); }
         Failure(Kind kind, String detail) { this(kind, 0, detail); }
-        Failure(Kind kind, int status, String detail) {
+        Failure(Kind kind, int status, String detail) { this(kind, status, detail, null); }
+        Failure(Kind kind, int status, String detail, String retryAfter) {
             super("Apple Music metadata request failed: " + kind
                     + (status == 0 ? "" : " (" + status + ")")
                     + (detail == null || detail.isEmpty() ? "" : " [" + detail + "]"));
             this.kind = kind;
             this.status = status;
+            this.retryAfter = retryAfter;
             this.detail = detail == null ? "" : detail;
         }
     }

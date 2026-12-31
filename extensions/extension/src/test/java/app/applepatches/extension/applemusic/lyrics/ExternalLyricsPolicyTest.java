@@ -639,4 +639,63 @@ public class ExternalLyricsPolicyTest {
             LrclibApiClient.setRequestGate(null);
         }
     }
+
+    @Test
+    public void lrcRedRoutesIndependentlyAndAlongsideLrclib() {
+        LrclibModels.TrackOverride lrcRedAuto = new LrclibModels.TrackOverride(
+                "1", "Song", "Artist", OverrideMode.FORCE_LRC_RED_AUTO, -1L, 0, 1L, "", false, "");
+        LrclibModels.TrackOverride lrcRedPinned = new LrclibModels.TrackOverride(
+                "2", "Song", "Artist", OverrideMode.FORCE_LRC_RED_ISRC, -1L, 0, 1L, "", false, "USABC1234567");
+
+        // Predetermined eligibility & lookup gating
+        assertTrue(ExternalLyricsPolicy.isPredeterminedTrackEligible(
+                false, false, true, false, OverrideMode.FORCE_LRC_RED_AUTO, -1L, "", false));
+        assertFalse(ExternalLyricsPolicy.isPredeterminedTrackEligible(
+                false, true, false, false, OverrideMode.FORCE_LRC_RED_AUTO, -1L, "", false));
+        assertTrue(ExternalLyricsPolicy.isPredeterminedTrackEligible(
+                false, false, true, false, OverrideMode.FORCE_LRC_RED_ISRC, -1L, "USABC1234567", false));
+        assertFalse(ExternalLyricsPolicy.isPredeterminedTrackEligible(
+                false, false, true, false, OverrideMode.FORCE_LRC_RED_ISRC, -1L, "", false));
+
+        assertTrue(ExternalLyricsPolicy.allowsOnlineLookup(true, false, false, true, lrcRedAuto, -1L, ""));
+        assertTrue(ExternalLyricsPolicy.allowsOnlineLookup(true, false, false, true, lrcRedPinned, -1L, "USABC1234567"));
+        assertFalse(ExternalLyricsPolicy.allowsOnlineLookup(true, false, false, true, lrcRedPinned, -1L, "OTHER1234567"));
+        assertFalse(ExternalLyricsPolicy.allowsOnlineLookup(true, false, true, false, lrcRedAuto, -1L, ""));
+
+        // Load decisions
+        assertEquals(LoadAction.FETCH_AUTO_LRC_RED, ExternalLyricsPolicy.decideOnLoad(
+                ALL_TRACKS, false, false, true, false, null, LrclibModels.FallbackMode.MISSING_AND_UNSYNCED,
+                OverrideMode.FORCE_LRC_RED_AUTO, -1L, "", true, false, false, false).action);
+        assertEquals(LoadAction.FETCH_PINNED_LRC_RED, ExternalLyricsPolicy.decideOnLoad(
+                Scope.PREDETERMINED, false, false, true, false, null, LrclibModels.FallbackMode.MISSING_AND_UNSYNCED,
+                OverrideMode.FORCE_LRC_RED_ISRC, -1L, "USABC1234567", true, false, false, false).action);
+        assertEquals(LoadAction.FETCH_AUTO_LRC_RED, ExternalLyricsPolicy.decideOnLoad(
+                ALL_TRACKS, false, true, true, false, null, LrclibModels.FallbackMode.PREFER_LRC_RED,
+                OverrideMode.AUTO, -1L, "", true, false, false, false).action);
+
+        // PREFER_SYNCED_OFFICIAL upgrades unsynced official lyrics when online source is enabled
+        assertEquals(NativeFallbackAction.FETCH_AUTO_LRCLIB, ExternalLyricsPolicy.decideOnNativeResult(
+                ALL_TRACKS, false, false, true, false, null, LrclibModels.FallbackMode.PREFER_SYNCED_OFFICIAL,
+                OverrideMode.AUTO, -1L, "", true, 0L, false).action);
+
+        // Prefetch pinned ISRC
+        ExternalLyricsPolicy.PrefetchDecision pf = ExternalLyricsPolicy.computePrefetchPlan(
+                Scope.PREDETERMINED, false, false, true, false, false, null,
+                LrclibModels.FallbackMode.MISSING_AND_UNSYNCED, OverrideMode.FORCE_LRC_RED_ISRC,
+                -1L, "USABC1234567", true, false, false);
+        assertNotNull(pf);
+        assertTrue(pf.checkLrclib);
+        assertEquals("USABC1234567", pf.pinnedIsrc);
+
+        // Message keys, empty pill keys, override visibility, and provider state checks
+        assertEquals("not_found_message_external", ExternalLyricsPolicy.resolveNotFoundMessageKey(true, true, true));
+        assertEquals("not_found_message_online_only", ExternalLyricsPolicy.resolveNotFoundMessageKey(false, true, true));
+        assertEquals("not_found_message_lrc_red_only", ExternalLyricsPolicy.resolveNotFoundMessageKey(false, false, true));
+        assertEquals("pill_search_online", ExternalLyricsPolicy.resolveEmptyPillKey(true, true, true));
+        assertEquals("pill_search_lrc_red", ExternalLyricsPolicy.resolveEmptyPillKey(false, false, true));
+        assertTrue(ExternalLyricsPolicy.isOverrideVisibleForInstalledPatches(lrcRedAuto, false, false, true));
+        assertFalse(ExternalLyricsPolicy.isOverrideVisibleForInstalledPatches(lrcRedAuto, true, true, false));
+        assertTrue(ExternalLyricsPolicy.isStateFromEnabledProvider(LrclibModels.LyricsSource.LRC_RED_WORD, false, false, true));
+        assertFalse(ExternalLyricsPolicy.isStateFromEnabledProvider(LrclibModels.LyricsSource.LRC_RED_WORD, true, true, false));
+    }
 }

@@ -34,6 +34,9 @@ public final class MultiplePlaylistAdd {
     private MultiplePlaylistAdd() {}
 
     public static synchronized void onViewCreated(Object fragment) {
+        // Native saves run in viewLifecycleOwner's scope. A cancelled view may
+        // never deliver a result, so its marker must not consume the next save.
+        CANCELLED_OPERATIONS.remove(fragment);
         State state = ensureState(fragment);
         if (state == null) return;
         applyRecentAdditions(fragment);
@@ -132,11 +135,10 @@ public final class MultiplePlaylistAdd {
                 "edit_mode_item_check", "id", root.getContext().getPackageName());
         CompoundButton checkBox = root.findViewById(checkBoxId);
         if (checkBox == null) return;
-        // RecyclerView can replace the accessibility delegate between bindings.
-        Row previous = ROWS.remove(root);
-        if (previous != null && root.getAccessibilityDelegate() == previous) {
-            root.setAccessibilityDelegate(previous.original);
-        }
+        // RecyclerView saves the row delegate, then installs its own after binding.
+        // Wrapping that delegate on a rebind would make them call each other.
+        ROWS.remove(root);
+        if (root.getAccessibilityDelegate() == null) root.setAccessibilityDelegate(Row.ACCESSIBILITY);
         Long pid = persistentId(playlist);
         boolean eligible = state != null && pid != null && !isFolder(playlist);
         // Barrier starts GONE, which would always apply the zero gone margin.
@@ -151,9 +153,8 @@ public final class MultiplePlaylistAdd {
             root.setActivated(false);
             return;
         }
-        Row row = new Row(state, pid, checkBox, root.getAccessibilityDelegate());
+        Row row = new Row(state, pid, checkBox);
         ROWS.put(root, row);
-        root.setAccessibilityDelegate(row);
         row.render(root);
     }
 
@@ -473,17 +474,26 @@ public final class MultiplePlaylistAdd {
         }
     }
 
-    private static final class Row extends View.AccessibilityDelegate {
+    private static final class Row {
+        static final View.AccessibilityDelegate ACCESSIBILITY = new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                Row row = ROWS.get(host);
+                if (row == null) return;
+                info.setCheckable(true);
+                info.setChecked(row.owner.session.contains(row.pid));
+            }
+        };
+
         final State owner;
         final long pid;
         final WeakReference<CompoundButton> checkBox;
-        final View.AccessibilityDelegate original;
 
-        Row(State owner, long pid, CompoundButton checkBox, View.AccessibilityDelegate original) {
+        Row(State owner, long pid, CompoundButton checkBox) {
             this.owner = owner;
             this.pid = pid;
             this.checkBox = new WeakReference<>(checkBox);
-            this.original = original;
         }
 
         void render(View root) {
@@ -502,15 +512,7 @@ public final class MultiplePlaylistAdd {
                 button.setChecked(false);
             }
             root.setActivated(false);
-            if (root.getAccessibilityDelegate() == this) root.setAccessibilityDelegate(original);
-        }
-
-        @Override
-        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-            if (original != null) original.onInitializeAccessibilityNodeInfo(host, info);
-            else super.onInitializeAccessibilityNodeInfo(host, info);
-            info.setCheckable(true);
-            info.setChecked(owner.session.contains(pid));
+            if (root.getAccessibilityDelegate() == ACCESSIBILITY) root.setAccessibilityDelegate(null);
         }
     }
 }

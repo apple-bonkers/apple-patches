@@ -96,6 +96,7 @@
     <string name="applepatches_aq_device_detail_mixer">AudioTrack %1$s → %2$s mixer</string>
     <string name="applepatches_aq_device_detail_soundcheck">Sound Check on</string>
     <string name="applepatches_aq_device_detail_eq">EQ active</string>
+    <string name="applepatches_aq_device_detail_vocal_sep">Vocal separation active</string>
 
     <string name="applepatches_aq_cap_max">Up to %1$s supported</string>
     <string name="applepatches_aq_cap_max_bits">Up to %1$d-bit / %2$s supported</string>
@@ -128,6 +129,7 @@
     <string name="applepatches_aq_path_sub_usb_direct_uac3">USB Direct does not support this DAC in UAC 3.0 mode</string>
     <string name="applepatches_aq_path_sub_usb_direct_rate_fallback">DAC does not support %1$s — using standard path</string>
     <string name="applepatches_aq_path_sub_usb_direct_ch_fallback">Multichannel audio — using standard path</string>
+    <string name="applepatches_aq_path_sub_usb_direct_descriptor_failed">Could not identify the active USB audio configuration — using standard path</string>
     <string name="applepatches_aq_path_sub_usb_direct_open_failed">Could not claim USB DAC — using standard path</string>
     <string name="applepatches_aq_path_sub_usb_direct_setup_failed">Could not configure USB DAC clock or format — using standard path</string>
     <string name="applepatches_aq_path_sub_usb_direct_stream_failed">USB Direct stream failed — using standard path</string>

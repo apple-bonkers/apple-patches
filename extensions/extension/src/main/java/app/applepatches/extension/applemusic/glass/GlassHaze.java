@@ -49,6 +49,7 @@ public final class GlassHaze {
 
     static RenderEffect effect(float width, float height, float left, float top, float pixels, boolean dark,
                                GlassAppearance appearance) {
+        if (Build.VERSION.SDK_INT < 33) return null;
         List<?> key = List.of(width, height, left, top, pixels, dark, appearance);
         RenderEffect cached = effects.get(key);
         if (cached != null) return cached;

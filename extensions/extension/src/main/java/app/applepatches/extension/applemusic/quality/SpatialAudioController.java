@@ -222,7 +222,10 @@ public final class SpatialAudioController {
                 UsbDirectAudioEngine.StatusSnapshot snap = UsbDirectAudioEngine.captureStatus(context);
                 if (snap.streamActive) return true;
             }
-            return AudioQualityBitPerfect.isBitPerfectTrackActive(AudioQualityMonitor.getActiveAudioTrack());
+            android.media.AudioTrack liveTrack = AudioQualityMonitor.getActiveAudioTrack();
+            if (liveTrack == null) return false;
+            android.media.AudioDeviceInfo routed = liveTrack.getRoutedDevice();
+            return AudioQualityBitPerfect.isBitPerfectTrackActive(liveTrack, routed != null ? routed.getId() : -1);
         } catch (Throwable ignored) {
             return false;
         }

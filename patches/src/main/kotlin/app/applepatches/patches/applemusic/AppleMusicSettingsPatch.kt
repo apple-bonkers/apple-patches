@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val SETTINGS = "Lapp/applepatches/extension/applemusic/library/PatchSettings;"
+private const val DIAGNOSTICS = "Lapp/applepatches/extension/applemusic/diagnostics/PatchDiagnostics;"
 
 private object SettingsCreated : Fingerprint(
     definingClass = "Lcom/apple/android/music/settings2/fragment/SettingsFragment;",
@@ -46,6 +47,7 @@ internal fun settingsStrings(feature: String, file: String) = resourcePatch {
 private val settingsResources = resourcePatch {
     dependsOn(settingsStrings("settings", "strings"))
     execute {
+        AppliedPatches.start(packageMetadata)
         for (name in listOf("applepatches_settings_github.png")) {
             val path = "drawable-nodpi/$name"
             val destination = get("res/$path", false)
@@ -53,6 +55,9 @@ private val settingsResources = resourcePatch {
             checkNotNull(SettingsCreated::class.java.getResourceAsStream("/applemusic/settings/$path"))
                 .use { input -> destination.outputStream().use { input.copyTo(it) } }
         }
+    }
+    finalize {
+        AppliedPatches.write(packageMetadata, get("assets/applepatches/diagnostics/build-info.json", false))
     }
 }
 
@@ -78,6 +83,20 @@ internal val appleMusicSettingsPatch = bytecodePatch {
                         """,
                     )
                 }
+        }
+    }
+
+    finalize {
+        mutableClassDefBy("Lcom/apple/android/music/AppleMusicApplication;").methods.single {
+            it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }.apply {
+            fun hook(method: String) =
+                "invoke-static/range {p0 .. p0}, $DIAGNOSTICS->$method(Landroid/app/Application;)V"
+            checkNotNull(implementation).instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_VOID }
+                .also { check(it.isNotEmpty()) }
+                .reversed().forEach { (index, _) -> addInstruction(index, hook("ensureCrashHandler")) }
+            addInstruction(0, hook("install"))
         }
     }
 }

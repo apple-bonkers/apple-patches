@@ -276,7 +276,7 @@ final class PredeterminedTrackPicker {
         count.setText(libraryActive && loading ? "" : (filter.isEmpty()
                 ? label(total == 1 ? "picker_one_song" : "picker_song_count", numbers.format(total))
                 : label("picker_filtered_count", numbers.format(shown.size()), numbers.format(total))));
-        boolean automatic = LyricsFeatures.lrclib() || (LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity));
+        boolean automatic = LyricsFeatures.onlineLyrics() || (LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity));
         toggle.setVisibility(libraryActive && automatic && !library.isEmpty() ? View.VISIBLE : View.GONE);
         toggle.setText(label(multi ? "picker_cancel" : "picker_multiple"));
         select.setVisibility(multi ? View.VISIBLE : View.GONE);
@@ -289,13 +289,35 @@ final class PredeterminedTrackPicker {
 
     private void chooseSource() {
         boolean folder = LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity);
-        if (folder && LyricsFeatures.lrclib()) {
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        boolean hasOnline = hasLrclib || hasLrcRed;
+        java.util.List<String> labels = new ArrayList<>();
+        java.util.List<OverrideMode> modes = new ArrayList<>();
+        if (folder && hasOnline) {
+            labels.add(label(hasLrclib && hasLrcRed ? "auto_external_all"
+                    : (hasLrcRed ? "auto_external_lrc_red" : "auto_external")));
+            modes.add(OverrideMode.FORCE_EXTERNAL_AUTO);
+        } else if (hasLrclib && hasLrcRed) {
+            labels.add(label("auto_online"));
+            modes.add(OverrideMode.FORCE_EXTERNAL_AUTO);
+        }
+        if (hasLrclib) {
+            labels.add(label("override_lrclib_auto"));
+            modes.add(OverrideMode.FORCE_LRCLIB_AUTO);
+        }
+        if (hasLrcRed) {
+            labels.add(label("override_lrc_red_auto"));
+            modes.add(OverrideMode.FORCE_LRC_RED_AUTO);
+        }
+        if (labels.size() > 1) {
             new AlertDialog.Builder(activity).setTitle(label("picker_source"))
-                    .setItems(new String[]{label("auto_external"), label("override_lrclib_auto")},
-                            (dialog, which) -> save(which == 0 ? OverrideMode.FORCE_EXTERNAL_AUTO : OverrideMode.FORCE_LRCLIB_AUTO))
+                    .setItems(labels.toArray(new String[0]), (dialog, which) -> save(modes.get(which)))
                     .show();
-        } else if (folder || LyricsFeatures.lrclib()) {
-            save(folder ? OverrideMode.FORCE_EXTERNAL_AUTO : OverrideMode.FORCE_LRCLIB_AUTO);
+        } else if (!modes.isEmpty()) {
+            save(modes.get(0));
+        } else if (folder) {
+            save(OverrideMode.FORCE_EXTERNAL_AUTO);
         }
     }
 

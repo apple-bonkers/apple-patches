@@ -1,11 +1,13 @@
 package app.applepatches.extension.applemusic.library;
 
+import app.applepatches.extension.applemusic.library.LibraryArtwork;
+import app.applepatches.extension.applemusic.library.LibraryStrings;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Typeface;
@@ -14,7 +16,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -44,11 +45,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.appearance.MaterialYouAccent;
-import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
+import app.applepatches.extension.applemusic.library.DialogBack;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -59,11 +57,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
-
-import javax.net.ssl.HttpsURLConnection;
+import java.util.function.LongSupplier;
 
 final class UnavailableRepairPage {
-    private static final int MAX_ARTWORK_BYTES = 512 * 1024;
     private static final LruCache<String, Bitmap> ARTWORK_CACHE = new LruCache<>(64);
     private static final ExecutorService ARTWORK_EXECUTOR = Executors.newFixedThreadPool(3, runnable -> {
         Thread thread = new Thread(runnable, "applepatches-unavail-art");
@@ -119,7 +115,7 @@ final class UnavailableRepairPage {
         close.setImageTintList(ColorStateList.valueOf(accent));
         close.setBackground(ripple(null));
         close.setContentDescription(label("back"));
-        close.setOnClickListener(view -> PredictiveBack.close(dialog, back));
+        close.setOnClickListener(view -> DialogBack.close(dialog, back));
         toolbar.addView(close, new FrameLayout.LayoutParams(dp(52), -1, Gravity.START));
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(line(), new LinearLayout.LayoutParams(-1, 1));
@@ -136,10 +132,10 @@ final class UnavailableRepairPage {
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(background);
-        if (previewBack) PredictiveBack.prepare(dialog);
+        if (previewBack) DialogBack.prepare(dialog);
         dialog.show();
         window.setLayout(-1, -1);
-        if (previewBack) PredictiveBack.attach(dialog, root, () -> !busy);
+        if (previewBack) DialogBack.attach(dialog, root, () -> !busy);
         boolean light = Color.luminance(background) > 0.5;
         window.getInsetsController().setSystemBarsAppearance(light
                         ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
@@ -148,18 +144,38 @@ final class UnavailableRepairPage {
     }
 
     void message(String message, String actionLabel, Runnable action) {
-        message(message, actionLabel, action, null, null);
+        messageBody(message, null);
+        footer(actionLabel, true, action);
     }
 
-    void message(String message, String actionLabel, Runnable action, String secondaryLabel, Runnable secondaryAction) {
+    void result(String message, Runnable rescan, Runnable resume, Runnable saveLog) {
+        messageBody(message, saveLog);
+        if (resume == null) footer(label("rescan"), true, rescan);
+        else footer(label("resume"), true, resume, label("rescan"), rescan);
+    }
+
+    private void messageBody(String message, Runnable saveLog) {
         ScrollView scroll = new ScrollView(activity);
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
         TextView body = text(message, 16, false, primary);
         body.setTextIsSelectable(true);
         body.setPadding(dp(24), dp(24), dp(24), dp(24));
         body.setLineSpacing(dp(5), 1);
-        scroll.addView(body);
+        content.addView(body);
+        if (saveLog != null) content.addView(textAction("save_log", saveLog));
+        scroll.addView(content);
         body(scroll);
-        footer(actionLabel, true, action, secondaryLabel, secondaryAction);
+    }
+
+    private TextView textAction(String name, Runnable callback) {
+        TextView button = action(label(name), false);
+        button.setTextSize(15);
+        button.setOnClickListener(view -> {
+            hideKeyboard();
+            callback.run();
+        });
+        return button;
     }
 
     void progress(String message, Runnable stop) {
@@ -193,6 +209,7 @@ final class UnavailableRepairPage {
                     UnavailablePreviewPlayer previewPlayer,
                     Consumer<String> queryChanged,
                     Consumer<Boolean> hideUnmatchedChanged,
+                    Runnable resume, Runnable rescan, Runnable saveLog, LongSupplier cooldown,
                     Runnable proceed) {
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.VERTICAL);
@@ -255,6 +272,29 @@ final class UnavailableRepairPage {
         list.setSelector(ripple(null));
         list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
 
+        if (scan.pendingCount > 0) {
+            LinearLayout banner = new LinearLayout(activity);
+            banner.setOrientation(LinearLayout.VERTICAL);
+            banner.setBackground(round(fill, 10));
+            banner.setPadding(dp(12), dp(10), dp(12), 0);
+            boolean limited = scan.pauseReason == UnavailableModels.PauseReason.RATE_LIMITED;
+            banner.addView(text(label(limited ? "paused_limited" : "paused_stopped"), 15, true, primary));
+            banner.addView(text(label("paused_counts", scan.matchedCount, scan.unmatchedCount, scan.pendingCount),
+                    14, false, secondary));
+            if (cooldown.getAsLong() > 0) {
+                TextView delay = text("", 14, false, secondary);
+                banner.addView(delay);
+                updateCooldown(delay, cooldown);
+            }
+            LinearLayout actions = new LinearLayout(activity);
+            actions.addView(textAction("rescan", rescan), new LinearLayout.LayoutParams(0, -2, 1));
+            if (saveLog != null) {
+                actions.addView(textAction("save_log", saveLog), new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            banner.addView(actions);
+            list.addHeaderView(banner, null, false);
+        }
+
         String emptyText = scan.unavailableCount() == 0
                 ? label("all_playable", scan.totalLibrarySongs)
                 : label("no_matches");
@@ -265,7 +305,8 @@ final class UnavailableRepairPage {
         container.addView(empty, new FrameLayout.LayoutParams(-1, -1));
         body(container);
 
-        TextView repair = footer(label("selected", selected.size()), !selected.isEmpty(), proceed);
+        TextView repair = footer(label("selected", selected.size()), !selected.isEmpty(), proceed,
+                scan.pendingCount > 0 ? label("resume") : null, resume);
         CandidateRows adapter = new CandidateRows(scan, selected, chosenOptionIds, previewPlayer);
         if (previewPlayer != null) {
             previewPlayer.setListener(() -> { if (!dismissed) adapter.notifyDataSetChanged(); });
@@ -279,7 +320,7 @@ final class UnavailableRepairPage {
             repair.setText(label("selected", selected.size()));
             repair.setEnabled(!selected.isEmpty());
             repair.setAlpha(selected.isEmpty() ? 0.45f : 1f);
-            empty.setVisibility(adapter.getCount() == 0 ? View.VISIBLE : View.GONE);
+            empty.setVisibility(adapter.getCount() == 0 && scan.pendingCount == 0 ? View.VISIBLE : View.GONE);
         };
         adapter.changed = update;
         adapter.filter(query, hideUnmatched);
@@ -311,6 +352,17 @@ final class UnavailableRepairPage {
         });
         update.run();
         root.requestFocus();
+    }
+
+    private void updateCooldown(TextView delay, LongSupplier cooldown) {
+        if (dismissed) return;
+        long ms = cooldown.getAsLong();
+        if (ms <= 0) {
+            delay.setVisibility(View.GONE);
+            return;
+        }
+        delay.setText(label("cooldown", 1 + (ms - 1) / 1000));
+        delay.postDelayed(() -> updateCooldown(delay, cooldown), 1000);
     }
 
     void review(List<UnavailableModels.Selection> selections,
@@ -613,7 +665,7 @@ final class UnavailableRepairPage {
                 }
                 previewRow.addView(pills);
             } else {
-                TextView none = text(label("no_replacement"), 13, false, secondary);
+                TextView none = text(label(item.pending ? "pending" : "no_replacement"), 13, false, secondary);
                 previewRow.addView(none);
             }
             row.addView(previewRow);
@@ -953,10 +1005,10 @@ final class UnavailableRepairPage {
             if (dismissed) return;
             Bitmap bitmap = null;
             if (!contentUri.isEmpty()) {
-                bitmap = decodeContentArtwork(appContext, contentUri, sizePx);
+                bitmap = LibraryArtwork.decodeContentArtwork(appContext, contentUri, sizePx);
             }
             if (bitmap == null && !httpsUrl.isEmpty() && UnavailableCatalog.isAllowedArtworkUrl(httpsUrl)) {
-                bitmap = downloadBitmap(httpsUrl);
+                bitmap = LibraryArtwork.downloadBitmap(httpsUrl);
             }
             if (bitmap == null) return;
             ARTWORK_CACHE.put(key, bitmap);
@@ -982,7 +1034,7 @@ final class UnavailableRepairPage {
         setPlaceholderArtwork(view);
         ARTWORK_EXECUTOR.execute(() -> {
             if (dismissed) return;
-            Bitmap bitmap = downloadBitmap(url);
+            Bitmap bitmap = LibraryArtwork.downloadBitmap(url);
             if (bitmap == null) return;
             ARTWORK_CACHE.put(url, bitmap);
             MAIN.post(() -> {
@@ -999,34 +1051,6 @@ final class UnavailableRepairPage {
         view.setImageBitmap(bitmap);
     }
 
-    static Bitmap decodeContentArtwork(Context context, String uriString, int targetPx) {
-        try (InputStream input = context.getContentResolver().openInputStream(Uri.parse(uriString))) {
-            if (input == null) return null;
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            int total = 0;
-            while ((read = input.read(buffer)) != -1) {
-                total += read;
-                if (total > 2 * 1024 * 1024) return null;
-                output.write(buffer, 0, read);
-            }
-            byte[] data = output.toByteArray();
-            if (data.length == 0) return null;
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-            int sample = 1;
-            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
-            while (targetPx > 0 && maxDim / (sample * 2) >= targetPx) sample *= 2;
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = sample;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
     private void setPlaceholderArtwork(ImageView view) {
         int pad = dp(12);
         view.setPadding(pad, pad, pad, pad);
@@ -1037,35 +1061,6 @@ final class UnavailableRepairPage {
             view.setImageTintList(ColorStateList.valueOf(secondary));
         } else {
             view.setImageDrawable(null);
-        }
-    }
-
-    static Bitmap downloadBitmap(String urlString) {
-        HttpsURLConnection connection = null;
-        try {
-            connection = (HttpsURLConnection) new URL(urlString).openConnection();
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(6000);
-            connection.setReadTimeout(8000);
-            connection.setRequestMethod("GET");
-            if (connection.getResponseCode() != 200) return null;
-            try (InputStream input = connection.getInputStream();
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int read;
-                int total = 0;
-                while ((read = input.read(buffer)) != -1) {
-                    total += read;
-                    if (total > MAX_ARTWORK_BYTES) return null;
-                    output.write(buffer, 0, read);
-                }
-                byte[] data = output.toByteArray();
-                return BitmapFactory.decodeByteArray(data, 0, data.length);
-            }
-        } catch (Exception ignored) {
-            return null;
-        } finally {
-            if (connection != null) connection.disconnect();
         }
     }
 

@@ -22,6 +22,7 @@ import app.applepatches.extension.applemusic.glass.GlassSettings;
 import app.applepatches.extension.applemusic.immersive.ImmersiveSettings;
 import app.applepatches.extension.applemusic.lyrics.LrclibController;
 import app.applepatches.extension.applemusic.lyrics.LyricsFeatures;
+import app.applepatches.extension.applemusic.playback.AudioDucking;
 import app.applepatches.extension.applemusic.playback.BackgroundPlayback;
 import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
@@ -54,6 +55,7 @@ public final class PatchSettings {
     static boolean lyrics() { return false; }
     static boolean sing() { return false; }
     static boolean backgroundPlayback() { return false; }
+    static boolean disableAudioDucking() { return false; }
     static boolean libraryTools() { return false; }
     static boolean metadataRepair() { return false; }
     static boolean unavailableRepair() { return false; }
@@ -123,7 +125,8 @@ public final class PatchSettings {
     }
 
     private static boolean hasAudio() {
-        return autoMix() || BinauralSettings.available() || SpatialSettings.available() || sing() || backgroundPlayback();
+        return autoMix() || BinauralSettings.available() || SpatialSettings.available()
+                || sing() || backgroundPlayback() || disableAudioDucking();
     }
 
     private static boolean hasLibrary() {
@@ -134,7 +137,7 @@ public final class PatchSettings {
         return context.getString(LibraryStrings.id(context, "string", "applepatches_settings_" + key));
     }
 
-    static String backLabel(Context context) {
+    public static String backLabel(Context context) {
         return label(context, "back");
     }
 
@@ -204,6 +207,13 @@ public final class PatchSettings {
                             checked -> BackgroundPlayback.setEnabled(activity, checked));
                     ((View) control.getParent()).setPadding(0, dp(10), 0, dp(10));
                 }
+                if (disableAudioDucking()) {
+                    separateRows(audio);
+                    Switch control = addSwitchRow(audio, label(activity, "disable_audio_ducking"),
+                            label(activity, "disable_audio_ducking_summary"), AudioDucking.enabled(activity),
+                            checked -> AudioDucking.setEnabled(activity, checked));
+                    ((View) control.getParent()).setPadding(0, dp(10), 0, dp(10));
+                }
             }
             if (hasLibrary()) {
                 LinearLayout library = section("library");
@@ -216,9 +226,13 @@ public final class PatchSettings {
             if (discord()) {
                 entry(section("services"), "Discord Rich Presence", () -> DiscordSettings.open(activity));
             }
-            if (!licenses.isEmpty()) {
-                entry(section("about"), label(activity, "licenses"), () -> LicensePage.open(activity, licenses));
-            }
+            LinearLayout about = section("about");
+            app.applepatches.extension.applemusic.diagnostics.DiagnosticsPage.populateAbout(
+                    this, about, () -> {
+                        if (!licenses.isEmpty()) {
+                            entry(about, label(activity, "licenses"), () -> LicensePage.open(activity, licenses));
+                        }
+                    });
             body.addView(sectionHeader("GitHub"));
             LinearLayout links = addListGroup(body);
             Drawable mark = icon("github");

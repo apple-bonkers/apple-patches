@@ -41,8 +41,8 @@ public class PlaybackBadgeTest {
     @Test
     public void adjacentAndConflictingAacCannotBecomeConfirmedPlayback() {
         assertNull(PlaybackBadge.decoded(42, "Antithese", 43L, -1, 0, 44100, "mp4a-latm", null));
-        assertNull(PlaybackBadge.decoded(42, "Antithese", PlaybackBadge.eventQueue(null, 42), -1, 0, 44100, "mp4a-latm", null));
-        assertNull(PlaybackBadge.decoded(42, "Antithese", PlaybackBadge.eventQueue(0L, 43), -1, 0, 44100, "mp4a-latm", null));
+        assertNull(PlaybackBadge.decoded(42, "Antithese", PlaybackBadge.eventQueue(null), -1, 0, 44100, "mp4a-latm", null));
+        assertNull(PlaybackBadge.decoded(42, "Antithese", PlaybackBadge.eventQueue(0L), -1, 0, 44100, "mp4a-latm", null));
         assertNull(PlaybackBadge.decoded(42, "Antithese", 42L, 3, 0, 44100, "mp4a-latm", null));
         assertSame(hires, stale.resolve(hires, aac, null, true));
     }
@@ -78,7 +78,7 @@ public class PlaybackBadgeTest {
         PlaybackBadge next = aac.resolve(hires, hires, hires, true);
         assertSame(aac, next);
         assertFalse(next.showAac(false, true, false));
-        PlaybackBadge decoded = PlaybackBadge.decoded(43, "PARADOX", PlaybackBadge.eventQueue(0L, 43), -1, 0, 44100, "audio/mp4a-latm", null);
+        PlaybackBadge decoded = PlaybackBadge.decoded(43, "PARADOX", PlaybackBadge.eventQueue(43L), -1, 0, 44100, "audio/mp4a-latm", null);
         next = aac.resolve(next, decoded, hires, true);
         assertSame(decoded, next);
         assertTrue(next.showAac(false, true, true));

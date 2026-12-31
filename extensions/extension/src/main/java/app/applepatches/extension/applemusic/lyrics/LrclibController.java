@@ -253,16 +253,20 @@ public final class LrclibController {
         LrclibPrefs.recordRecentTrack(ctx, query);
         scheduleBadgeRefresh();
         boolean localEnabled = LrclibPrefs.isLocalLrcEnabled(ctx);
-        boolean lrclibEnabled = LrclibPrefs.isLrclibEnabled(ctx);
-        if (!localEnabled && !lrclibEnabled) return nativeResult;
+        boolean onlineEnabled = LrclibPrefs.isLrclibEnabled(ctx);
+        if (!localEnabled && !onlineEnabled) return nativeResult;
+        boolean lrclibEnabled = onlineEnabled && LyricsFeatures.lrclib();
+        boolean lrcRedEnabled = onlineEnabled && LyricsFeatures.lrcRed();
         LrclibModels.TrackOverride ov = LrclibPrefs.findOverride(ctx, query);
         return ExternalLyricsPolicy.shouldEnableLyricsButton(
-                LrclibPrefs.playbackScope(ctx, localEnabled, lrclibEnabled, LrclibPrefs.hasLocalFolder(ctx), ov),
+                LrclibPrefs.playbackScope(ctx, localEnabled, onlineEnabled, LrclibPrefs.hasLocalFolder(ctx), ov),
                 nativeResult,
                 localEnabled,
                 lrclibEnabled,
+                lrcRedEnabled,
                 ov != null ? ov.mode : LrclibModels.OverrideMode.AUTO,
-                ov != null ? ov.lrclibId : -1L);
+                ov != null ? ov.lrclibId : -1L,
+                ov != null ? ov.lrcRedIsrc : "");
     }
 
     // -------------------------------------------------------------------------
@@ -302,50 +306,33 @@ public final class LrclibController {
 
         LrclibPrefs.recordRecentTrack(ctx, query);
         boolean localEnabled = LrclibPrefs.isLocalLrcEnabled(ctx);
-        boolean lrclibEnabled = LrclibPrefs.isLrclibEnabled(ctx);
-        boolean anyExternalEnabled = localEnabled || lrclibEnabled;
+        boolean onlineEnabled = LrclibPrefs.isLrclibEnabled(ctx);
+        boolean lrclibEnabled = onlineEnabled && LyricsFeatures.lrclib();
+        boolean lrcRedEnabled = onlineEnabled && LyricsFeatures.lrcRed();
+        boolean anyExternalEnabled = localEnabled || onlineEnabled;
         boolean bypassExternal = query.trackKey.equals(vmBypassOfficialTrack.remove(viewModel));
         boolean bypassLocalFolder = query.trackKey.equals(vmBypassLocalFolderTrack.remove(viewModel));
         boolean forceRefresh = query.trackKey.equals(vmForceRefreshTrack.remove(viewModel));
         LrclibModels.TrackOverride override = anyExternalEnabled ? LrclibPrefs.findOverride(ctx, query) : null;
         LrclibModels.OverrideMode rawMode = override != null ? override.mode : LrclibModels.OverrideMode.AUTO;
         long pinnedId = override != null ? override.lrclibId : -1L;
+        String pinnedIsrc = override != null ? override.lrcRedIsrc : "";
         LrclibModels.FallbackMode globalMode = LrclibPrefs.getFallbackMode(ctx);
         boolean folderConfigured = LrclibPrefs.hasLocalFolder(ctx);
         LrclibModels.LocalLrcPriority localPriority = LrclibPrefs.getLocalLrcPriority(ctx);
 
-        ExternalLyricsPolicy.Scope scope = LrclibPrefs.playbackScope(ctx, localEnabled, lrclibEnabled, folderConfigured, override);
+        ExternalLyricsPolicy.Scope scope = LrclibPrefs.playbackScope(ctx, localEnabled, onlineEnabled, folderConfigured, override);
         boolean useCustomLyrics = ExternalLyricsPolicy.shouldTryCustomLyricsFirst(
-                scope, localEnabled, lrclibEnabled, folderConfigured, localPriority, globalMode,
-                rawMode, pinnedId, bypassExternal, bypassLocalFolder);
-        if (lrclibEnabled && !bypassExternal && globalMode == LrclibModels.FallbackMode.PREFER_LRC_RED
-                && rawMode == LrclibModels.OverrideMode.AUTO) {
-            useCustomLyrics = false;
-        }
+                scope, localEnabled, lrclibEnabled, lrcRedEnabled, folderConfigured, localPriority, globalMode,
+                rawMode, pinnedId, pinnedIsrc, bypassExternal, bypassLocalFolder);
         if (useCustomLyrics && !query.hasOfficialLyrics
                 && loadCustomLyrics(ctx, viewModel, playbackItem, query)) {
             return true;
         }
 
-        if (lrclibEnabled && !bypassExternal && override != null) {
-            if (rawMode == LrclibModels.OverrideMode.FORCE_LRC_RED_ISRC
-                    && LrcRedApiClient.isValidIsrc(override.lrcRedIsrc)) {
-                markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
-                fetchPinnedLrcRedAsync(ctx, viewModel, playbackItem, query, override.lrcRedIsrc, gen, forceRefresh);
-                return true;
-            }
-            if (rawMode == LrclibModels.OverrideMode.FORCE_LRC_RED_AUTO) {
-                markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
-                fetchAutoLrclibAsync(
-                        ctx, viewModel, playbackItem, query, gen, false, null, null,
-                        false, forceRefresh, LrclibModels.OnlineProvider.LRC_RED);
-                return true;
-            }
-        }
-
         ExternalLyricsPolicy.LoadDecision decision = ExternalLyricsPolicy.decideOnLoad(
-                scope, localEnabled, lrclibEnabled, folderConfigured, localPriority, globalMode,
-                rawMode, pinnedId, query.hasOfficialLyrics, query.hasCustomLyrics,
+                scope, localEnabled, lrclibEnabled, lrcRedEnabled, folderConfigured, localPriority, globalMode,
+                rawMode, pinnedId, pinnedIsrc, query.hasOfficialLyrics, query.hasCustomLyrics,
                 bypassExternal, bypassLocalFolder);
 
         switch (decision.action) {
@@ -365,6 +352,16 @@ public final class LrclibController {
                 markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, pinnedId);
                 fetchPinnedLrclibAsync(ctx, viewModel, playbackItem, query, pinnedId, gen, forceRefresh, decision.fallbackToOfficialOnMiss);
                 return true;
+            case FETCH_PINNED_LRC_RED:
+                markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
+                fetchPinnedLrcRedAsync(ctx, viewModel, playbackItem, query, pinnedIsrc, gen, forceRefresh);
+                return true;
+            case FETCH_AUTO_LRC_RED:
+                markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
+                fetchAutoLrclibAsync(
+                        ctx, viewModel, playbackItem, query, gen, false, null, null,
+                        decision.fallbackToOfficialOnMiss, forceRefresh, LrclibModels.OnlineProvider.LRC_RED);
+                return true;
             case FETCH_AUTO_LRCLIB:
                 markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
                 LrclibModels.OnlineProvider forcedProvider = rawMode == LrclibModels.OverrideMode.FORCE_LRCLIB_AUTO
@@ -383,14 +380,6 @@ public final class LrclibController {
                 return true;
             case NATIVE_LOAD:
             default:
-                if (lrclibEnabled && !bypassExternal && rawMode == LrclibModels.OverrideMode.AUTO
-                        && globalMode == LrclibModels.FallbackMode.PREFER_LRC_RED) {
-                    markLoadingIfUnresolved(query, LrclibModels.LyricsSource.LOADING_LRCLIB, -1L);
-                    fetchAutoLrclibAsync(
-                            ctx, viewModel, playbackItem, query, gen, false, null, null,
-                            true, forceRefresh, preferredProviderForMode(globalMode));
-                    return true;
-                }
                 vmAllowedNativeGen.put(viewModel, gen);
                 if (bypassExternal) vmFallbackNativeGen.put(viewModel, gen);
                 if (decision.markNoneOnNative) {
@@ -452,15 +441,18 @@ public final class LrclibController {
             return true;
         }
         boolean localEnabled = ctx != null && LrclibPrefs.isLocalLrcEnabled(ctx);
-        boolean lrclibEnabled = ctx != null && LrclibPrefs.isLrclibEnabled(ctx);
-        if (!LyricsFeatures.externalLyrics() || ctx == null || (!localEnabled && !lrclibEnabled)) {
+        boolean onlineEnabled = ctx != null && LrclibPrefs.isLrclibEnabled(ctx);
+        if (!LyricsFeatures.externalLyrics() || ctx == null || (!localEnabled && !onlineEnabled)) {
             recordOfficialState(query, songInfoPtr);
             return false;
         }
+        boolean lrclibEnabled = onlineEnabled && LyricsFeatures.lrclib();
+        boolean lrcRedEnabled = onlineEnabled && LyricsFeatures.lrcRed();
 
         LrclibModels.TrackOverride override = LrclibPrefs.findOverride(ctx, query);
         LrclibModels.OverrideMode rawMode = override != null ? override.mode : LrclibModels.OverrideMode.AUTO;
         long pinnedId = override != null ? override.lrclibId : -1L;
+        String pinnedIsrc = override != null ? override.lrcRedIsrc : "";
         long timing = songInfoPtr != null ? LrclibReflection.getSongInfoTiming(songInfoPtr) : 0L;
         LrclibModels.FallbackMode fallbackMode = LrclibPrefs.getFallbackMode(ctx);
         boolean blockLrclibUpgradeForOfficialReading = songInfoPtr != null
@@ -470,14 +462,16 @@ public final class LrclibController {
 
         boolean folderConfigured = LrclibPrefs.hasLocalFolder(ctx);
         ExternalLyricsPolicy.NativeFallbackDecision decision = ExternalLyricsPolicy.decideOnNativeResult(
-                LrclibPrefs.playbackScope(ctx, localEnabled, lrclibEnabled, folderConfigured, override),
+                LrclibPrefs.playbackScope(ctx, localEnabled, onlineEnabled, folderConfigured, override),
                 localEnabled,
                 lrclibEnabled,
+                lrcRedEnabled,
                 folderConfigured,
                 LrclibPrefs.getLocalLrcPriority(ctx),
                 fallbackMode,
                 rawMode,
                 pinnedId,
+                pinnedIsrc,
                 songInfoPtr != null,
                 timing,
                 blockLrclibUpgradeForOfficialReading);
@@ -1217,12 +1211,26 @@ public final class LrclibController {
 
     private static LrclibApiClient.RequestGate playbackRequestGate(Context ctx, LrclibModels.TrackQuery query,
             long pinnedId, LrclibApiClient.RequestGate currentGeneration) {
+        return playbackRequestGate(ctx, query, pinnedId, "", currentGeneration);
+    }
+
+    private static LrclibApiClient.RequestGate playbackRequestGate(Context ctx, LrclibModels.TrackQuery query,
+            long pinnedId, String pinnedIsrc, LrclibApiClient.RequestGate currentGeneration) {
         long epoch = PROVIDER_EPOCH.get();
         long revision = PLAYBACK_REVISION.get();
-        return () -> PROVIDER_EPOCH.get() == epoch && PLAYBACK_REVISION.get() == revision
-                && currentGeneration.isAllowed() && LrclibPrefs.isLrclibEnabled(ctx)
-                && ExternalLyricsPolicy.allowsLrclibLookup(LrclibPrefs.isPredeterminedTracksOnly(ctx),
-                        LrclibPrefs.isLocalLrcEnabled(ctx), LrclibPrefs.findOverride(ctx, query), pinnedId);
+        return () -> {
+            boolean onlineEnabled = LrclibPrefs.isLrclibEnabled(ctx);
+            return PROVIDER_EPOCH.get() == epoch && PLAYBACK_REVISION.get() == revision
+                    && currentGeneration.isAllowed() && onlineEnabled
+                    && ExternalLyricsPolicy.allowsOnlineLookup(
+                            LrclibPrefs.isPredeterminedTracksOnly(ctx),
+                            LrclibPrefs.isLocalLrcEnabled(ctx),
+                            LyricsFeatures.lrclib(),
+                            LyricsFeatures.lrcRed(),
+                            LrclibPrefs.findOverride(ctx, query),
+                            pinnedId,
+                            pinnedIsrc);
+        };
     }
 
     private static void fetchPinnedLrclibAsync(
@@ -1276,7 +1284,7 @@ public final class LrclibController {
             final String isrc,
             final long gen,
             final boolean forceRefresh) {
-        LrclibApiClient.RequestGate gate = playbackRequestGate(ctx, query, -1L,
+        LrclibApiClient.RequestGate gate = playbackRequestGate(ctx, query, -1L, isrc,
                 () -> isCurrentGen(viewModel, gen));
         EXECUTOR.execute(() -> {
             if (!gate.isAllowed()) return;
@@ -2002,7 +2010,10 @@ public final class LrclibController {
 
         boolean loading = (state != null
                 && state.source.isLoading()
-                && ExternalLyricsPolicy.isStateFromEnabledProvider(state.source, localEnabled, lrclibEnabled))
+                && ExternalLyricsPolicy.isStateFromEnabledProvider(
+                        state.source, localEnabled,
+                        lrclibEnabled && LyricsFeatures.lrclib(),
+                        lrclibEnabled && LyricsFeatures.lrcRed()))
                 || inFlightPrefetches.contains(prefetchFlightKey(PROVIDER_EPOCH.get(), query.trackKey))
                 || (query.trackKey.equals(pendingPrefetchKey) && pendingPrefetchRunnable != null);
         if (loading) {
@@ -2021,21 +2032,25 @@ public final class LrclibController {
             Context ctx, LrclibModels.TrackQuery query) {
         if (ctx == null || query == null) return null;
         boolean localEnabled = LrclibPrefs.isLocalLrcEnabled(ctx);
-        boolean lrclibEnabled = LrclibPrefs.isLrclibEnabled(ctx);
-        if (!localEnabled && !lrclibEnabled) return null;
+        boolean onlineEnabled = LrclibPrefs.isLrclibEnabled(ctx);
+        if (!localEnabled && !onlineEnabled) return null;
+        boolean lrclibEnabled = onlineEnabled && LyricsFeatures.lrclib();
+        boolean lrcRedEnabled = onlineEnabled && LyricsFeatures.lrcRed();
 
         LrclibModels.TrackOverride ov = LrclibPrefs.findOverride(ctx, query);
         boolean folderConfigured = LrclibPrefs.hasLocalFolder(ctx);
         return ExternalLyricsPolicy.computePrefetchPlan(
-                LrclibPrefs.playbackScope(ctx, localEnabled, lrclibEnabled, folderConfigured, ov),
+                LrclibPrefs.playbackScope(ctx, localEnabled, onlineEnabled, folderConfigured, ov),
                 localEnabled,
                 lrclibEnabled,
+                lrcRedEnabled,
                 query.title.isEmpty(),
                 folderConfigured,
                 LrclibPrefs.getLocalLrcPriority(ctx),
                 LrclibPrefs.getFallbackMode(ctx),
                 ov != null ? ov.mode : LrclibModels.OverrideMode.AUTO,
                 ov != null ? ov.lrclibId : -1L,
+                ov != null ? ov.lrcRedIsrc : "",
                 query.hasOfficialLyrics,
                 query.hasCustomLyrics,
                 query.hasTimeSyncedLyrics);
@@ -2080,7 +2095,7 @@ public final class LrclibController {
         long revision = PLAYBACK_REVISION.get();
         LrclibApiClient.RequestGate currentPlayback =
                 () -> epoch == PROVIDER_EPOCH.get() && revision == PLAYBACK_REVISION.get();
-        LrclibApiClient.RequestGate gate = playbackRequestGate(ctx, query, plan.pinnedId, currentPlayback);
+        LrclibApiClient.RequestGate gate = playbackRequestGate(ctx, query, plan.pinnedId, plan.pinnedIsrc, currentPlayback);
         pendingPrefetchKey = query.trackKey;
         pendingPrefetchRunnable = new Runnable() {
             @Override
@@ -2210,6 +2225,20 @@ public final class LrclibController {
                             Log.w(TAG, "LRCLIB prefetch by id failed: " + plan.pinnedId, e);
                         }
                     }
+                } else if (LrcRedApiClient.isValidIsrc(plan.pinnedIsrc)) {
+                    record = LrclibPrefs.readRecordByIsrc(ctx, plan.pinnedIsrc);
+                    if (record == null) {
+                        try {
+                            record = LrcRedApiClient.getByIsrc(plan.pinnedIsrc);
+                            if (record != null) {
+                                LrclibPrefs.writeRecordByIsrcCache(ctx, record, true);
+                            }
+                        } catch (LrclibApiClient.RateLimitException e) {
+                            rateLimited = true;
+                        } catch (IOException e) {
+                            Log.w(TAG, "lrc.red prefetch by isrc failed: " + plan.pinnedIsrc, e);
+                        }
+                    }
                 } else {
                     String cacheKey = buildAutoCacheKey(ctx, query, plan.requireSyncedLrclib, null);
                     LrclibPrefs.CacheLookup cached = LrclibPrefs.readTrackCache(ctx, cacheKey);
@@ -2287,12 +2316,14 @@ public final class LrclibController {
 
         Context ctx = pill.getContext();
         boolean localEnabled = LrclibPrefs.isLocalLrcEnabled(ctx);
-        boolean lrclibEnabled = LrclibPrefs.isLrclibEnabled(ctx);
-        boolean anyExternalEnabled = localEnabled || lrclibEnabled;
+        boolean onlineEnabled = LrclibPrefs.isLrclibEnabled(ctx);
+        boolean lrclibEnabled = onlineEnabled && LyricsFeatures.lrclib();
+        boolean lrcRedEnabled = onlineEnabled && LyricsFeatures.lrcRed();
+        boolean anyExternalEnabled = localEnabled || onlineEnabled;
         LrclibModels.TrackQuery query = getCurrentTrackQuery(fragment);
         TrackLyricsState state = query != null ? trackStates.get(query.trackKey) : null;
         if (state != null && !ExternalLyricsPolicy.isStateFromEnabledProvider(
-                state.source, localEnabled, lrclibEnabled)) {
+                state.source, localEnabled, lrclibEnabled, lrcRedEnabled)) {
             state = null;
         }
         LrclibModels.LyricsSource src = state != null ? state.source : LrclibModels.LyricsSource.UNKNOWN;
@@ -2312,7 +2343,8 @@ public final class LrclibController {
                 msgTv.setOnClickListener(null);
                 msgTv.setClickable(false);
             }
-            if (src.isOfficial() || src.isLocal() || src.isLrclib() || src == LrclibModels.LyricsSource.NONE
+            if (src.isOfficial() || src.isLocal() || src.isLrclib() || src.isLrcRed()
+                    || src == LrclibModels.LyricsSource.NONE
                     || src == LrclibModels.LyricsSource.LRCLIB_INSTRUMENTAL) {
                 LrclibReflection.cancelShowLyricsLoadingMessage(fragment, ctx);
                 if (loadingView != null) loadingView.setVisibility(View.GONE);
@@ -2338,13 +2370,16 @@ public final class LrclibController {
                 boolean forcedOfficial = ov != null && ov.mode == LrclibModels.OverrideMode.FORCE_OFFICIAL;
                 if (lrclibEnabled && src == LrclibModels.LyricsSource.LRCLIB_INSTRUMENTAL) {
                     msgTv.setText(LrclibStrings.text(ctx, "instrumental_message"));
-                } else if (lrclibEnabled && state != null && state.rateLimited) {
-                    msgTv.setText(LrclibStrings.text(ctx, "rate_limited"));
+                } else if (onlineEnabled && state != null && state.rateLimited) {
+                    String rateKey = (lrclibEnabled && lrcRedEnabled)
+                            ? "rate_limited_online"
+                            : (lrcRedEnabled ? "rate_limited_lrc_red" : "rate_limited");
+                    msgTv.setText(LrclibStrings.text(ctx, rateKey));
                 } else if (forcedOfficial && binding.originalNoLyricsText != null) {
                     msgTv.setText(binding.originalNoLyricsText);
                 } else {
                     msgTv.setText(LrclibStrings.text(
-                            ctx, ExternalLyricsPolicy.resolveNotFoundMessageKey(localEnabled, lrclibEnabled)));
+                            ctx, ExternalLyricsPolicy.resolveNotFoundMessageKey(localEnabled, lrclibEnabled, lrcRedEnabled)));
                 }
                 msgTv.setVisibility(View.VISIBLE);
                 msgTv.setClickable(true);
@@ -2396,7 +2431,10 @@ public final class LrclibController {
             pillBg = PILL_BG_OFFICIAL;
             pillStroke = PILL_STROKE_OFFICIAL;
         } else if (src == LrclibModels.LyricsSource.LOADING_LRCLIB) {
-            label = LrclibStrings.text(ctx, "pill_loading");
+            String loadKey = (lrclibEnabled && lrcRedEnabled)
+                    ? "pill_loading_online"
+                    : (lrcRedEnabled ? "pill_loading_lrc_red" : "pill_loading");
+            label = LrclibStrings.text(ctx, loadKey);
             pillBg = PILL_BG_OFFICIAL;
             pillStroke = PILL_STROKE_OFFICIAL;
         } else if (src.isLocal()) {
@@ -2420,7 +2458,7 @@ public final class LrclibController {
             pillBg = PILL_BG_OFFICIAL;
             pillStroke = PILL_STROKE_OFFICIAL;
         } else if (src == LrclibModels.LyricsSource.NONE) {
-            label = LrclibStrings.text(ctx, ExternalLyricsPolicy.resolveEmptyPillKey(localEnabled, lrclibEnabled));
+            label = LrclibStrings.text(ctx, ExternalLyricsPolicy.resolveEmptyPillKey(localEnabled, lrclibEnabled, lrcRedEnabled));
             pillBg = PILL_BG_SEARCH;
             pillStroke = PILL_STROKE_SEARCH;
         } else {

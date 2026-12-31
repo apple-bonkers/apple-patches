@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Map;
@@ -381,15 +382,20 @@ public final class SmartPlaylistArtwork extends Fragment {
         }
     }
 
+    static final class JpegMarkers {
+        static boolean valid(File source) throws IOException {
+            try (RandomAccessFile input = new RandomAccessFile(source, "r")) {
+                long length = input.length();
+                if (length < 4 || length > MAX_BYTES || input.readUnsignedShort() != 0xffd8) return false;
+                input.seek(length - 2);
+                return input.readUnsignedShort() == 0xffd9;
+            }
+        }
+    }
+
     private static boolean isValidSquareJpeg(File source) {
         try {
-            long length = source.length();
-            if (length < 4 || length > MAX_BYTES) return false;
-            try (InputStream input = new java.io.FileInputStream(source)) {
-                if (input.read() != 0xff || input.read() != 0xd8) return false;
-                long skipped = input.skip(length - 2);
-                if (skipped != length - 2 || input.read() != 0xff || input.read() != 0xd9) return false;
-            }
+            if (!JpegMarkers.valid(source)) return false;
             ExifInterface exif = new ExifInterface(source.getAbsolutePath());
             int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED);
             if (orientation != ExifInterface.ORIENTATION_UNDEFINED && orientation != ExifInterface.ORIENTATION_NORMAL) return false;
@@ -405,9 +411,12 @@ public final class SmartPlaylistArtwork extends Fragment {
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IOException("No artwork directory");
         File staged = File.createTempFile("cover", ".tmp", directory);
         try (InputStream input = new java.io.FileInputStream(source); FileOutputStream output = new FileOutputStream(staged)) {
-            input.transferTo(output);
+            byte[] buffer = new byte[16384];
+            for (int count; (count = input.read(buffer)) != -1;) {
+                output.write(buffer, 0, count);
+            }
             return staged;
-        } catch (IOException error) { staged.delete(); throw error; }
+        } catch (IOException | RuntimeException error) { staged.delete(); throw error; }
     }
 
     private static File decodeAndStage(Context context, File source, boolean normalizeSize) throws IOException {

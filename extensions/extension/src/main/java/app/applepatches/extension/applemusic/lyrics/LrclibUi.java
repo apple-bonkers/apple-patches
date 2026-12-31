@@ -175,7 +175,9 @@ final class LrclibUi {
             LrclibModels.TrackOverride ov = LrclibPrefs.findOverride(activity, query);
             LrclibModels.TrackQuery target = query.forAssignment(ov);
             LrclibModels.OverrideMode activeMode = ExternalLyricsPolicy.selectedSourceSheetMode(
-                    ov, localEnabled, lrclibEnabled);
+                    ov, localEnabled,
+                    lrclibEnabled && LyricsFeatures.lrclib(),
+                    lrclibEnabled && LyricsFeatures.lrcRed());
             int songOffset = ov != null ? ov.offsetMs : 0;
             LrclibController.TrackLyricsState state = LrclibController.getTrackState(query.trackKey);
 
@@ -304,9 +306,9 @@ final class LrclibUi {
             }
             content.addView(modeCard, page.cardParams());
 
-            // Search & Pick button (only when LRCLIB is enabled)
+            // Search & Pick button (when any online lyrics provider is enabled)
             if (lrclibEnabled) {
-                TextView searchBtn = page.button(LrclibStrings.text(activity, "search_action"), true);
+                TextView searchBtn = page.button(LrclibStrings.text(activity, onlineSearchActionKey()), true);
                 searchBtn.setOnClickListener(v -> openSearchPicker(activity, fragment, target, () -> {
                     page.dismiss();
                 }));
@@ -400,9 +402,11 @@ final class LrclibUi {
             });
             utilCard.addView(page.separator(), page.sepParams());
             String openSettingsKey = LyricsFeatures.keepControlsVisible() || LyricsFeatures.frameRateLimit()
-                    || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
+                    || (LyricsFeatures.localLyrics() && LyricsFeatures.onlineLyrics())
+                    || (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed())
                     ? "open_settings_lyrics"
-                    : (LyricsFeatures.localLyrics() ? "open_settings_local" : "open_settings");
+                    : (LyricsFeatures.localLyrics() ? "open_settings_local"
+                    : (LyricsFeatures.lrcRed() ? "open_settings_lrc_red" : "open_settings"));
             page.addActionRow(utilCard, LrclibStrings.text(activity, openSettingsKey), page.primary, () -> {
                 page.dismiss();
                 openSettings(activity);
@@ -414,15 +418,123 @@ final class LrclibUi {
     }
 
     // =========================================================================
-    // 2. LRCLIB Search & Preview/Picker Page
+    // 2. Online Lyrics Search & Preview/Picker Page
     // =========================================================================
+
+    private static String onlineSearchActionKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "search_action_online";
+        if (LyricsFeatures.lrcRed()) return "search_action_lrc_red";
+        return "search_action";
+    }
+
+    private static String onlineSearchTitleKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "search_title_online";
+        if (LyricsFeatures.lrcRed()) return "search_title_lrc_red";
+        return "search_title";
+    }
+
+    private static String onlineProviderTitleKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "settings_title_online";
+        if (LyricsFeatures.lrcRed()) return "settings_title_lrc_red";
+        return "settings_title";
+    }
+
+    private static String onlineEnabledKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "enabled_online";
+        if (LyricsFeatures.lrcRed()) return "enabled_lrc_red";
+        return "enabled";
+    }
+
+    private static String onlineEnabledSummaryKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "enabled_online_summary";
+        if (LyricsFeatures.lrcRed()) return "enabled_lrc_red_summary";
+        return "enabled_summary";
+    }
+
+    private static String onlineSettingsEntryKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "online_settings_entry";
+        if (LyricsFeatures.lrcRed()) return "lrc_red_settings_entry";
+        return "lrclib_settings_entry";
+    }
+
+    private static String onlineClearCacheKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "clear_cache_online";
+        if (LyricsFeatures.lrcRed()) return "clear_cache_lrc_red";
+        return "clear_cache";
+    }
+
+    private static String onlineCacheClearedKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "cache_cleared_online";
+        if (LyricsFeatures.lrcRed()) return "cache_cleared_lrc_red";
+        return "cache_cleared";
+    }
+
+    private static String onlineAboutKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "about";
+        if (LyricsFeatures.lrcRed()) return "about_lrc_red";
+        return "about_lrclib_only";
+    }
+
+    private static String onlineBothAboutKey() {
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) return "about_external";
+        if (LyricsFeatures.lrcRed()) return "about_lrc_red_and_local";
+        return "about_both";
+    }
+
+    private static String onlineWordSyncSummaryKey(boolean includeLocal) {
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        if (includeLocal) {
+            if (hasLrclib && hasLrcRed) return "word_sync_summary_external";
+            if (hasLrcRed) return "word_sync_summary_lrc_red_and_local";
+            return "word_sync_summary_both";
+        }
+        if (hasLrclib && hasLrcRed) return "word_sync_summary_online";
+        if (hasLrcRed) return "word_sync_summary_lrc_red";
+        return "word_sync_summary";
+    }
+
+    private static String onlineScopeSummaryKey(boolean hasLocal) {
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        if (hasLocal) {
+            if (hasLrclib && hasLrcRed) return "scope_all";
+            if (hasLrcRed) return "scope_lrc_red_and_local";
+            return "scope_both";
+        }
+        if (hasLrclib && hasLrcRed) return "scope_online";
+        if (hasLrcRed) return "scope_lrc_red";
+        return "scope_lrclib";
+    }
+
+    private static String onlineBadgeSummaryKey(boolean hasLocal) {
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        if (hasLocal) {
+            if (hasLrclib && hasLrcRed) return "show_button_badge_summary_external";
+            if (hasLrcRed) return "show_button_badge_summary_lrc_red_and_local";
+            return "show_button_badge_summary_both";
+        }
+        if (hasLrclib && hasLrcRed) return "show_button_badge_summary_online";
+        if (hasLrcRed) return "show_button_badge_summary_lrc_red";
+        return "show_button_badge_summary";
+    }
+
+    private static String onlinePillSummaryKey(boolean hasLocal) {
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        if (hasLocal) return "show_lyrics_pill_summary_both";
+        if (hasLrclib && hasLrcRed) return "show_lyrics_pill_summary_online";
+        if (hasLrcRed) return "show_lyrics_pill_summary_lrc_red";
+        return "show_lyrics_pill_summary";
+    }
 
     private static void openSearchPicker(
             final Activity activity,
             final Object fragment,
             final LrclibModels.TrackQuery query,
             final Runnable onApplied) {
-        final Page page = new Page(activity, LrclibStrings.text(activity, "search_title"));
+        final Page page = new Page(activity, LrclibStrings.text(activity, onlineSearchTitleKey()));
         final LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
 
@@ -433,13 +545,22 @@ final class LrclibUi {
 
         boolean allowLrclib = LyricsFeatures.lrclib();
         boolean allowLrcRed = LyricsFeatures.lrcRed();
+        LrclibModels.TrackOverride existingOv = LrclibPrefs.findOverride(activity, query);
         LrclibModels.OnlineSourceOrder sourceOrder = LrclibPrefs.getOnlineSourceOrder(activity);
         LrclibModels.OnlineProvider initialProvider;
         if (allowLrclib && allowLrcRed) {
-            initialProvider = (sourceOrder == LrclibModels.OnlineSourceOrder.LRC_RED_ONLY
-                    || sourceOrder == LrclibModels.OnlineSourceOrder.LRC_RED_THEN_LRCLIB)
-                    ? LrclibModels.OnlineProvider.LRC_RED
-                    : LrclibModels.OnlineProvider.LRCLIB;
+            if (existingOv != null && (existingOv.mode == LrclibModels.OverrideMode.FORCE_LRC_RED_AUTO
+                    || existingOv.mode == LrclibModels.OverrideMode.FORCE_LRC_RED_ISRC)) {
+                initialProvider = LrclibModels.OnlineProvider.LRC_RED;
+            } else if (existingOv != null && (existingOv.mode == LrclibModels.OverrideMode.FORCE_LRCLIB_AUTO
+                    || existingOv.mode == LrclibModels.OverrideMode.FORCE_LRCLIB_ID)) {
+                initialProvider = LrclibModels.OnlineProvider.LRCLIB;
+            } else {
+                initialProvider = (sourceOrder == LrclibModels.OnlineSourceOrder.LRC_RED_ONLY
+                        || sourceOrder == LrclibModels.OnlineSourceOrder.LRC_RED_THEN_LRCLIB)
+                        ? LrclibModels.OnlineProvider.LRC_RED
+                        : LrclibModels.OnlineProvider.LRCLIB;
+            }
         } else if (allowLrcRed) {
             initialProvider = LrclibModels.OnlineProvider.LRC_RED;
         } else {
@@ -1338,8 +1459,8 @@ final class LrclibUi {
                 LinearLayout lrclibProviderCard = page.card();
                 page.addSwitchRow(
                         lrclibProviderCard,
-                        LrclibStrings.text(activity, "enabled"),
-                        LrclibStrings.text(activity, "enabled_summary"),
+                        LrclibStrings.text(activity, onlineEnabledKey()),
+                        LrclibStrings.text(activity, onlineEnabledSummaryKey()),
                         LrclibPrefs.isLrclibEnabled(activity),
                         checked -> {
                             LrclibPrefs.setLrclibEnabled(activity, checked);
@@ -1350,19 +1471,19 @@ final class LrclibUi {
                 lrclibProviderCard.addView(page.separator(), page.sepParams());
                 page.addNavigationRow(
                         lrclibProviderCard,
-                        LrclibStrings.text(activity, "lrclib_settings_entry"),
+                        LrclibStrings.text(activity, onlineSettingsEntryKey()),
                         describeLrclibSummary(activity),
                         () -> openLrclibSettings(activity, rebuild[0])
                 );
                 content.addView(lrclibProviderCard, page.cardParams());
 
-                // Shared playback & timing controls for Local LRC + LRCLIB
+                // Shared playback & timing controls for Local LRC + online lyrics
                 content.addView(page.sectionHeader(LrclibStrings.text(activity, "section_timing")));
                 LinearLayout timingCard = page.card();
                 page.addSwitchRow(
                         timingCard,
                         LrclibStrings.text(activity, "word_sync"),
-                        LrclibStrings.text(activity, "word_sync_summary_both"),
+                        LrclibStrings.text(activity, onlineWordSyncSummaryKey(true)),
                         LrclibPrefs.isWordSyncEnabled(activity),
                         checked -> LrclibPrefs.setWordSyncEnabled(activity, checked)
                 );
@@ -1418,8 +1539,8 @@ final class LrclibUi {
                 LinearLayout mainCard = page.card();
                 page.addSwitchRow(
                         mainCard,
-                        LrclibStrings.text(activity, "enabled"),
-                        LrclibStrings.text(activity, "enabled_summary"),
+                        LrclibStrings.text(activity, onlineEnabledKey()),
+                        LrclibStrings.text(activity, onlineEnabledSummaryKey()),
                         LrclibPrefs.isLrclibEnabled(activity),
                         checked -> {
                             LrclibPrefs.setLrclibEnabled(activity, checked);
@@ -1436,7 +1557,7 @@ final class LrclibUi {
             if (hasExternal) {
                 content.addView(page.sectionHeader(LrclibStrings.text(activity, "playback_scope")));
                 LinearLayout scope = page.card();
-                String summaryKey = hasBothExternal ? "scope_both" : (hasLocal ? "scope_local" : "scope_lrclib");
+                String summaryKey = hasLrclib ? onlineScopeSummaryKey(hasLocal) : "scope_local";
                 page.addSwitchRow(scope, LrclibStrings.text(activity, "predetermined_only"),
                         LrclibStrings.text(activity, summaryKey), predeterminedOnly, enabled -> {
                             LrclibPrefs.setPredeterminedTracksOnly(activity, enabled);
@@ -1480,12 +1601,12 @@ final class LrclibUi {
                 // Source indicator UI section
                 content.addView(page.sectionHeader(LrclibStrings.text(activity, "section_ui")));
                 LinearLayout uiCard = page.card();
-                String badgeSummaryKey = hasBothExternal
-                        ? "show_button_badge_summary_both"
-                        : (hasLocal ? "show_button_badge_summary_local" : "show_button_badge_summary");
-                String pillSummaryKey = hasBothExternal
-                        ? "show_lyrics_pill_summary_both"
-                        : (hasLocal ? "show_lyrics_pill_summary_local" : "show_lyrics_pill_summary");
+                String badgeSummaryKey = hasLrclib
+                        ? onlineBadgeSummaryKey(hasLocal)
+                        : "show_button_badge_summary_local";
+                String pillSummaryKey = hasLrclib
+                        ? onlinePillSummaryKey(hasLocal)
+                        : "show_lyrics_pill_summary_local";
                 page.addSwitchRow(
                         uiCard,
                         LrclibStrings.text(activity, "show_button_badge"),
@@ -1544,18 +1665,18 @@ final class LrclibUi {
                     );
                     needSep = true;
                 }
-                // Show Clear LRCLIB cache inline only when LRCLIB is standalone (without sub-menu).
+                // Show Clear online cache inline only when online lyrics is standalone (without sub-menu).
                 if (hasLrclib && !hasBothExternal) {
                     if (needSep) dataCard.addView(page.separator(), page.sepParams());
                     int cacheCount = LrclibPrefs.getCacheFileCount(activity);
                     page.addActionRow(
                             dataCard,
-                            LrclibStrings.text(activity, "clear_cache", cacheCount),
+                            LrclibStrings.text(activity, onlineClearCacheKey(), cacheCount),
                             page.accent,
                             () -> {
                                 LrclibPrefs.clearCache(activity);
                                 LrclibController.clearResolvedStates();
-                                Toast.makeText(activity, LrclibStrings.text(activity, "cache_cleared"), Toast.LENGTH_SHORT).show();
+                                Toast.makeText(activity, LrclibStrings.text(activity, onlineCacheClearedKey()), Toast.LENGTH_SHORT).show();
                                 rebuild[0].run();
                             }
                     );
@@ -1568,11 +1689,11 @@ final class LrclibUi {
                 if (predeterminedOnly) {
                     footerKey = "predetermined_tip";
                 } else if (hasBothExternal) {
-                    footerKey = "about_both";
+                    footerKey = onlineBothAboutKey();
                 } else if (hasLocal) {
                     footerKey = "about_local";
                 } else if (hasLrclib) {
-                    footerKey = "about";
+                    footerKey = onlineAboutKey();
                 } else if (hasEditor) {
                     footerKey = "editor_settings_tip";
                 } else {
@@ -1610,7 +1731,7 @@ final class LrclibUi {
             );
             content.addView(toggleCard, page.cardParams());
 
-            appendLocalLrcFolderAndPriority(activity, page, content, rebuild[0], onParentChanged, LyricsFeatures.lrclib());
+            appendLocalLrcFolderAndPriority(activity, page, content, rebuild[0], onParentChanged, LyricsFeatures.onlineLyrics());
 
             TextView about = page.text(LrclibStrings.text(activity, "about_local"), 13, false, page.secondary);
             about.setLineSpacing(page.dp(3), 1f);
@@ -1622,7 +1743,7 @@ final class LrclibUi {
     }
 
     private static void openLrclibSettings(final Activity activity, final Runnable onParentChanged) {
-        final Page page = new Page(activity, LrclibStrings.text(activity, "settings_title"));
+        final Page page = new Page(activity, LrclibStrings.text(activity, onlineProviderTitleKey()));
         final LinearLayout content = page.createScrollBody();
 
         final Runnable[] rebuild = new Runnable[1];
@@ -1631,8 +1752,8 @@ final class LrclibUi {
             LinearLayout toggleCard = page.card();
             page.addSwitchRow(
                     toggleCard,
-                    LrclibStrings.text(activity, "enabled"),
-                    LrclibStrings.text(activity, "enabled_summary"),
+                    LrclibStrings.text(activity, onlineEnabledKey()),
+                    LrclibStrings.text(activity, onlineEnabledSummaryKey()),
                     LrclibPrefs.isLrclibEnabled(activity),
                     checked -> {
                         LrclibPrefs.setLrclibEnabled(activity, checked);
@@ -1650,19 +1771,19 @@ final class LrclibUi {
             int cacheCount = LrclibPrefs.getCacheFileCount(activity);
             page.addActionRow(
                     cacheCard,
-                    LrclibStrings.text(activity, "clear_cache", cacheCount),
+                    LrclibStrings.text(activity, onlineClearCacheKey(), cacheCount),
                     page.accent,
                     () -> {
                         LrclibPrefs.clearCache(activity);
                         LrclibController.clearResolvedStates();
-                        Toast.makeText(activity, LrclibStrings.text(activity, "cache_cleared"), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, LrclibStrings.text(activity, onlineCacheClearedKey()), Toast.LENGTH_SHORT).show();
                         if (onParentChanged != null) onParentChanged.run();
                         rebuild[0].run();
                     }
             );
             content.addView(cacheCard, page.cardParams());
 
-            TextView about = page.text(LrclibStrings.text(activity, "about"), 13, false, page.secondary);
+            TextView about = page.text(LrclibStrings.text(activity, onlineAboutKey()), 13, false, page.secondary);
             about.setLineSpacing(page.dp(3), 1f);
             about.setPadding(page.dp(4), page.dp(12), page.dp(4), page.dp(24));
             content.addView(about);
@@ -1864,10 +1985,18 @@ final class LrclibUi {
         content.addView(page.sectionHeader(LrclibStrings.text(activity, "section_mode")));
         LinearLayout modeCard = page.card();
         LrclibModels.FallbackMode mode = LrclibPrefs.getFallbackMode(activity);
+        boolean hasLrclibPatch = LyricsFeatures.lrclib();
+        boolean hasLrcRedPatch = LyricsFeatures.lrcRed();
+        String missingAndUnsyncedDesc = (hasLrclibPatch && hasLrcRedPatch)
+                ? "mode_missing_and_unsynced_desc_online"
+                : (hasLrcRedPatch ? "mode_missing_and_unsynced_desc_lrc_red" : "mode_missing_and_unsynced_desc");
+        String missingOnlyDesc = (hasLrclibPatch && hasLrcRedPatch)
+                ? "mode_missing_only_desc_online"
+                : (hasLrcRedPatch ? "mode_missing_only_desc_lrc_red" : "mode_missing_only_desc");
         page.addRadioRow(
                 modeCard,
                 LrclibStrings.text(activity, "mode_missing_and_unsynced"),
-                LrclibStrings.text(activity, "mode_missing_and_unsynced_desc"),
+                LrclibStrings.text(activity, missingAndUnsyncedDesc),
                 mode == LrclibModels.FallbackMode.MISSING_AND_UNSYNCED,
                 lrclibEnabled,
                 () -> {
@@ -1880,7 +2009,7 @@ final class LrclibUi {
         page.addRadioRow(
                 modeCard,
                 LrclibStrings.text(activity, "mode_missing_only"),
-                LrclibStrings.text(activity, "mode_missing_only_desc"),
+                LrclibStrings.text(activity, missingOnlyDesc),
                 mode == LrclibModels.FallbackMode.MISSING_ONLY,
                 lrclibEnabled,
                 () -> {
@@ -1892,16 +2021,46 @@ final class LrclibUi {
         modeCard.addView(page.separator(), page.sepParams());
         page.addRadioRow(
                 modeCard,
-                LrclibStrings.text(activity, "mode_prefer_lrclib"),
-                LrclibStrings.text(activity, "mode_prefer_lrclib_desc"),
-                mode == LrclibModels.FallbackMode.PREFER_LRCLIB,
+                LrclibStrings.text(activity, "mode_prefer_synced_official"),
+                LrclibStrings.text(activity, "mode_prefer_synced_official_desc"),
+                mode == LrclibModels.FallbackMode.PREFER_SYNCED_OFFICIAL,
                 lrclibEnabled,
                 () -> {
-                    LrclibPrefs.setFallbackMode(activity, LrclibModels.FallbackMode.PREFER_LRCLIB);
+                    LrclibPrefs.setFallbackMode(activity, LrclibModels.FallbackMode.PREFER_SYNCED_OFFICIAL);
                     LrclibController.onProviderSettingChanged(activity);
                     notifyBoth.run();
                 }
         );
+        if (hasLrclibPatch) {
+            modeCard.addView(page.separator(), page.sepParams());
+            page.addRadioRow(
+                    modeCard,
+                    LrclibStrings.text(activity, "mode_prefer_lrclib"),
+                    LrclibStrings.text(activity, "mode_prefer_lrclib_desc"),
+                    mode == LrclibModels.FallbackMode.PREFER_LRCLIB,
+                    lrclibEnabled,
+                    () -> {
+                        LrclibPrefs.setFallbackMode(activity, LrclibModels.FallbackMode.PREFER_LRCLIB);
+                        LrclibController.onProviderSettingChanged(activity);
+                        notifyBoth.run();
+                    }
+            );
+        }
+        if (hasLrcRedPatch) {
+            modeCard.addView(page.separator(), page.sepParams());
+            page.addRadioRow(
+                    modeCard,
+                    LrclibStrings.text(activity, "mode_prefer_lrc_red"),
+                    LrclibStrings.text(activity, "mode_prefer_lrc_red_desc"),
+                    mode == LrclibModels.FallbackMode.PREFER_LRC_RED,
+                    lrclibEnabled,
+                    () -> {
+                        LrclibPrefs.setFallbackMode(activity, LrclibModels.FallbackMode.PREFER_LRC_RED);
+                        LrclibController.onProviderSettingChanged(activity);
+                        notifyBoth.run();
+                    }
+            );
+        }
         content.addView(modeCard, page.cardParams());
 
         content.addView(page.sectionHeader(LrclibStrings.text(
@@ -1911,30 +2070,35 @@ final class LrclibUi {
             page.addSwitchRow(
                     playbackCard,
                     LrclibStrings.text(activity, "word_sync"),
-                    LrclibStrings.text(activity, "word_sync_summary"),
+                    LrclibStrings.text(activity, onlineWordSyncSummaryKey(false)),
                     LrclibPrefs.isWordSyncEnabled(activity),
                     lrclibEnabled,
                     checked -> LrclibPrefs.setWordSyncEnabled(activity, checked)
             );
             playbackCard.addView(page.separator(), page.sepParams());
         }
+        String allowPlainSummary = (hasLrclibPatch && hasLrcRedPatch)
+                ? "allow_plain_summary_online"
+                : (hasLrcRedPatch ? "allow_plain_summary_lrc_red" : "allow_plain_summary");
         page.addSwitchRow(
                 playbackCard,
                 LrclibStrings.text(activity, "allow_plain"),
-                LrclibStrings.text(activity, "allow_plain_summary"),
+                LrclibStrings.text(activity, allowPlainSummary),
                 LrclibPrefs.isAllowPlainEnabled(activity),
                 lrclibEnabled,
                 checked -> LrclibPrefs.setAllowPlainEnabled(activity, checked)
         );
-        playbackCard.addView(page.separator(), page.sepParams());
-        page.addSwitchRow(
-                playbackCard,
-                LrclibStrings.text(activity, "search_fallback"),
-                LrclibStrings.text(activity, "search_fallback_summary"),
-                LrclibPrefs.isSearchFallbackEnabled(activity),
-                lrclibEnabled,
-                checked -> LrclibPrefs.setSearchFallbackEnabled(activity, checked)
-        );
+        if (hasLrclibPatch) {
+            playbackCard.addView(page.separator(), page.sepParams());
+            page.addSwitchRow(
+                    playbackCard,
+                    LrclibStrings.text(activity, "search_fallback"),
+                    LrclibStrings.text(activity, "search_fallback_summary"),
+                    LrclibPrefs.isSearchFallbackEnabled(activity),
+                    lrclibEnabled,
+                    checked -> LrclibPrefs.setSearchFallbackEnabled(activity, checked)
+            );
+        }
         if (includeSharedTimingControls) {
             playbackCard.addView(page.separator(), page.sepParams());
             page.addOffsetStepper(
@@ -1990,12 +2154,39 @@ final class LrclibUi {
             case PREFER_LRCLIB:
                 modeShort = LrclibStrings.text(ctx, "mode_prefer_lrclib_short");
                 break;
+            case PREFER_LRC_RED:
+                modeShort = LrclibStrings.text(ctx, "mode_prefer_lrc_red_short");
+                break;
+            case PREFER_SYNCED_OFFICIAL:
+                modeShort = LrclibStrings.text(ctx, "mode_prefer_synced_official_short");
+                break;
             case MISSING_AND_UNSYNCED:
             default:
                 modeShort = LrclibStrings.text(ctx, "mode_missing_and_unsynced_short");
                 break;
         }
-        return LrclibStrings.text(ctx, "lrclib_settings_summary", modeShort, LrclibPrefs.getCacheFileCount(ctx));
+        String base = LrclibStrings.text(ctx, "lrclib_settings_summary", modeShort, LrclibPrefs.getCacheFileCount(ctx));
+        if (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed()) {
+            LrclibModels.OnlineSourceOrder order = LrclibPrefs.getOnlineSourceOrder(ctx);
+            String orderShort;
+            switch (order) {
+                case LRC_RED_THEN_LRCLIB:
+                    orderShort = LrclibStrings.text(ctx, "source_order_lrc_red_first_short");
+                    break;
+                case LRCLIB_ONLY:
+                    orderShort = LrclibStrings.text(ctx, "source_order_lrclib_only");
+                    break;
+                case LRC_RED_ONLY:
+                    orderShort = LrclibStrings.text(ctx, "source_order_lrc_red_only");
+                    break;
+                case LRCLIB_THEN_LRC_RED:
+                default:
+                    orderShort = LrclibStrings.text(ctx, "source_order_lrclib_first_short");
+                    break;
+            }
+            return orderShort + " · " + base;
+        }
+        return base;
     }
 
     private static void openOverridesManager(final Activity activity, final Runnable onChanged) {
@@ -2030,9 +2221,11 @@ final class LrclibUi {
             List<LrclibModels.TrackOverride> list = predetermined ? LrclibPrefs.listPredeterminedTracks(activity)
                     : LrclibPrefs.listVisibleOverridesNewestFirst(activity);
             if (list.isEmpty()) {
-                String emptyKey = (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
+                String emptyKey = (LyricsFeatures.localLyrics() && LyricsFeatures.onlineLyrics())
                         ? "overrides_empty_both"
-                        : (LyricsFeatures.localLyrics() ? "overrides_empty_local" : "overrides_empty");
+                        : (LyricsFeatures.localLyrics() ? "overrides_empty_local"
+                        : (LyricsFeatures.lrcRed() && !LyricsFeatures.lrclib() ? "overrides_empty_lrc_red"
+                        : (LyricsFeatures.lrcRed() ? "overrides_empty_both" : "overrides_empty")));
                 content.addView(page.emptyMessage(LrclibStrings.text(activity, predetermined ? "predetermined_empty" : emptyKey)));
                 return;
             }
@@ -2131,8 +2324,18 @@ final class LrclibUi {
     }
 
     private static String automaticSourceKey() {
-        if (!LyricsFeatures.lrclib()) return "auto_folder";
-        return LyricsFeatures.localLyrics() ? "auto_external" : "override_lrclib_auto";
+        boolean hasLocal = LyricsFeatures.localLyrics();
+        boolean hasLrclib = LyricsFeatures.lrclib();
+        boolean hasLrcRed = LyricsFeatures.lrcRed();
+        if (!hasLrclib && !hasLrcRed) return "auto_folder";
+        if (hasLocal) {
+            if (hasLrclib && hasLrcRed) return "auto_external_all";
+            if (hasLrcRed) return "auto_external_lrc_red";
+            return "auto_external";
+        }
+        if (hasLrclib && hasLrcRed) return "auto_online";
+        if (hasLrcRed) return "override_lrc_red_auto";
+        return "override_lrclib_auto";
     }
 
     private static void openAddPredeterminedTrackPage(Activity activity, Runnable onChanged) {
@@ -2179,16 +2382,28 @@ final class LrclibUi {
                 page.addActionRow(actions, LrclibStrings.text(activity, "paste_lyrics_action"), page.primary,
                         () -> openPasteLyricsPage(activity, null, targetQuery, changed));
             }
-            if (LyricsFeatures.lrclib()) {
-                page.addActionRow(actions, LrclibStrings.text(activity, "search_action"), page.primary,
+            if (LyricsFeatures.onlineLyrics()) {
+                page.addActionRow(actions, LrclibStrings.text(activity, onlineSearchActionKey()), page.primary,
                         LrclibPrefs.isLrclibEnabled(activity), () -> openSearchPicker(activity, null, targetQuery, changed));
+            }
+            if (LyricsFeatures.lrclib()) {
                 page.addRadioRow(actions, LrclibStrings.text(activity, "override_lrclib_auto"), null,
                         activeMode == LrclibModels.OverrideMode.FORCE_LRCLIB_AUTO, true, () -> {
                             LrclibController.updateOverrideMode(activity, targetQuery, LrclibModels.OverrideMode.FORCE_LRCLIB_AUTO);
                             changed.run();
                         });
             }
-            if (LyricsFeatures.localLyrics() && (LyricsFeatures.lrclib() || LrclibPrefs.hasLocalFolder(activity))) {
+            if (LyricsFeatures.lrcRed()) {
+                page.addRadioRow(actions, LrclibStrings.text(activity, "override_lrc_red_auto"), null,
+                        activeMode == LrclibModels.OverrideMode.FORCE_LRC_RED_AUTO, true, () -> {
+                            LrclibController.updateOverrideMode(activity, targetQuery, LrclibModels.OverrideMode.FORCE_LRC_RED_AUTO);
+                            changed.run();
+                        });
+            }
+            boolean hasFolder = LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity);
+            if ((hasFolder && LyricsFeatures.onlineLyrics())
+                    || (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed())
+                    || (hasFolder && !LyricsFeatures.onlineLyrics())) {
                 page.addRadioRow(actions, LrclibStrings.text(activity, automaticSourceKey()), null,
                         activeMode == LrclibModels.OverrideMode.FORCE_EXTERNAL_AUTO, true, () -> {
                             LrclibController.updateOverrideMode(activity, targetQuery, LrclibModels.OverrideMode.FORCE_EXTERNAL_AUTO);
@@ -2658,18 +2873,28 @@ final class LrclibUi {
             case LOCAL_PLAIN:
                 return LrclibStrings.text(ctx, state.localFromFolder ? "status_local_folder_plain" : "status_local_plain", localName);
             case LOADING_LOCAL: return LrclibStrings.text(ctx, "status_loading_local");
-            case LOADING_LRCLIB: return LrclibStrings.text(ctx, "status_loading");
+            case LOADING_LRCLIB: {
+                String key = (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed())
+                        ? "status_loading_online"
+                        : (LyricsFeatures.lrcRed() ? "status_loading_lrc_red" : "status_loading");
+                return LrclibStrings.text(ctx, key);
+            }
             case NONE:
             default:
-                return state.rateLimited
-                        ? LrclibStrings.text(ctx, "rate_limited")
-                        : LrclibStrings.text(ctx, "status_none");
+                if (state.rateLimited) {
+                    String rateKey = (LyricsFeatures.lrclib() && LyricsFeatures.lrcRed())
+                            ? "rate_limited_online"
+                            : (LyricsFeatures.lrcRed() ? "rate_limited_lrc_red" : "rate_limited");
+                    return LrclibStrings.text(ctx, rateKey);
+                }
+                return LrclibStrings.text(ctx, "status_none");
         }
     }
 
     private static String describeOverride(Context ctx, LrclibModels.TrackOverride ov) {
         LrclibModels.OverrideMode mode = ExternalLyricsPolicy.effectiveOverrideMode(
-                ov.mode, ov.lrclibId, LyricsFeatures.localLyrics(), LyricsFeatures.lrclib());
+                ov.mode, ov.lrclibId, ov.lrcRedIsrc,
+                LyricsFeatures.localLyrics(), LyricsFeatures.lrclib(), LyricsFeatures.lrcRed());
         switch (mode) {
             case FORCE_EXTERNAL_AUTO: return LrclibStrings.text(ctx, automaticSourceKey());
             case FORCE_OFFICIAL: return LrclibStrings.text(ctx, "override_official");
