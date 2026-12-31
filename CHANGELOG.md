@@ -1,3 +1,19 @@
+## [1.15.0](https://github.com/apple-bonkers/apple-patches/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+### ✨ New Features
+
+* add advanced automix using ml ([d65ac4a](https://github.com/apple-bonkers/apple-patches/commit/d65ac4ad0ac972e670ade52eacc563e69c4389b6))
+* port upstream Apple Music patches and add Spatial Audio Engine ([20da898](https://github.com/apple-bonkers/apple-patches/commit/20da8988255252171f4d9e101fd74d480bf46ad0))
+* port upstream patches and group settings under Apple Patches ([9f09101](https://github.com/apple-bonkers/apple-patches/commit/9f0910133c3d222b92055848558500a7c344fa17))
+* upstream patches ([165c2ad](https://github.com/apple-bonkers/apple-patches/commit/165c2ad22d6edf8c0f89f34f59fd1cb289b64a1a))
+
+### 🐛 Bug Fixes
+
+* automix not mixing ([18719ca](https://github.com/apple-bonkers/apple-patches/commit/18719ca2843621dff08235b9c8247cc42e1253ae))
+* not being able to install model for automix ([414c1cd](https://github.com/apple-bonkers/apple-patches/commit/414c1cd5934738652740218c21316d118b49de3f))
+* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))
+* restore extension bundle on audioQualityBasePatch ([9defb08](https://github.com/apple-bonkers/apple-patches/commit/9defb082832f48d002caafa7f8a65918a6e081fb))
+
 ## [1.15.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
 
 ### ✨ New Features
