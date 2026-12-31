@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T09:44:53",
-  "description": "## [1.15.0-dev.6](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-27)\n\n### ✨ New Features\n\n* port upstream Apple Music patches and add Spatial Audio Engine ([20da898](https://github.com/apple-bonkers/morphe-patches/commit/20da8988255252171f4d9e101fd74d480bf46ad0))",
-  "download_url": "https://github.com/apple-bonkers/morphe-patches/releases/download/v1.15.0-dev.6/patches-1.15.0-dev.6.mpp",
+  "created_at": "2026-12-31T16:51:45",
+  "description": "## [1.15.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.15.0-dev.7/patches-1.15.0-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.6"
+  "version": "1.15.0-dev.7"
 }

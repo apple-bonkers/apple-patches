@@ -1,3 +1,9 @@
+## [1.15.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))
+
 ## [1.15.0-dev.6](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-27)
 
 ### ✨ New Features
