@@ -1,12 +1,16 @@
 package app.applepatches.extension.applemusic.library;
 
+import app.applepatches.extension.applemusic.library.AmpCatalog;
+import app.applepatches.extension.applemusic.library.CatalogRateLimit;
+import app.applepatches.extension.applemusic.library.LibraryArtwork;
+import app.applepatches.extension.applemusic.library.LibraryDaap;
+import app.applepatches.extension.applemusic.library.LibraryDiagnostics;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLEncoder;
@@ -23,194 +27,101 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.IntConsumer;
 
-import static app.applepatches.extension.applemusic.library.MusicReflection.call;
-import static app.applepatches.extension.applemusic.library.MusicReflection.create;
-import static app.applepatches.extension.applemusic.library.MusicReflection.invoke;
-
 public final class UnavailableCatalog {
     private static final String AMP_BASE = "https://amp-api.music.apple.com";
-    private static final String DATA = "com.apple.android.mediaservices.javanative.common.Data$DataPtr";
-    private static final String VECTOR = "com.apple.android.mediaservices.javanative.common.StringVector$StringVectorNative";
     private static final int EQUIVALENTS_BATCH_SIZE = 50;
     private static final int ISRC_BATCH_SIZE = 25;
-    private static final int DEFAULT_TIMEOUT_SECONDS = 25;
+
+    interface Request {
+        byte[] get(String operation, String url, CatalogRateLimit limits) throws IOException;
+    }
 
     private final AtomicBoolean cancelled;
-    private volatile String devToken;
-    private volatile String musicUserToken;
+    private final Request request;
+    private AmpCatalog amp;
+    final CatalogRateLimit limits;
 
     UnavailableCatalog(AtomicBoolean cancelled) {
+        this(cancelled, new CatalogRateLimit(cancelled), null);
+    }
+
+    UnavailableCatalog(AtomicBoolean cancelled, CatalogRateLimit limits, Request request) {
+        this.limits = limits;
         this.cancelled = cancelled;
+        this.request = request;
+    }
+
+    void beginScan() {
+        amp = null;
+        limits.beginScan();
     }
 
     static final class StorefrontInfo {
         final String storefront;
         final String language;
 
-        StorefrontInfo(String storefront, String language) {
-            this.storefront = storefront;
-            this.language = language;
+        StorefrontInfo(AmpCatalog.StorefrontInfo info) {
+            storefront = info.storefront;
+            language = info.language;
         }
     }
 
     StorefrontInfo resolveStorefront() throws IOException {
-        checkCancelled();
-        ensureAuthTokens(false);
-        byte[] body = ampGet("storefront", AMP_BASE + "/v1/me/storefront");
-        try {
-            return parseStorefrontResponse(new JSONObject(new String(body, StandardCharsets.UTF_8)), Locale.getDefault());
-        } catch (JSONException exception) {
-            LibraryDaap.Failure failure = new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL,
-                    "storefront:json=" + causeName(exception));
-            failure.initCause(exception);
-            throw failure;
-        }
+        return new StorefrontInfo(AmpCatalog.parseStorefrontResponse(
+                ampGet("storefront", AMP_BASE + "/v1/me/storefront")));
     }
 
     static StorefrontInfo parseStorefrontResponse(JSONObject root, Locale deviceLocale) {
-        String storefront = "jp";
-        String defaultLang = "";
-        List<String> supported = new ArrayList<>();
-        JSONArray data = root.optJSONArray("data");
-        if (data != null && data.length() > 0) {
-            JSONObject entry = data.optJSONObject(0);
-            if (entry != null) {
-                String id = entry.optString("id", "").trim().toLowerCase(Locale.ROOT);
-                if (id.matches("[a-z]{2}")) storefront = id;
-                JSONObject attr = entry.optJSONObject("attributes");
-                if (attr != null) {
-                    defaultLang = attr.optString("defaultLanguageTag", "").trim();
-                    JSONArray tags = attr.optJSONArray("supportedLanguageTags");
-                    if (tags != null) {
-                        for (int i = 0; i < tags.length(); i++) {
-                            String tag = tags.optString(i, "").trim();
-                            if (!tag.isEmpty()) supported.add(tag);
-                        }
-                    }
-                }
-            }
-        }
-        String language = chooseLanguage(deviceLocale, defaultLang, supported);
-        return new StorefrontInfo(storefront, language);
+        return new StorefrontInfo(AmpCatalog.parseStorefrontResponse(root, deviceLocale));
     }
 
-    private static String chooseLanguage(Locale locale, String defaultLang, List<String> supported) {
-        if (locale != null && !supported.isEmpty()) {
-            String exact = locale.toLanguageTag();
-            for (String tag : supported) {
-                if (tag.equalsIgnoreCase(exact)) return tag;
-            }
-            String langOnly = locale.getLanguage();
-            for (String tag : supported) {
-                if (tag.equalsIgnoreCase(langOnly) || tag.toLowerCase(Locale.ROOT).startsWith(langOnly.toLowerCase(Locale.ROOT) + "-")) {
-                    return tag;
-                }
-            }
-        }
-        if (!defaultLang.isEmpty()) return defaultLang;
-        return locale != null && "ja".equals(locale.getLanguage()) ? "ja" : "en-US";
-    }
-
-    Map<String, List<UnavailableModels.ReplacementOption>> fetchEquivalents(
-            String storefront, String language, Set<String> catalogIds, boolean musicVideo,
-            IntConsumer progress) throws IOException {
-        Map<String, List<UnavailableModels.ReplacementOption>> result = new LinkedHashMap<>();
-        List<String> validIds = new ArrayList<>();
-        for (String id : catalogIds) {
-            if (id != null && id.matches("[1-9][0-9]{0,18}")) validIds.add(id);
-        }
-        if (validIds.isEmpty()) return result;
+    void fetchBatches(String storefront, String language, Set<String> keys, boolean musicVideo,
+                      boolean byIsrc, Map<String, List<UnavailableModels.ReplacementOption>> completed,
+                      IntConsumer progress) throws IOException {
+        List<String> pending = new ArrayList<>(keys);
+        String operation = byIsrc ? "isrc" : "equivalents";
+        int batchSize = byIsrc ? ISRC_BATCH_SIZE : EQUIVALENTS_BATCH_SIZE;
         String resource = musicVideo ? "music-videos" : "songs";
         String langQuery = encodeQueryParam(language);
-        for (int start = 0; start < validIds.size(); start += EQUIVALENTS_BATCH_SIZE) {
+        for (int start = 0; start < pending.size(); start += batchSize) {
             checkCancelled();
-            List<String> batch = validIds.subList(start, Math.min(start + EQUIVALENTS_BATCH_SIZE, validIds.size()));
+            List<String> batch = pending.subList(start, Math.min(start + batchSize, pending.size()));
             String url = AMP_BASE + "/v1/catalog/" + storefront + "/" + resource
-                    + "?filter%5Bequivalents%5D=" + String.join(",", batch)
+                    + "?filter%5B" + operation + "%5D=" + String.join(",", batch)
                     + (langQuery.isEmpty() ? "" : "&l=" + langQuery);
-            byte[] body;
+            Map<String, List<UnavailableModels.ReplacementOption>> parsed;
             try {
-                body = ampGet("equivalents", url);
+                byte[] body = ampGet(operation, url);
+                JSONObject root = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                parsed = byIsrc ? parseIsrcResponse(root, musicVideo) : parseEquivalentsResponse(root, musicVideo);
             } catch (LibraryDaap.Failure failure) {
-                if (failure.kind == LibraryDaap.Kind.HTTP && failure.status == 404) {
-                    if (progress != null) progress.accept(Math.min(start + EQUIVALENTS_BATCH_SIZE, validIds.size()));
-                    continue;
-                }
-                throw failure;
-            }
-            try {
-                Map<String, List<UnavailableModels.ReplacementOption>> parsed = parseEquivalentsResponse(
-                        new JSONObject(new String(body, StandardCharsets.UTF_8)), musicVideo);
-                for (Map.Entry<String, List<UnavailableModels.ReplacementOption>> entry : parsed.entrySet()) {
-                    result.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).addAll(entry.getValue());
-                }
+                if (failure.kind != LibraryDaap.Kind.HTTP || failure.status != 404) throw failure;
+                parsed = Collections.emptyMap();
             } catch (JSONException exception) {
                 LibraryDaap.Failure failure = new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL,
-                        "equivalents:json=" + causeName(exception));
+                        operation + ":json=" + LibraryDiagnostics.causeName(exception));
                 failure.initCause(exception);
                 throw failure;
             }
-            if (progress != null) progress.accept(Math.min(start + EQUIVALENTS_BATCH_SIZE, validIds.size()));
+            for (String key : batch) completed.put(key, parsed.getOrDefault(key, Collections.emptyList()));
+            progress.accept(start + batch.size());
         }
-        return result;
-    }
-
-    Map<String, List<UnavailableModels.ReplacementOption>> fetchByIsrc(
-            String storefront, String language, Set<String> isrcs, boolean musicVideo,
-            IntConsumer progress) throws IOException {
-        Map<String, List<UnavailableModels.ReplacementOption>> result = new LinkedHashMap<>();
-        List<String> valid = new ArrayList<>();
-        for (String isrc : isrcs) {
-            if (isrc != null && isrc.matches("[A-Za-z0-9]{8,16}")) valid.add(isrc);
-        }
-        if (valid.isEmpty()) return result;
-        String resource = musicVideo ? "music-videos" : "songs";
-        String langQuery = encodeQueryParam(language);
-        for (int start = 0; start < valid.size(); start += ISRC_BATCH_SIZE) {
-            checkCancelled();
-            List<String> batch = valid.subList(start, Math.min(start + ISRC_BATCH_SIZE, valid.size()));
-            String url = AMP_BASE + "/v1/catalog/" + storefront + "/" + resource
-                    + "?filter%5Bisrc%5D=" + String.join(",", batch)
-                    + (langQuery.isEmpty() ? "" : "&l=" + langQuery);
-            byte[] body;
-            try {
-                body = ampGet("isrc", url);
-            } catch (LibraryDaap.Failure failure) {
-                if (failure.kind == LibraryDaap.Kind.HTTP && failure.status == 404) {
-                    if (progress != null) progress.accept(Math.min(start + ISRC_BATCH_SIZE, valid.size()));
-                    continue;
-                }
-                throw failure;
-            }
-            try {
-                Map<String, List<UnavailableModels.ReplacementOption>> parsed = parseIsrcResponse(
-                        new JSONObject(new String(body, StandardCharsets.UTF_8)), musicVideo);
-                for (Map.Entry<String, List<UnavailableModels.ReplacementOption>> entry : parsed.entrySet()) {
-                    result.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).addAll(entry.getValue());
-                }
-            } catch (JSONException exception) {
-                LibraryDaap.Failure failure = new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL,
-                        "isrc:json=" + causeName(exception));
-                failure.initCause(exception);
-                throw failure;
-            }
-            if (progress != null) progress.accept(Math.min(start + ISRC_BATCH_SIZE, valid.size()));
-        }
-        return result;
     }
 
     List<UnavailableModels.ReplacementOption> searchCatalog(
-            String storefront, String language, UnavailableModels.UnavailableTrack track) throws IOException {
+            UnavailableModels.ScanCheckpoint state, UnavailableModels.UnavailableTrack track) throws IOException {
         checkCancelled();
         String title = track.title.trim();
         String artist = track.artist.trim();
         if (title.isEmpty()) return Collections.emptyList();
-        String primaryTerm = artist.isEmpty() ? title : title + " " + artist;
-        List<UnavailableModels.ReplacementOption> results = executeSearch(storefront, language, primaryTerm, track.musicVideo);
-        if (results.isEmpty() && !artist.isEmpty()) {
-            results = executeSearch(storefront, language, title, track.musicVideo);
+        if (!artist.isEmpty() && !state.titleOnlyPendingPids.contains(track.persistentId)) {
+            List<UnavailableModels.ReplacementOption> hits = executeSearch(
+                    state.storefront, state.language, title + " " + artist, track.musicVideo);
+            if (!hits.isEmpty()) return hits;
+            state.titleOnlyPendingPids.add(track.persistentId);
         }
-        return results;
+        checkCancelled();
+        return executeSearch(state.storefront, state.language, title, track.musicVideo);
     }
 
     private List<UnavailableModels.ReplacementOption> executeSearch(
@@ -234,7 +145,7 @@ public final class UnavailableCatalog {
             return parseSearchResponse(new JSONObject(new String(body, StandardCharsets.UTF_8)), musicVideo);
         } catch (JSONException exception) {
             LibraryDaap.Failure failure = new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL,
-                    "search:json=" + causeName(exception));
+                    "search:json=" + LibraryDiagnostics.causeName(exception));
             failure.initCause(exception);
             throw failure;
         }
@@ -371,187 +282,26 @@ public final class UnavailableCatalog {
         return fallbackHls;
     }
 
-    private byte[] ampGet(String operation, String url) throws IOException {
-        validateAmpUrl(url);
-        ensureAuthTokens(false);
-        boolean refreshedToken = false;
-        for (int attempt = 0; ; attempt++) {
-            checkCancelled();
-            List<String> headerKeys = new ArrayList<>();
-            List<String> headerValues = new ArrayList<>();
-            headerKeys.add("Authorization");
-            headerValues.add("Bearer " + devToken);
-            if (musicUserToken != null && !musicUserToken.isEmpty()) {
-                headerKeys.add("Media-User-Token");
-                headerValues.add(musicUserToken);
-            }
-            headerKeys.add("Accept-Language");
-            headerValues.add(Locale.getDefault().toLanguageTag());
-            headerKeys.add("Cache-Control");
-            headerValues.add("no-cache");
-            try (MusicReflection.Handle data = new MusicReflection.Handle(invoke(DATA, "create", new byte[0], 0, true));
-                 MusicReflection.Handle keys = new MusicReflection.Handle(create(VECTOR, (Object) headerKeys.toArray(new String[0])));
-                 MusicReflection.Handle values = new MusicReflection.Handle(create(VECTOR, (Object) headerValues.toArray(new String[0])));
-                 MusicReflection.Handle response = new MusicReflection.Handle(call(create("com.apple.android.music.X0"),
-                         "a", "GET", url, "", data.value, keys.value, values.value, DEFAULT_TIMEOUT_SECONDS, false))) {
-                int status = (Integer) call(response.value, "getHttpStatusCode");
-                if (status == 401 && !refreshedToken) {
-                    refreshedToken = true;
-                    ensureAuthTokens(true);
-                    continue;
-                }
-                if (LibraryDaap.shouldRetry(operation, "GET", status, attempt)) {
-                    LibraryDaap.pause(cancelled, LibraryDaap.retryBackoffMs(operation, attempt), true);
-                    continue;
-                }
-                if (status != 200) {
-                    throw new LibraryDaap.Failure(LibraryDaap.Kind.HTTP, status, operation);
-                }
-                try (MusicReflection.Handle responseBody = new MusicReflection.Handle(call(response.value, "getBodyResponse"))) {
-                    Object content = responseBody.get();
-                    if (content == null) throw new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL, operation + ":null_body");
-                    long size = (Long) call(content, "getLength");
-                    if (size <= 0 || size > DaapCodec.MAX_BODY) {
-                        throw new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL, operation + ":body_size=" + size);
-                    }
-                    byte[] bytes = (byte[]) call(content, "toBytes");
-                    if (bytes == null || bytes.length != size) {
-                        throw new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL, operation + ":read_mismatch");
-                    }
-                    checkCancelled();
-                    return bytes;
-                }
-            } catch (ReflectiveOperationException exception) {
-                LibraryDaap.Failure failure = new LibraryDaap.Failure(LibraryDaap.Kind.PROTOCOL,
-                        operation + ":reflect=" + causeName(exception));
-                failure.initCause(exception);
-                throw failure;
-            }
-        }
+    byte[] ampGet(String operation, String url) throws IOException {
+        if (request != null) return request.get(operation, url, limits);
+        if (amp == null) amp = new AmpCatalog(cancelled);
+        return amp.ampGet(operation, url, limits);
     }
 
-    private synchronized void ensureAuthTokens(boolean forceRefresh) throws IOException {
-        if (!forceRefresh && devToken != null && !devToken.isEmpty()) return;
-        String cachedDev = null;
-        String cachedMut = null;
-        try {
-            Object prefs = resolveMediaApiSharedPreferences();
-            if (prefs != null) {
-                try {
-                    Object mutValue = call(prefs, "getMusicUserToken");
-                    if (mutValue instanceof String && !((String) mutValue).isEmpty()) {
-                        cachedMut = (String) mutValue;
-                    }
-                } catch (ReflectiveOperationException ignored) {}
-                if (!forceRefresh) {
-                    cachedDev = readStringPref(prefs, "musicAndroid");
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {}
-
-        if (cachedDev == null || cachedDev.isEmpty()) {
-            cachedDev = fetchDeveloperTokenFromBag();
-        }
-        if (cachedDev == null || cachedDev.isEmpty()) {
-            throw new LibraryDaap.Failure(LibraryDaap.Kind.IDENTITY, "auth:missing_dev_token");
-        }
-        this.devToken = cachedDev;
-        this.musicUserToken = cachedMut;
-    }
-
-    private static Object resolveMediaApiSharedPreferences() throws ReflectiveOperationException {
-        Class<?> holder = Class.forName("com.apple.android.music.mediaapi.repository.MediaApiRepositoryHolder");
-        Field companionField = holder.getField("Companion");
-        Object companion = companionField.get(null);
-        if (companion == null) return null;
-        for (Method method : companion.getClass().getMethods()) {
-            if (method.getParameterCount() == 0 && method.getName().startsWith("getMediaApiSharedPreferences")) {
-                return method.invoke(companion);
-            }
-        }
-        return null;
-    }
-
-    private static String readStringPref(Object prefs, String key) {
-        if (prefs == null) return null;
-        for (Method method : prefs.getClass().getMethods()) {
-            if (method.getParameterCount() == 1
-                    && method.getParameterTypes()[0] == String.class
-                    && method.getReturnType() == String.class
-                    && !"getMusicUserToken".equals(method.getName())) {
-                try {
-                    Object value = method.invoke(prefs, key);
-                    if (value instanceof String && !((String) value).isEmpty()) {
-                        return (String) value;
-                    }
-                } catch (ReflectiveOperationException | RuntimeException ignored) {}
-            }
-        }
-        return null;
-    }
-
-    private String fetchDeveloperTokenFromBag() throws IOException {
-        try {
-            Object bagProvider = create("com.apple.android.music.V0");
-            String tokenServiceUrl = (String) call(bagProvider, "a", "sf-api-token-service-url");
-            if (tokenServiceUrl == null || tokenServiceUrl.isEmpty()) return null;
-            String sep = tokenServiceUrl.contains("?") ? "&" : "?";
-            String fullUrl = tokenServiceUrl + sep + "clientId=musicAndroid&version=1";
-            validateTokenServiceUrl(fullUrl);
-            try (MusicReflection.Handle data = new MusicReflection.Handle(invoke(DATA, "create", new byte[0], 0, true));
-                 MusicReflection.Handle keys = new MusicReflection.Handle(create(VECTOR, (Object) new String[]{"Cache-Control"}));
-                 MusicReflection.Handle values = new MusicReflection.Handle(create(VECTOR, (Object) new String[]{"no-cache"}));
-                 MusicReflection.Handle response = new MusicReflection.Handle(call(create("com.apple.android.music.X0"),
-                         "a", "GET", fullUrl, "", data.value, keys.value, values.value, DEFAULT_TIMEOUT_SECONDS, false))) {
-                int status = (Integer) call(response.value, "getHttpStatusCode");
-                if (status != 200) return null;
-                try (MusicReflection.Handle responseBody = new MusicReflection.Handle(call(response.value, "getBodyResponse"))) {
-                    Object content = responseBody.get();
-                    if (content == null) return null;
-                    byte[] bytes = (byte[]) call(content, "toBytes");
-                    if (bytes == null || bytes.length == 0) return null;
-                    JSONObject obj = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
-                    String token = obj.optString("token", "").trim();
-                    return token.isEmpty() ? null : token;
-                }
-            }
-        } catch (JSONException ignored) {
-            return null;
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return null;
-        }
+    public static boolean isArtworkAuthority(String packageName, String authority) {
+        return LibraryArtwork.isArtworkAuthority(packageName, authority);
     }
 
     public static String normalizeArtworkUrl(String rawUrl, int sizePx) {
-        if (rawUrl == null || rawUrl.trim().isEmpty()) return "";
-        String url = rawUrl.trim();
-        if (url.startsWith("http://")) {
-            url = "https://" + url.substring("http://".length());
-        }
-        String size = Integer.toString(Math.max(40, Math.min(sizePx, 600)));
-        url = url.replace("{w}", size)
-                .replace("{h}", size)
-                .replace("{f}", "jpg")
-                .replace("{c}", "bb");
-        int slash = url.lastIndexOf('/');
-        if (slash >= 0 && slash + 1 < url.length()) {
-            String tail = url.substring(slash + 1);
-            String resizedTail = tail.replaceFirst("[0-9]+x[0-9]+", size + "x" + size);
-            url = url.substring(0, slash + 1) + resizedTail;
-        }
-        return isAllowedArtworkUrl(url) ? url : "";
+        return LibraryArtwork.normalizeArtworkUrl(rawUrl, sizePx);
+    }
+
+    static String normalizeArtworkUrl(String rawUrl, int sizePx, int maxSize) {
+        return LibraryArtwork.normalizeArtworkUrl(rawUrl, sizePx, maxSize);
     }
 
     static boolean isAllowedArtworkUrl(String value) {
-        if (value == null || value.isEmpty()) return false;
-        try {
-            URI uri = new URI(value);
-            String host = uri.getHost();
-            return "https".equals(uri.getScheme()) && uri.getUserInfo() == null && host != null
-                    && (host.equals("mzstatic.com") || host.endsWith(".mzstatic.com"));
-        } catch (URISyntaxException exception) {
-            return false;
-        }
+        return LibraryArtwork.isAllowedArtworkUrl(value);
     }
 
     static boolean isAllowedPreviewUrl(String value) {
@@ -568,42 +318,9 @@ public final class UnavailableCatalog {
         }
     }
 
-    private static void validateAmpUrl(String value) throws IOException {
-        try {
-            URI uri = new URI(value);
-            if (!"https".equals(uri.getScheme()) || uri.getUserInfo() != null || uri.getFragment() != null
-                    || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || !"amp-api.music.apple.com".equals(uri.getHost())) {
-                throw new LibraryDaap.Failure(LibraryDaap.Kind.INVALID_URL);
-            }
-        } catch (URISyntaxException exception) {
-            throw new LibraryDaap.Failure(LibraryDaap.Kind.INVALID_URL);
-        }
-    }
-
-    private static void validateTokenServiceUrl(String value) throws IOException {
-        try {
-            URI uri = new URI(value);
-            String host = uri.getHost();
-            if (!"https".equals(uri.getScheme()) || uri.getUserInfo() != null || uri.getFragment() != null
-                    || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || host == null || !(host.endsWith(".apple.com") || host.equals("apple.com"))) {
-                throw new LibraryDaap.Failure(LibraryDaap.Kind.INVALID_URL);
-            }
-        } catch (URISyntaxException exception) {
-            throw new LibraryDaap.Failure(LibraryDaap.Kind.INVALID_URL);
-        }
-    }
-
     private static String encodeQueryParam(String value) throws IOException {
         if (value == null || value.isEmpty()) return "";
         return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
-    }
-
-    private static String causeName(Throwable error) {
-        if (error == null) return "unknown";
-        String simple = error.getClass().getSimpleName();
-        return simple.isEmpty() ? error.getClass().getName() : simple;
     }
 
     private void checkCancelled() {

@@ -32,6 +32,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
@@ -45,9 +46,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.appearance.MaterialYouAccent;
+import app.applepatches.extension.applemusic.library.DialogBack;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Shows the current output and the signal path, with output controls and alternatives on demand.
@@ -121,6 +124,8 @@ final class AudioQualitySheet {
     private final String uiCodec;
     private final int uiCapabilities;
     private final long openingQueueId;
+    private final String openingTrackTitle;
+    private final String openingTrackSubtitle;
 
     private String lastTrackTitle = "";
     private String lastTrackSubtitle = "";
@@ -184,6 +189,8 @@ final class AudioQualitySheet {
         this.openingQueueId = SpatialRenditions.currentQueueId();
 
         String[] initialMeta = AudioQualityController.resolveTrackMetadata(badgeView, activity);
+        this.openingTrackTitle = initialMeta[0];
+        this.openingTrackSubtitle = initialMeta[1];
         this.lastTrackTitle = initialMeta[0];
         this.lastTrackSubtitle = initialMeta[1];
 
@@ -638,7 +645,16 @@ final class AudioQualitySheet {
         }
         currentDialog = new WeakReference<>(dialog);
         AudioQualityMonitor.addLiveListener(activity, liveRefresh);
-        dialog.show();
+        try {
+            dialog.show();
+        } catch (Throwable t) {
+            AudioQualityMonitor.removeLiveListener(liveRefresh);
+            if (currentDialog.get() == dialog) {
+                currentDialog = new WeakReference<>(null);
+            }
+            throw t;
+        }
+        DialogBack.attachSheet(dialog, sheet, () -> !dismissing, this::dismissAnimated);
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
@@ -661,6 +677,7 @@ final class AudioQualitySheet {
     private void dismissAnimated() {
         if (dismissing) return;
         dismissing = true;
+        DialogBack.cancel(dialog);
         AudioQualityMonitor.removeLiveListener(liveRefresh);
         float targetY = Math.max(sheet.getHeight(), dp(260));
         scrim.animate()
@@ -762,7 +779,7 @@ final class AudioQualitySheet {
     }
 
     private void refresh() {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (dismissing || activity.isFinishing() || activity.isDestroyed()) return;
 
         View badgeView = badgeViewRef.get();
         if (badgeView != null && badgeView.isAttachedToWindow()) {
@@ -773,13 +790,33 @@ final class AudioQualitySheet {
             }
         }
 
+        if (!useLiveSource) {
+            long currentQueueId = SpatialRenditions.currentQueueId();
+            PlaybackBadge liveBadge = AudioQualityController.liveBadgeForCurrentQueue();
+            boolean queueTransitioned = (openingQueueId != -1 && currentQueueId != -1 && currentQueueId != openingQueueId)
+                    || (openingQueueId == -1 && currentQueueId != -1 && liveBadge != null);
+            boolean metaTransitioned = (!openingTrackTitle.isEmpty() && !lastTrackTitle.isEmpty()
+                    && !openingTrackTitle.equals(lastTrackTitle))
+                    || (!openingTrackSubtitle.isEmpty() && !lastTrackSubtitle.isEmpty()
+                    && !openingTrackSubtitle.equals(lastTrackSubtitle));
+            boolean badgeSuperseded = liveBadge != null && currentQueueId != -1 && liveBadge.queueId == currentQueueId
+                    && ((liveBadge.rate > 0 && uiSampleRate > 0 && liveBadge.rate != uiSampleRate)
+                    || (liveBadge.depth > 0 && uiBitDepth > 0 && liveBadge.depth != uiBitDepth)
+                    || (liveBadge.variant >= 0 && uiVariant >= 0 && liveBadge.variant != uiVariant));
+            if (queueTransitioned || metaTransitioned || badgeSuperseded) {
+                useLiveSource = true;
+            }
+        }
+
+        int resolvedCaps = SpatialRenditions.resolveCapabilities(
+                openingQueueId, useLiveSource ? 0 : uiCapabilities);
         AudioQualityModels.ResolvedSignalPath data = AudioQualityMonitor.captureSnapshot(
                 activity,
                 useLiveSource ? AudioQualityModels.VARIANT_UNKNOWN : uiVariant,
                 useLiveSource ? -1 : uiBitDepth,
                 useLiveSource ? -1 : uiSampleRate,
                 useLiveSource ? "" : uiCodec,
-                uiCapabilities,
+                resolvedCaps,
                 lastTrackTitle,
                 lastTrackSubtitle
         );
@@ -905,7 +942,14 @@ final class AudioQualitySheet {
                 && AudioQualityMonitor.canRequestBluetoothCodecPermission(activity);
         btPermCard.setVisibility(showBtPerm ? View.VISIBLE : View.GONE);
 
-        infoBody.setText(tierDescription(data.tier) + "\n\n" + buildInfoExplanation(data));
+        String explanation = tierDescription(data.tier) + "\n\n" + buildInfoExplanation(data);
+        if (AudioQualityFeatures.spatialAudio()) {
+            String spatialLine = SpatialSettings.formatSheetStatus(activity);
+            if (!spatialLine.isEmpty()) {
+                explanation += "\n\n" + spatialLine;
+            }
+        }
+        infoBody.setText(explanation);
     }
 
     private void renderCurrentOutput(AudioQualityModels.ResolvedSignalPath data) {
@@ -916,9 +960,7 @@ final class AudioQualitySheet {
             output = path.id;
         }
 
-        boolean bitPerfect = data.integrity == AudioQualityModels.SignalIntegrity.BIT_PERFECT
-                && (output == AudioQualityModels.OutputPathId.USB_DIRECT_DRIVER
-                || (!data.soundCheckEnabled && !data.eqEnabled));
+        boolean bitPerfect = data.integrity == AudioQualityModels.SignalIntegrity.BIT_PERFECT;
         String title = pathDisplayName(output);
         String description;
         switch (output) {
@@ -1061,6 +1103,22 @@ final class AudioQualitySheet {
         }
     }
 
+    private String unsupportedUsbHalFormat(AudioQualityModels.OutputPathEntry entry, int reason) {
+        if (reason == AudioQualityModels.USB_HAL_MISMATCH_NON_PCM) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_non_pcm");
+        }
+        if (reason == AudioQualityModels.USB_HAL_MISMATCH_CHANNELS) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_ch_unsupported");
+        }
+        String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
+        String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
+        if (reason != AudioQualityModels.USB_HAL_MISMATCH_RATE && entry.activeBits > 0 && entry.maxBits > 0) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_format_unsupported",
+                    entry.activeBits, rate, entry.maxBits, maxRate);
+        }
+        return AudioQualityStrings.text(activity, "path_sub_usb_hal_rate_unsupported", rate, maxRate);
+    }
+
     private String pathSubtitle(
             AudioQualityModels.OutputPathEntry entry,
             AudioQualityModels.ResolvedSignalPath data) {
@@ -1072,8 +1130,14 @@ final class AudioQualitySheet {
                     String rate = AudioQualityModels.formatSampleRateKHz(d.sampleRateHz);
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_active", uac, d.bitDepth, rate);
                 }
+                if (UsbDirectAudioEngine.ERR_RECOVERY_NEEDED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_recovery_needed");
+                }
                 if (!d.deviceAttached) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_no_usb");
+                }
+                if (UsbDirectAudioEngine.ERR_UAC3_UNSUPPORTED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_uac3");
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_RATE_UNSUPPORTED.equals(d.errorReason)) {
                     String badRate = AudioQualityModels.formatSampleRateKHz(d.errorRateHz);
@@ -1082,15 +1146,29 @@ final class AudioQualitySheet {
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_CHANNEL_UNSUPPORTED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_ch_fallback");
                 }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_SETUP_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_setup_failed");
+                }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_STREAM_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_stream_failed");
+                }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_DESCRIPTOR_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_descriptor_failed");
+                }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_OPEN_FAILED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_open_failed");
+                }
+                if (d.settingEnabled && data.deviceBitstreamPassthrough) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_hal_non_pcm");
                 }
                 if (entry.availability == AudioQualityModels.PathAvailability.PERMISSION_REQUIRED) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_perm");
                 }
                 return AudioQualityStrings.text(activity, "path_sub_usb_direct_ready");
             }
-            case USB_BIT_PERFECT: {
+            case USB_BIT_PERFECT:
+            case USB_PREFERRED_MIXER: {
+                boolean bitPerfect = entry.id == AudioQualityModels.OutputPathId.USB_BIT_PERFECT;
                 if (Build.VERSION.SDK_INT < 34) {
                     return AudioQualityStrings.text(activity, "path_sub_need_android14");
                 }
@@ -1100,28 +1178,30 @@ final class AudioQualitySheet {
                 if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
                     String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
                     String enc = AudioQualityModels.pcmEncodingShortLabel(entry.activeEncoding);
-                    return AudioQualityStrings.text(activity, "path_sub_bp_active", enc, rate);
+                    return bitPerfect ? AudioQualityStrings.text(activity, "path_sub_bp_active", enc, rate)
+                            : enc + (rate.isEmpty() ? "" : " · " + rate);
                 }
-                if (entry.availability == AudioQualityModels.PathAvailability.AVAILABLE) {
-                    String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
-                    if (entry.maxBits > 0 && !maxRate.isEmpty()) {
-                        return AudioQualityStrings.text(activity, "cap_max_bits", entry.maxBits, maxRate);
+                int outcome = data.mixerAttemptForPath(entry.id);
+                if (outcome == AudioQualityModels.USB_MIXER_ATTEMPT_SETTER_REJECTED
+                        || outcome == AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED) {
+                    int rate = data.usbMixerAttemptSampleRateHz > 0
+                            ? data.usbMixerAttemptSampleRateHz : data.audioTrackSampleRateHz;
+                    String key = outcome == AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED
+                            ? "path_sub_usb_hal_track_failed" : "path_sub_usb_hal_rejected";
+                    return AudioQualityStrings.text(activity, key, AudioQualityModels.formatSampleRateKHz(rate));
+                }
+                if (entry.availability == AudioQualityModels.PathAvailability.UNAVAILABLE) {
+                    if (bitPerfect && !data.usbBitPerfectSupportedByHal) {
+                        return AudioQualityStrings.text(activity, "path_sub_bp_hal_unsupported");
                     }
-                    return AudioQualityStrings.text(activity, "path_sub_bp_ready");
-                }
-                return AudioQualityStrings.text(activity, "path_sub_bp_hal_unsupported");
-            }
-            case USB_PREFERRED_MIXER: {
-                if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
-                    String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
-                    String enc = AudioQualityModels.pcmEncodingShortLabel(entry.activeEncoding);
-                    return enc + (rate.isEmpty() ? "" : " · " + rate);
+                    return unsupportedUsbHalFormat(entry,
+                            bitPerfect ? data.usbBitPerfectMismatchReason : data.usbPreferredMixerMismatchReason);
                 }
                 String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
                 if (entry.maxBits > 0 && !maxRate.isEmpty()) {
                     return AudioQualityStrings.text(activity, "cap_max_bits", entry.maxBits, maxRate);
                 }
-                return AudioQualityStrings.text(activity, "path_sub_pref_ready");
+                return AudioQualityStrings.text(activity, bitPerfect ? "path_sub_bp_ready" : "path_sub_pref_ready");
             }
             case DIRECT_PLAYBACK: {
                 if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
@@ -1308,6 +1388,9 @@ final class AudioQualitySheet {
         if (data.eqEnabled) {
             appendDot(sb, AudioQualityStrings.text(activity, "device_detail_eq"));
         }
+        if (data.vocalSeparationActive) {
+            appendDot(sb, AudioQualityStrings.text(activity, "device_detail_vocal_sep"));
+        }
         return sb.toString();
     }
 
@@ -1414,7 +1497,8 @@ final class AudioQualitySheet {
             int uac = data.usbDirect.uacVersion > 0 ? data.usbDirect.uacVersion : 2;
             return AudioQualityStrings.text(activity, "info_usb_direct", uac);
         }
-        if (data.pipelineMode == AudioQualityModels.PipelineMode.BIT_PERFECT) {
+        if (data.pipelineMode == AudioQualityModels.PipelineMode.BIT_PERFECT
+                && data.integrity == AudioQualityModels.SignalIntegrity.BIT_PERFECT) {
             return AudioQualityStrings.text(activity, "info_bit_perfect");
         }
         if (data.tier == AudioQualityModels.AudioTier.DOLBY_ATMOS
@@ -1568,6 +1652,64 @@ final class AudioQualitySheet {
         spatialOption.setOnClickListener(v -> chooseSpatialMode());
         bestOption.setOnClickListener(v -> selectPlaybackMode(PlaybackQualitySwitch.BEST_QUALITY));
         updatePlaybackModes();
+
+        LinearLayout limits = new LinearLayout(activity);
+        limits.setOrientation(LinearLayout.VERTICAL);
+        limits.setBackground(flatRounded(SURFACE_CARD, STROKE_HAIRLINE, 16));
+        limits.setPadding(dp(16), 0, dp(16), 0);
+        addQualityToggle(limits, "respect_app_cap", PlaybackQualitySwitch.respectAppCap(),
+                PlaybackQualitySwitch::setRespectAppCap);
+        View divider = new View(activity);
+        divider.setBackgroundColor(STROKE_HAIRLINE);
+        limits.addView(divider, new LinearLayout.LayoutParams(-1, 1));
+        addQualityToggle(limits, "match_output_rate", PlaybackQualitySwitch.matchOutputSampleRate(),
+                PlaybackQualitySwitch::setMatchOutputSampleRate);
+        LinearLayout.LayoutParams limitParams = new LinearLayout.LayoutParams(-1, -2);
+        limitParams.bottomMargin = dp(10);
+        body.addView(limits, limitParams);
+    }
+
+    private void addQualityToggle(LinearLayout card, String key, boolean enabled, Consumer<Boolean> change) {
+        String title = AudioQualityStrings.text(activity, key + "_title");
+        String description = AudioQualityStrings.text(activity, key + "_desc");
+        AppleSwitchView toggle = new AppleSwitchView(activity);
+        toggle.setChecked(enabled);
+        toggle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(0, dp(12), 0, dp(12));
+        row.setFocusable(true);
+        row.setContentDescription(title + ", " + description);
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(android.widget.Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(toggle.checked);
+            }
+        });
+
+        LinearLayout labels = new LinearLayout(activity);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        labels.addView(label(title, 14, fontSemibold, TEXT_PRIMARY));
+        TextView subtitle = label(description, 12.5f, fontRegular, TEXT_SECONDARY);
+        subtitle.setLineSpacing(dp(2), 1f);
+        subtitle.setPadding(0, dp(3), 0, 0);
+        labels.addView(subtitle);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textParams.setMarginEnd(dp(12));
+        row.addView(labels, textParams);
+        row.addView(toggle, new LinearLayout.LayoutParams(dp(46), dp(28)));
+        row.setOnClickListener(v -> {
+            useLiveSource = true;
+            toggle.setChecked(!toggle.checked);
+            change.accept(toggle.checked);
+        });
+        card.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private boolean trackHasAtmos() {
@@ -1663,6 +1805,7 @@ final class AudioQualitySheet {
         final float[] downY = {0f};
         final boolean[] dragging = {false};
         handle.setOnTouchListener((v, event) -> {
+            if (dismissing) return true;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downY[0] = event.getRawY();
@@ -1670,7 +1813,10 @@ final class AudioQualitySheet {
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float dy = event.getRawY() - downY[0];
-                    if (dy > touchSlop) dragging[0] = true;
+                    if (!dragging[0] && dy > touchSlop) {
+                        DialogBack.cancel(dialog);
+                        dragging[0] = true;
+                    }
                     if (dragging[0]) {
                         float clamped = Math.max(0f, dy);
                         sheet.setTranslationY(clamped);
@@ -1888,7 +2034,7 @@ final class AudioQualitySheet {
 
             float pad = h * 0.08f;
             float thumbRadius = r - pad;
-            float cx = checked ? (w - r) : r;
+            float cx = checked != (getLayoutDirection() == LAYOUT_DIRECTION_RTL) ? (w - r) : r;
             canvas.drawCircle(cx, r, thumbRadius, thumbPaint);
         }
     }

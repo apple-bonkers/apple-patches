@@ -1,11 +1,9 @@
 package app.applepatches.extension.applemusic.automix;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Context;
 import android.util.Log;
 
-import app.applepatches.extension.applemusic.library.LibrarySettings;
+import app.applepatches.extension.applemusic.library.MusicReflection;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -16,6 +14,18 @@ public final class AutoMixSettings {
     private static WeakReference<Activity> owner = new WeakReference<>(null);
 
     private AutoMixSettings() {}
+
+    public static String title(Activity activity) {
+        return AutoMixStrings.text(activity, "entry_title");
+    }
+
+    public static String summary(Activity activity) {
+        return AutoMixPrefs.formatStatusSubtitle(activity);
+    }
+
+    public static void open(Activity activity) {
+        AutoMixUi.open(activity);
+    }
 
     public static void attach(Activity activity) {
         if (activity != null) {
@@ -29,70 +39,59 @@ public final class AutoMixSettings {
         if (activity == null || activity.isFinishing()) return items;
         AutoMixController.initialize(activity);
         try {
-            String title = str(activity, "entry_title", "AutoMix (BPM beat matching)");
-            List<Object> result = new ArrayList<>(items);
-            result.add(LibrarySettings.settingsAction(title, () -> {
+            String title = title(activity);
+            String subtitle = summary(activity);
+            Object action = MusicReflection.action(() -> {
                 Activity current = owner.get();
-                if (current != null && !current.isFinishing()) open(current);
-            }));
+                if (current != null && !current.isFinishing()) AutoMixUi.open(current);
+            });
+            Object mixingRow = MusicReflection.create(
+                    "com.apple.android.music.settings2.model.b$b$b",
+                    title, subtitle, false, null, null, action,
+                    subtitle == null ? 382 : 378);
+
+            String nativeCrossfadeTitle = resolveNativeCrossfadeTitle(activity);
+            List<Object> result = new ArrayList<>(items.size() + 1);
+            boolean replaced = false;
+            for (Object item : items) {
+                if (!replaced && isCrossfadePreference(item, nativeCrossfadeTitle)) {
+                    result.add(mixingRow);
+                    replaced = true;
+                } else {
+                    result.add(item);
+                }
+            }
+            if (!replaced) {
+                result.add(Math.min(1, result.size()), mixingRow);
+            }
             return result;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.w(TAG, "Could not add AutoMix audio preference", e);
+            Log.w(TAG, "Could not add Mixing settings preference", e);
             return items;
         }
     }
 
-    private static void open(Activity activity) {
-        String[] items = new String[]{
-                str(activity, "enable_title", "Enable AutoMix (BPM beat matching)"),
-                str(activity, "beat_align_title", "Align transitions to beat grid")
-        };
-        boolean[] checked = new boolean[]{
-                AutoMixPrefs.isEnabled(activity),
-                AutoMixPrefs.isBeatAlignEnabled(activity)
-        };
-        new AlertDialog.Builder(activity)
-                .setTitle(str(activity, "dialog_title", "AutoMix"))
-                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> {
-                    if (which == 0) {
-                        AutoMixPrefs.setEnabled(activity, isChecked);
-                    } else if (which == 1) {
-                        AutoMixPrefs.setBeatAlignEnabled(activity, isChecked);
-                    }
-                })
-                .setNeutralButton(rangeButtonLabel(activity), (d, w) -> openTempoRangeDialog(activity))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    private static void openTempoRangeDialog(Activity activity) {
-        String[] choices = new String[]{
-                str(activity, "range_subtle", "Subtle (±8%)"),
-                str(activity, "range_balanced", "Balanced (±15%)"),
-                str(activity, "range_wide", "Wide (±22%)")
-        };
-        int current = AutoMixPrefs.getTempoRange(activity);
-        new AlertDialog.Builder(activity)
-                .setTitle(str(activity, "range_title", "Tempo match range"))
-                .setSingleChoiceItems(choices, current, (d, which) -> AutoMixPrefs.setTempoRange(activity, which))
-                .setPositiveButton(android.R.string.ok, (d, w) -> open(activity))
-                .show();
-    }
-
-    private static String rangeButtonLabel(Context ctx) {
-        return switch (AutoMixPrefs.getTempoRange(ctx)) {
-            case AutoMixPrefs.RANGE_SUBTLE -> str(ctx, "range_btn_subtle", "Range: ±8%");
-            case AutoMixPrefs.RANGE_WIDE -> str(ctx, "range_btn_wide", "Range: ±22%");
-            default -> str(ctx, "range_btn_balanced", "Range: ±15%");
-        };
-    }
-
-    private static String str(Context ctx, String suffix, String fallback) {
+    private static String resolveNativeCrossfadeTitle(Activity activity) {
         try {
-            int id = ctx.getResources().getIdentifier("applepatches_automix_" + suffix, "string", ctx.getPackageName());
-            return id != 0 ? ctx.getString(id) : fallback;
+            int id = activity.getResources().getIdentifier(
+                    "setting_enable_crossfade_title", "string", activity.getPackageName());
+            if (id != 0) return activity.getString(id);
         } catch (RuntimeException ignored) {
-            return fallback;
         }
+        return "Crossfade";
+    }
+
+    private static boolean isCrossfadePreference(Object item, String nativeCrossfadeTitle) {
+        if (item == null) return false;
+        try {
+            Object label = item.getClass().getMethod("a").invoke(item);
+            if (label instanceof String text) {
+                if (text.equalsIgnoreCase(nativeCrossfadeTitle) || text.equalsIgnoreCase("Crossfade")) {
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+        return false;
     }
 }

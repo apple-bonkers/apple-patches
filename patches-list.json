@@ -1,7 +1,467 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.15.0-dev.8",
   "patches": [
+    {
+      "name": "Add a song to multiple playlists",
+      "description": "Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Android Auto album and artist browsing",
+      "description": "Browse a library album or artist in Android Auto and play its songs in order starting at the selected track.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Android Auto full library lists",
+      "description": "Adds Songs to the Android Auto library and shows complete song, album, artist, and playlist lists.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Android Auto full playback queue",
+      "description": "Show all upcoming tracks in a single scrollable Android Auto playback queue.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Apple Music clone support",
+      "description": "Use with Morphe's Clone app to install a separately signed copy alongside Apple Music.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Audio quality signal path",
       "description": "Shows the live audio signal path (current output, source format, resampling, playback device, connected hardware, and Bluetooth codec) when you tap a Now Playing quality badge.",
@@ -18,24 +478,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -54,12 +526,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -72,7 +556,7 @@
     },
     {
       "name": "AutoMix (BPM beat matching)",
-      "description": "Adds real BPM beat-matched transitions using Apple Music's server-side BPM and beat grid analysis with real-time pitch-preserving tempo ramping across crossfade renderers. Configure under Settings > Audio.",
+      "description": "Adds unified Mixing settings (Crossfade + Hybrid ML/DSP AutoMix) under Settings > Audio with BPM/bar alignment, transition scoring, and real-time bass-swap & vocal-ducking DSP.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -86,24 +570,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -122,12 +618,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -154,24 +662,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -190,12 +710,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -222,24 +754,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -258,12 +802,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -290,24 +846,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -326,12 +894,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -358,24 +938,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -394,12 +986,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -426,24 +1030,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -462,12 +1078,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -498,8 +1126,8 @@
       ]
     },
     {
-      "name": "Discord Rich Presence",
-      "description": "Shares playback on Discord using local IPC or OAuth, with optional song and project buttons.",
+      "name": "Disable audio ducking",
+      "description": "Prevents notifications and navigation prompts from lowering music volume. Can be turned off in settings.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -513,24 +1141,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -549,12 +1189,116 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Discord Rich Presence",
+      "description": "Shares playback on Discord using local IPC or OAuth, with optional song and project buttons.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -591,24 +1335,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -627,12 +1383,720 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Ethernet connectivity",
+      "description": "Uses Wi-Fi settings for lyrics, browsing, streaming quality and downloads over Ethernet.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Wear OS media controls",
+      "description": "Lets watch companion apps with notification access control playback and select upcoming songs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix album artist navigation",
+      "description": "Recovers the artist ID for album headers when Apple Music returns incomplete artist relationships, so tapping the artist name consistently opens the artist profile.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix playlist header metadata",
+      "description": "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix search history download icon flicker",
+      "description": "Keeps the downloaded icon stable for songs in Recently Searched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide bottom bar tabs",
+      "description": "Choose which tabs appear in the phone bottom bar and tablet navigation in Apple Music settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Immersive player",
+      "description": "Expand Now Playing artwork edge to edge, hide system bars and fade controls after inactivity.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep playback controls visible in lyrics",
+      "description": "Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep playing after closing",
+      "description": "Keeps music playing when you swipe Apple Music away from recent apps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -659,24 +2123,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -695,12 +2171,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -727,24 +2215,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -763,12 +2263,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -781,7 +2293,7 @@
     },
     {
       "name": "Liquid Glass bottom bar",
-      "description": "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation and search bar, with an animated selection lens, and a glass transition between the mini-player and Now Playing. Refraction requires Android 13 or newer.",
+      "description": "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation, floating buttons, playlist actions and search bar, with an animated selection lens and a glass transition between the mini-player and Now Playing. Android 13 or newer is required for refraction and for adjusting blur and opacity in settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -795,24 +2307,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -831,12 +2355,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -849,7 +2385,7 @@
     },
     {
       "name": "Local LRC lyrics",
-      "description": "Loads synced and unsynced local .lrc files (per-song or auto-matched folder) and pasted plain-text/LRC lyrics completely offline, with per-song overrides, timing offsets, LRC export, and a source indicator. Can be used standalone without LRCLIB or alongside LRCLIB lyrics.",
+      "description": "Loads local LRC and Apple TTML files for individual songs or from an auto-matched folder, and accepts pasted plain text, LRC, or Apple TTML. Works offline with per-song overrides, timing offsets, LRC export, and a source indicator. Works standalone or alongside LRCLIB lyrics.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -863,24 +2399,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -899,12 +2447,116 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local smart playlists",
+      "description": "Builds local smart playlists from grouped playlist and song rules, with optional limits, sorting, and live updates.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -931,24 +2583,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -967,12 +2631,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -984,8 +2660,8 @@
       "options": []
     },
     {
-      "name": "Material You accent",
-      "description": "Uses the Android system color palette for Apple Music's accent on Android 12 and later.",
+      "name": "Lyrics frame rate limit",
+      "description": "Caps syllable-synced lyrics at 60 or 90 fps and line-synced lyrics at 60 fps. Off by default in Lyrics settings.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -999,24 +2675,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1035,12 +2723,494 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material You accent",
+      "description": "Sets Apple Music's accent to a custom HEX color or the Android 12+ system palette.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customAccentColor",
+          "title": "Custom accent color",
+          "description": "Enter a six-digit HEX color, such as #12AB67. Leave empty to use Material You.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Mini-player previous button",
+      "description": "Adds Apple Music's previous track button to the left of play/pause in the phone mini-player.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Minimize bottom bar on scroll",
+      "description": "Combines the mini-player and bottom tabs into one row when scrolling down on phones. The left button can follow the current tab or open a tab you choose.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Music recommendations",
+      "description": "Adds a Library section with Apple Music songs picked from listening history, favorite genres and related artists.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Now Playing swipe gestures",
+      "description": "Adds left/right swipe to change tracks and upward swipe to open lyrics or playback queue on Now Playing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1067,24 +3237,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1103,12 +3285,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1169,6 +3363,116 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Playback history",
+      "description": "Adds a Library section for browsing and playing recently played Apple Music tracks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1191,24 +3495,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1227,12 +3543,116 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Predictive back gesture",
+      "description": "Slide back with a swipe, the Back button or the toolbar arrow. Swipe back to collapse Now Playing. Requires Android 14 or later.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1259,24 +3679,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1295,12 +3727,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1327,24 +3771,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1363,12 +3819,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1395,24 +3863,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1431,12 +3911,208 @@
               "description": null
             },
             {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Song tempo and key",
+      "description": "Shows the tempo and key of the current song below the audio quality badge on Now Playing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.3",
               "versionCodes": {
                 "ARM64_V8A": 1626,
                 "ARMEABI_V7A": 1626,
                 "X86_64": 1626,
                 "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spatial Audio Engine",
+      "description": "Adds Android 13+ Spatializer & Sony head-tracking integration (Pixel), double-spatialization protection for Pixel and Samsung, universal pure-Java DSP modes (Sennheiser-friendly crossfeed, 360° stereo upmix, and Dolby Atmos PCM binaural rendering), and per-device profiles under Apple Patches > Audio.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1449,7 +4125,7 @@
     },
     {
       "name": "Tablet split-view Now Playing",
-      "description": "Arranges Now Playing, lyrics and Up Next in two columns on landscape phones, tablets and unfolded devices.",
+      "description": "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1463,24 +4139,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1499,12 +4187,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1531,24 +4231,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1567,12 +4279,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1599,24 +4323,36 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.0.0",
+              "version": "7.1.0-beta",
               "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "7.0.1",
+              "version": "7.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1635,12 +4371,24 @@
               "description": null
             },
             {
-              "version": "7.0.3",
+              "version": "7.0.1",
               "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
               },
               "isExperimental": false,
               "minSdk": null,

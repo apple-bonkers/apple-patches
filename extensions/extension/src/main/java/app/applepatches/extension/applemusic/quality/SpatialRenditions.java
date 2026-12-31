@@ -11,6 +11,7 @@ public final class SpatialRenditions {
     private static final LruCache<Long, Boolean> playingMix = new LruCache<>(32);
     private static final LruCache<String, Boolean> manifests = new LruCache<>(32);
     private static long currentId = -1;
+    private static boolean hasSeenCurrentItem;
     private static String storeId;
     private static int traits;
     private static SharedPreferences options;
@@ -23,10 +24,14 @@ public final class SpatialRenditions {
 
     public static synchronized void onCurrentItem(long id, int capabilities, String catalogId) {
         if (id == currentId && capabilities == traits && Objects.equals(catalogId, storeId)) return;
+        boolean queueChanged = currentId != id;
+        if (queueChanged) AudioQualityController.onQueueChanged(id);
         currentId = id;
+        if (id != -1) hasSeenCurrentItem = true;
         traits = capabilities;
         storeId = catalogId;
         refreshCurrentEntry();
+        AudioQualityMonitor.onCurrentQueueItemChanged(id, capabilities);
     }
 
     public static synchronized void onCandidates(String key, int group, boolean requested) {
@@ -59,7 +64,7 @@ public final class SpatialRenditions {
 
     static synchronized boolean playingBinaural() {
         Boolean live = playingMix.get(currentId);
-        return live != null ? live : LastPlaybackQuality.restoredBinaural(currentId);
+        return live != null ? live : AudioQualityController.restoredBinaural(currentId);
     }
 
     static synchronized Boolean binauralAvailable() {
@@ -96,7 +101,24 @@ public final class SpatialRenditions {
         return currentId;
     }
 
+    static synchronized int resolveCapabilities(long openingId, int initialCapabilities) {
+        if (currentId != -1 && currentId != openingId) {
+            return traits;
+        }
+        return traits | initialCapabilities;
+    }
+
     static synchronized boolean trackHasAtmos(long openingId, boolean initial) {
         return (traits & AudioQualityModels.CAP_DOLBY_ATMOS) != 0 || (initial && currentId == openingId);
+    }
+
+    static synchronized boolean playingBinauralForBadge(long boundQueueId) {
+        return currentId == -1 && !hasSeenCurrentItem
+                ? AudioQualityController.restoredBinaural(boundQueueId) : playingBinaural();
+    }
+
+    static synchronized boolean matchesBadgeQueue(long boundQueueId) {
+        if (currentId != -1) return boundQueueId == currentId;
+        return !hasSeenCurrentItem && boundQueueId != -1 && boundQueueId != 0;
     }
 }

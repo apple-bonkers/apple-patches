@@ -21,6 +21,10 @@ public final class LiquidGlass {
 
     private LiquidGlass() {}
 
+    public interface NativeBlur {
+        void glassAutoUpdate(boolean enabled);
+    }
+
     @SuppressWarnings("unused")
     public static void install(View root) {
         root.post(() -> installWhenReady(root));
@@ -61,7 +65,7 @@ public final class LiquidGlass {
         if (navigation instanceof ViewGroup && originalBlur != null
                 && !(navigation.getBackground() instanceof GlassDrawable)) {
             Backdrop backdrop = backdrop(target, navigation);
-            GlassController controller = new GlassController((ViewGroup) navigation, backdrop);
+            GlassController controller = new GlassController((ViewGroup) navigation, target, backdrop);
             int depth = 0;
             for (ViewParent parent = navigation.getParent();
                     parent instanceof ViewGroup group && depth < 4;
@@ -76,7 +80,7 @@ public final class LiquidGlass {
                 navigation.setOutlineProvider(null);
             }
             navigation.setBackground(controller.material);
-            if (backdrop != null) originalBlur.setVisibility(View.INVISIBLE);
+            if (backdrop != null) controller.nativeBlur = new GlassBlurSuppression(originalBlur);
             navigation.addOnAttachStateChangeListener(controller);
             if (navigation.isAttachedToWindow()) controller.attach();
             Log.i(TAG, backdrop == null ? "Installed glass material with native blur" : "Installed live AGSL glass");
@@ -121,7 +125,7 @@ public final class LiquidGlass {
         return id == 0 ? null : root.findViewById(id);
     }
 
-    static View currentPlayerPage(View host) {
+    public static View currentPlayerPage(View host) {
         if (host instanceof ViewGroup pages) {
             for (int i = pages.getChildCount() - 1; i >= 0; i--) {
                 View page = pages.getChildAt(i);
@@ -151,6 +155,8 @@ public final class LiquidGlass {
     }
 
     interface Backdrop {
+        void refreshIfDirty();
+        void setCompactRow(CompactBarLayout frame);
         boolean draw(Canvas canvas, RectF bounds, float cornerRadius, boolean dark, float parallax,
                      float engagement, int opacity);
         default boolean draw(Canvas canvas, RectF bounds, float cornerRadius, boolean dark, float parallax,

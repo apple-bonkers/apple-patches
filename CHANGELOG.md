@@ -1,8 +1,54 @@
-## [1.14.0](https://github.com/apple-bonkers/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-06)
+## [1.15.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
 
 ### ✨ New Features
 
-* add automix ([13fc3cd](https://github.com/apple-bonkers/morphe-patches/commit/13fc3cdb34bf77f8be244b6a2adb2329fe46452c))
+* add automix ([13fc3cd](https://github.com/apple-bonkers/apple-patches/commit/13fc3cdb34bf77f8be244b6a2adb2329fe46452c))
+
+### 🐛 Bug Fixes
+
+* restore extension bundle on audioQualityBasePatch ([9defb08](https://github.com/apple-bonkers/apple-patches/commit/9defb082832f48d002caafa7f8a65918a6e081fb))
+
+## [1.15.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))
+
+## [1.15.0-dev.6](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-27)
+
+### ✨ New Features
+
+* port upstream Apple Music patches and add Spatial Audio Engine ([20da898](https://github.com/apple-bonkers/morphe-patches/commit/20da8988255252171f4d9e101fd74d480bf46ad0))
+
+## [1.15.0-dev.5](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* automix not mixing ([18719ca](https://github.com/apple-bonkers/morphe-patches/commit/18719ca2843621dff08235b9c8247cc42e1253ae))
+
+## [1.15.0-dev.4](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-13)
+
+### ✨ New Features
+
+* port upstream patches and group settings under Apple Patches ([9f09101](https://github.com/apple-bonkers/morphe-patches/commit/9f0910133c3d222b92055848558500a7c344fa17))
+
+## [1.15.0-dev.3](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* not being able to install model for automix ([414c1cd](https://github.com/apple-bonkers/morphe-patches/commit/414c1cd5934738652740218c21316d118b49de3f))
+
+## [1.15.0-dev.2](https://github.com/apple-bonkers/morphe-patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-09)
+
+### ✨ New Features
+
+* upstream patches ([165c2ad](https://github.com/apple-bonkers/morphe-patches/commit/165c2ad22d6edf8c0f89f34f59fd1cb289b64a1a))
+
+## [1.14.0-dev.1](https://github.com/apple-bonkers/morphe-patches/compare/v1.13.0...v1.14.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* add advanced automix using ml ([d65ac4a](https://github.com/apple-bonkers/morphe-patches/commit/d65ac4ad0ac972e670ade52eacc563e69c4389b6))
 
 ## [1.13.0](https://github.com/apple-bonkers/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-06)
 

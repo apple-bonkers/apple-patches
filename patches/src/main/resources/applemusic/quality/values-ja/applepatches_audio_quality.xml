@@ -12,6 +12,10 @@
     <string name="applepatches_aq_playback_mode_binaural">バイノーラル</string>
     <string name="applepatches_aq_playback_mode_check_binaural">バイノーラル版を確認</string>
     <string name="applepatches_aq_playback_mode_best">最高音質</string>
+    <string name="applepatches_aq_respect_app_cap_title">アプリの音質設定を上限にする</string>
+    <string name="applepatches_aq_respect_app_cap_desc">「最高音質」を選んだときも、ステレオのストリーミングはApple Musicで設定した音質までに制限します。</string>
+    <string name="applepatches_aq_match_output_rate_title">出力機器のサンプルレートに合わせる</string>
+    <string name="applepatches_aq_match_output_rate_desc">ハイレゾロスレスのストリーミングを、出力機器が対応する最大サンプルレートまでに制限します。</string>
     <string name="applepatches_aq_close">閉じる</string>
     <string name="applepatches_aq_info">音質の詳細</string>
     <string name="applepatches_aq_open_settings">オーディオ品質の設定</string>
@@ -92,6 +96,7 @@
     <string name="applepatches_aq_device_detail_mixer">AudioTrack %1$s → %2$s ミキサー</string>
     <string name="applepatches_aq_device_detail_soundcheck">音量を自動調整オン</string>
     <string name="applepatches_aq_device_detail_eq">イコライザ有効</string>
+    <string name="applepatches_aq_device_detail_vocal_sep">ボーカル分離有効</string>
 
     <string name="applepatches_aq_cap_max">最大 %1$s 対応</string>
     <string name="applepatches_aq_cap_max_bits">最大 %1$dビット / %2$s 対応</string>
@@ -121,9 +126,20 @@
     <string name="applepatches_aq_path_sub_usb_direct_ready">独自 UAC1/UAC2 ドライバ（HAL 未公開でも排他出力可能）</string>
     <string name="applepatches_aq_path_sub_usb_direct_perm">USB アクセスを許可すると HAL 非依存で排他出力</string>
     <string name="applepatches_aq_path_sub_usb_direct_no_usb">USB DAC 接続時に利用可能（HAL 非依存）</string>
+    <string name="applepatches_aq_path_sub_usb_direct_uac3">この DAC の UAC 3.0 モードでは USB 直接出力を利用できません</string>
     <string name="applepatches_aq_path_sub_usb_direct_rate_fallback">DAC が %1$s 非対応のため標準経路へフォールバック</string>
     <string name="applepatches_aq_path_sub_usb_direct_ch_fallback">マルチチャンネル音源のため標準経路へフォールバック</string>
+    <string name="applepatches_aq_path_sub_usb_direct_descriptor_failed">使用中の USB オーディオ構成を特定できないため、標準経路で再生します</string>
     <string name="applepatches_aq_path_sub_usb_direct_open_failed">USB DAC の占有に失敗したため標準経路へフォールバック</string>
+    <string name="applepatches_aq_path_sub_usb_direct_setup_failed">USB DAC のクロック／形式設定に失敗したため標準経路へフォールバック</string>
+    <string name="applepatches_aq_path_sub_usb_direct_stream_failed">USB 直接出力のストリーム開始に失敗したため標準経路へフォールバック</string>
+    <string name="applepatches_aq_path_sub_usb_direct_recovery_needed">USB 直接出力に失敗しました — 音声を復旧するには USB DAC を抜き差ししてください</string>
+    <string name="applepatches_aq_path_sub_usb_hal_format_unsupported">%1$dビット / %2$s は USB HAL 非対応（最大 %3$dビット / %4$s）</string>
+    <string name="applepatches_aq_path_sub_usb_hal_rate_unsupported">%1$s は USB HAL 非対応（最大 %2$s）</string>
+    <string name="applepatches_aq_path_sub_usb_hal_rejected">Android の USB HAL が %1$s ミキサー設定を拒否したため標準経路を使用</string>
+    <string name="applepatches_aq_path_sub_usb_hal_track_failed">%1$s の USB AudioTrack 作成に失敗したため標準経路を使用</string>
+    <string name="applepatches_aq_path_sub_usb_hal_non_pcm">ビットストリーム音源のため PCM USB 経路は未使用</string>
+    <string name="applepatches_aq_path_sub_usb_hal_ch_unsupported">このチャンネル構成は USB HAL 非対応</string>
     <string name="applepatches_aq_path_sub_need_android14">Android 14 以降が必要</string>
     <string name="applepatches_aq_path_sub_usb_required">USB DAC 接続時に利用可能</string>
     <string name="applepatches_aq_path_sub_bp_active">%1$s · %2$s（OS ミキサー・音量バイパス）</string>

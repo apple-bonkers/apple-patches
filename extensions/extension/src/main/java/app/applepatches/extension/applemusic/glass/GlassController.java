@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.res.AssetManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.View;
@@ -24,11 +25,17 @@ final class GlassController implements View.OnAttachStateChangeListener,
     final GlassLensDrawable lens;
     final GlassTouch touch;
     final GlassSurfaceMotion surfaceMotion;
+    GlassBlurSuppression nativeBlur;
     final GlassSpring position = new GlassSpring(520f, 0.78f, 0.15f);
     final GlassSpring width = new GlassSpring(520f, 0.85f, 0.15f);
     final GlassSpring pressure = new GlassSpring(400f, 0.72f, 0.001f);
     final GlassSpring shape = new GlassSpring(360f, 0.38f, 0.001f);
     private final Set<View> boundItems = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final View target;
+    private final int[] navigationLocation = new int[2];
+    private final int[] targetLocation = new int[2];
+    private int backdropX = Integer.MIN_VALUE;
+    private int backdropY = Integer.MIN_VALUE;
     private ViewTreeObserver observer;
     ViewGroup menu;
     private float selectedCenter = Float.NaN;
@@ -42,8 +49,9 @@ final class GlassController implements View.OnAttachStateChangeListener,
     private boolean framePosted;
     private long previousFrame;
 
-    GlassController(ViewGroup navigation, LiquidGlass.Backdrop backdrop) {
+    GlassController(ViewGroup navigation, View target, LiquidGlass.Backdrop backdrop) {
         this.navigation = navigation;
+        this.target = target;
         material = new GlassDrawable(navigation, backdrop);
         surfaceMotion = new GlassSurfaceMotion(navigation, material);
         lens = new GlassLensDrawable(this);
@@ -58,6 +66,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
 
     void attach() {
         if (observer != null) return;
+        backdropX = backdropY = Integer.MIN_VALUE;
         observer = navigation.getViewTreeObserver();
         observer.addOnPreDrawListener(this);
         if (navigation.getParent() instanceof ViewGroup) {
@@ -69,6 +78,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
     @Override public void onViewAttachedToWindow(View view) { attach(); }
 
     @Override public void onViewDetachedFromWindow(View view) {
+        if (nativeBlur != null) nativeBlur.setActive(false);
         if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
         observer = null;
         if (navigation.getParent() instanceof ViewGroup) {
@@ -95,6 +105,21 @@ final class GlassController implements View.OnAttachStateChangeListener,
     }
 
     @Override public boolean onPreDraw() {
+        if (nativeBlur != null) nativeBlur.setActive(navigation.getBackground() == material);
+        if (navigation.getVisibility() != View.VISIBLE && !touch.active()) return true;
+        if (material.backdrop != null && navigation.isShown()) {
+            if (navigation.getBackground() == material) material.backdrop.refreshIfDirty();
+            // The player sheet translates the bar without re-recording its background.
+            navigation.getLocationOnScreen(navigationLocation);
+            target.getLocationOnScreen(targetLocation);
+            int dx = navigationLocation[0] - targetLocation[0];
+            int dy = navigationLocation[1] - targetLocation[1];
+            if (dx != backdropX || dy != backdropY) {
+                backdropX = dx;
+                backdropY = dy;
+                invalidate();
+            }
+        }
         if (navigation.getChildCount() == 0 || !(navigation.getChildAt(0) instanceof ViewGroup)) return true;
         ViewGroup currentMenu = (ViewGroup) navigation.getChildAt(0);
         if (menu != currentMenu) {
@@ -135,7 +160,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
         return true;
     }
 
-    private static TextView visibleLabel(View view) {
+    static TextView visibleLabel(View view) {
         if (view.getVisibility() != View.VISIBLE) return null;
         if (view instanceof TextView) return (TextView) view;
         if (view instanceof ViewGroup) {
@@ -148,11 +173,15 @@ final class GlassController implements View.OnAttachStateChangeListener,
         return null;
     }
 
+    static ColorStateList tabColors(int active, boolean dark) {
+        return new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {android.R.attr.state_selected}, {}},
+                new int[]{active, active, dark ? 0xfff5f5f7 : 0xff161618});
+    }
+
     private void applyColors(int active) {
         if (tintAvailable) {
-            ColorStateList colors = new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, {android.R.attr.state_selected}, {}},
-                    new int[]{active, active, material.dark ? 0xfff5f5f7 : 0xff161618});
+            ColorStateList colors = tabColors(active, material.dark);
             try {
                 navigation.getClass().getMethod("setItemIconTintList", ColorStateList.class).invoke(navigation, colors);
                 navigation.getClass().getMethod("setItemTextColor", ColorStateList.class).invoke(navigation, colors);
@@ -177,10 +206,14 @@ final class GlassController implements View.OnAttachStateChangeListener,
         if (assets != accentAssets || dark != accentDark) {
             accentAssets = assets;
             accentDark = dark;
-            accent = MaterialYouAccent.forSurface(navigation.getContext(), dark,
-                    dark ? LiquidGlass.ACTIVE_DARK : LiquidGlass.ACTIVE_LIGHT);
+            accent = resolveAccent(navigation, dark);
         }
         return accent;
+    }
+
+    static int resolveAccent(View navigation, boolean dark) {
+        return MaterialYouAccent.forSurface(navigation.getContext(), dark,
+                dark ? LiquidGlass.ACTIVE_DARK : LiquidGlass.ACTIVE_LIGHT);
     }
 
     private boolean lensCoversSelected(View selected) {
@@ -191,17 +224,38 @@ final class GlassController implements View.OnAttachStateChangeListener,
 
     void moveTo(View item, boolean animate) {
         float center = menu.getLeft() + item.getLeft() + item.getWidth() / 2f;
-        if (center == selectedCenter && item.getWidth() == selectedWidth) return;
+        float targetWidth = selectionWidth(item, center);
+        if (center == selectedCenter && targetWidth == selectedWidth) return;
         selectedCenter = center;
-        selectedWidth = item.getWidth();
+        selectedWidth = targetWidth;
         position.target = center;
-        width.target = selectedWidth;
+        width.target = targetWidth;
         if (!animate) {
             position.snap(center);
-            width.snap(selectedWidth);
+            width.snap(targetWidth);
             publishMotion();
         }
         scheduleFrame();
+    }
+
+    private float selectionWidth(View item, float center) {
+        Rect bounds = material.getBounds();
+        float inset = GlassDrawable.INSET_DP * material.density;
+        float availableWidth = bounds.width() - 2f * inset;
+        if (availableWidth <= 0f || menu.getWidth() <= 0) return item.getWidth();
+
+        float leftmostCenter = center;
+        float rightmostCenter = center;
+        for (int i = 0; i < menu.getChildCount(); i++) {
+            View tab = menu.getChildAt(i);
+            if (tab.getVisibility() != View.VISIBLE || tab.getWidth() == 0) continue;
+            float tabCenter = menu.getLeft() + tab.getLeft() + tab.getWidth() / 2f;
+            leftmostCenter = Math.min(leftmostCenter, tabCenter);
+            rightmostCenter = Math.max(rightmostCenter, tabCenter);
+        }
+        // Fit the shared pill to the larger end clearance. The bar clamps it at either end.
+        float endClearance = Math.max(leftmostCenter - bounds.left, bounds.right - rightmostCenter);
+        return Math.min(availableWidth, 2f * (endClearance - inset));
     }
 
     void press(View item) {

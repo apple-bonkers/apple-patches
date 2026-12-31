@@ -5,9 +5,9 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 /**
  * Entry points wired by AudioQualitySheetPatch into Apple Music's Now Playing
@@ -24,13 +25,32 @@ import java.util.WeakHashMap;
 public final class AudioQualityController {
     private static final String TAG = "ApplepatchesAudioQuality";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final String METADATA = "com.apple.android.music.playback.metadata.";
+    private static final String STATE = "com.apple.android.music.playback.playbackstate.";
+    private static final String VARIANT = STATE + "PLAYBACK_STATE_EXTRA_AUDIO_VARIANT";
+    private static final String FORMAT = STATE + "PLAYBACK_STATE_EXTRA_PLAYBACK_FORMAT_";
+    private static final String CODEC = FORMAT + "CODEC_MIME_TYPE";
+    private static final Map<BadgeBinding, BadgeState> BADGES = new WeakHashMap<>();
+    private static volatile PlaybackBadge live;
+    private static volatile PlaybackBadge sessionBadge;
+    private static volatile long restoredBinauralQueueId = -1;
     // Native bindings and refreshes use the main thread. The map follows the views' lifetime.
     private static final Map<TextView, EntryState> BOUND_ENTRIES = new WeakHashMap<>();
     private static final Runnable REFRESH_ENTRIES =
             () -> BOUND_ENTRIES.forEach(AudioQualityController::renderQualityEntry);
 
+    public interface BadgeBinding {
+        void applepatchesRefreshQuality();
+    }
+
+    public static final class BadgeState {
+        private PlaybackBadge shown;
+        private boolean verified;
+        private boolean waiting;
+    }
+
     private static final class EntryState {
-        boolean trackHasAtmos;
+        BadgeState badge;
         boolean aac;
     }
 
@@ -59,17 +79,127 @@ public final class AudioQualityController {
             bg.addState(new int[]{}, new GradientDrawable());
             badgeView.setBackground(bg);
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to bind secondary audio badge", t);
+            PatchLog.w(TAG, "Failed to bind secondary audio badge", t);
         }
     }
 
-    public static void updateQualityEntry(View badge, int capabilities, String codec) {
-        if (!AudioQualityFeatures.playbackQualitySwitch() || badge == null
-                || !(badge.getParent() instanceof View parent)) return;
+    public static long eventQueue(Object period) {
+        return PlaybackBadge.eventQueue(period);
+    }
+
+    public static boolean isAacCodec(String codec) {
+        return "AAC".equals(AudioQualityModels.normalizeCodecLabel(codec));
+    }
+
+    public static void onRenderer(long queue, String media, long eventQueue, int downloadVariant,
+            int depth, int rate, String codec, String group) {
+        PlaybackBadge badge = PlaybackBadge.decoded(queue, media, eventQueue, downloadVariant, depth, rate, codec, group);
+        if (badge == null) return;
+        MAIN.post(() -> {
+            if (!SpatialRenditions.matchesBadgeQueue(queue)) return;
+            live = badge;
+            LastPlaybackQuality.remember(badge);
+            restoredBinauralQueueId = -1;
+            if (AudioQualityFeatures.playbackQualitySwitch()) SpatialRenditions.onPlayingGroup(queue, group);
+            BADGES.forEach((binding, state) -> {
+                if (!state.waiting || !badge.matches(state.shown)) return;
+                if (state.shown.isAac() && badge.isAac()) state.verified = true;
+                else binding.applepatchesRefreshQuality();
+            });
+            REFRESH_ENTRIES.run();
+            AudioQualityMonitor.onLiveBadgeUpdated();
+        });
+    }
+
+    static void onQueueChanged(long queue) {
+        MAIN.post(() -> {
+            if (live != null && live.queueId != queue) live = null;
+            if (sessionBadge != null && sessionBadge.queueId != queue) sessionBadge = null;
+            for (BadgeState state : BADGES.values()) {
+                if (state.shown != null && state.shown.queueId != queue) state.verified = false;
+            }
+            REFRESH_ENTRIES.run();
+            AudioQualityMonitor.onLiveBadgeUpdated();
+        });
+    }
+
+    static PlaybackBadge liveBadgeForCurrentQueue() {
+        PlaybackBadge active = live;
+        if (active != null && !SpatialRenditions.matchesBadgeQueue(active.queueId)) {
+            active = null;
+        }
+        PlaybackBadge session = sessionBadge;
+        if (session != null && !SpatialRenditions.matchesBadgeQueue(session.queueId)) {
+            session = null;
+        }
+        if (active != null && session != null && active.matches(session)
+                && active.compatibleWith(session.variant, session.codec)) {
+            int variant = active.variant >= 0 ? active.variant : session.variant;
+            int depth = active.depth > 0 ? active.depth : session.depth;
+            int rate = active.rate > 0 ? active.rate : session.rate;
+            String codec = (active.codec != null && !active.codec.isEmpty()) ? active.codec : session.codec;
+            return new PlaybackBadge(
+                    active.queueId,
+                    active.mediaId,
+                    variant,
+                    depth,
+                    rate,
+                    codec,
+                    active.binaural || session.binaural);
+        }
+        return active != null ? active : session;
+    }
+
+    static boolean restoredBinaural(long queueId) {
+        return queueId != -1 && restoredBinauralQueueId == queueId;
+    }
+
+    public static BadgeState badgeState(BadgeBinding binding) {
+        return BADGES.computeIfAbsent(binding, unused -> new BadgeState());
+    }
+
+    public static Bundle forBadge(Bundle session, Bundle metadata, BadgeState state, boolean playing) {
+        PlaybackBadge previous = state.shown;
+        state.shown = null;
+        state.verified = false;
+        state.waiting = false;
+        restoredBinauralQueueId = -1;
+        if (session == null || metadata == null || session.getBoolean("com.apple.android.music.IS_REMOTE_PLAYBACK")
+                || session.getBoolean(STATE + "EXTRA_LIVE_STREAM")) return session;
+        long queue = metadata.getLong(METADATA + "ITEM_QUEUE_ID", -1);
+        String media = metadata.getString(METADATA + "METADATA_KEY_MEDIA_ID");
+        if (!PlaybackBadge.validItem(queue, media)) return session;
+        PlaybackBadge stock = new PlaybackBadge(queue, media, session.getInt(VARIANT, -1),
+                session.getInt(FORMAT + "BIT_DEPTH", -1), session.getInt(FORMAT + "SAMPLE_RATE", -1),
+                session.containsKey(CODEC) ? session.getString(CODEC, "") : null, false);
+        if (stock.variant >= AudioQualityModels.VARIANT_LOSSLESS && stock.matches(live) && live.isAac()) live = null;
+        PlaybackBadge active = SpatialRenditions.matchesBadgeQueue(queue) ? live : null;
+        PlaybackBadge saved = LastPlaybackQuality.saved();
+        PlaybackBadge shown = stock.resolve(previous, active, saved, playing);
+        state.shown = shown;
+        state.verified = shown == active || shown == saved;
+        state.waiting = stock.needsRenderer();
+        if (SpatialRenditions.matchesBadgeQueue(queue) && shown.hasFormat()) {
+            sessionBadge = shown;
+        }
+        if (shown == saved && shown != active && shown.binaural) restoredBinauralQueueId = queue;
+        AudioQualityMonitor.onLiveBadgeUpdated();
+        if (shown == stock || (stock.isAac() && shown.isAac())) return session;
+        Bundle ui = new Bundle(session);
+        ui.putInt(VARIANT, shown.variant);
+        ui.putInt(FORMAT + "BIT_DEPTH", shown.depth);
+        ui.putInt(FORMAT + "SAMPLE_RATE", shown.rate);
+        ui.putString(CODEC, shown.codec);
+        return ui;
+    }
+
+    public static void updateQualityEntry(View badge, String codec, int variant, BadgeState binding) {
+        if (badge == null || !(badge.getParent() instanceof View parent)) return;
         if (!(parent.findViewWithTag("applepatches_quality_action") instanceof TextView entry)) return;
         EntryState state = BOUND_ENTRIES.computeIfAbsent(entry, unused -> new EntryState());
-        state.trackHasAtmos = (capabilities & AudioQualityModels.CAP_DOLBY_ATMOS) != 0;
-        state.aac = "AAC".equals(AudioQualityModels.normalizeCodecLabel(codec));
+        state.badge = binding;
+        state.aac = variant >= 0 && variant < AudioQualityModels.VARIANT_LOSSLESS
+                && isAacCodec(codec);
         renderQualityEntry(entry, state);
     }
 
@@ -84,11 +214,15 @@ public final class AudioQualityController {
         Context context = parent.getContext();
         View nativeLabel = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_with_text"));
         View nativeIcon = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_no_text"));
-        boolean spatial = state.trackHasAtmos
-                || Boolean.TRUE.equals(SpatialRenditions.binauralAvailable());
-        boolean binaural = SpatialRenditions.playingBinaural();
-        boolean show = spatial && (binaural || state.aac) && nativeIcon != null && nativeIcon.getVisibility() != View.VISIBLE
-                && nativeLabel != null && nativeLabel.getVisibility() != View.VISIBLE;
+        PlaybackBadge badge = state.badge == null ? null : state.badge.shown;
+        boolean current = badge != null && SpatialRenditions.matchesBadgeQueue(badge.queueId)
+                && (!badge.matches(live) || live.isAac());
+        boolean nativeVisible = nativeIcon == null || nativeIcon.getVisibility() == View.VISIBLE
+                || nativeLabel == null || nativeLabel.getVisibility() == View.VISIBLE;
+        boolean binaural = !nativeVisible && current && state.aac && AudioQualityFeatures.playbackQualitySwitch()
+                && SpatialRenditions.playingBinauralForBadge(badge.queueId);
+        boolean show = binaural || (state.aac && badge != null
+                && badge.showAac(nativeVisible, current, state.badge.verified));
         if (show) {
             String label = binaural ? AudioQualityStrings.text(context, "playback_mode_binaural") : "AAC";
             if (!label.contentEquals(entry.getText())) entry.setText(label);
@@ -136,7 +270,7 @@ public final class AudioQualityController {
             );
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to present Audio Quality Signal Path sheet", t);
+            PatchLog.e(TAG, "Failed to present Audio Quality Signal Path sheet", t);
             return false;
         }
     }
@@ -149,7 +283,7 @@ public final class AudioQualityController {
                 nativeOpenSettings(context, destId);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to navigate to Audio Quality Settings", t);
+            PatchLog.w(TAG, "Failed to navigate to Audio Quality Settings", t);
         }
     }
 

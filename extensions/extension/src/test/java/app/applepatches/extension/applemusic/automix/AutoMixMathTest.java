@@ -55,5 +55,27 @@ public class AutoMixMathTest {
         assertEquals(200L, AutoMixMath.beatAlignDelayMs(1300L, beats, 120.0));
         assertEquals(0L, AutoMixMath.beatAlignDelayMs(1480L, beats, 120.0));
         assertEquals(0L, AutoMixMath.beatAlignDelayMs(2600L, beats, 120.0));
+
+        int[] bars = new int[]{1000, 3000};
+        assertEquals(500L, AutoMixMath.barOrBeatAlignDelayMs(2500L, bars, beats, 120.0, true));
+    }
+
+    @Test
+    public void transitionScorerRewardsHarmonicMatchAndProtectsCompetingVocals() {
+        AutoMixMath.TempoPlan plan = AutoMixMath.computeTempoPlan(122.0, 124.0, 1.15);
+        AutoMixTransitionScorer.Features clean = new AutoMixTransitionScorer.Features(
+                122.0, 124.0, 0.75, 0.72, 0.30, 0.35, -9.0, -9.5, "C", "major", "G", "major");
+        AutoMixTransitionScorer.TransitionProfile cleanProfile =
+                AutoMixTransitionScorer.score(clean, plan, true);
+        assertTrue(cleanProfile.compatibilityScore > 0.78f);
+        assertTrue(cleanProfile.preferBarAlignment);
+        assertEquals(0.90f, cleanProfile.progressAcceleration, 0.01f);
+
+        AutoMixTransitionScorer.Features vocalClash = new AutoMixTransitionScorer.Features(
+                122.0, 124.0, 0.75, 0.72, 0.90, 0.85, -9.0, -9.5, "C", "major", "F#", "minor");
+        AutoMixTransitionScorer.TransitionProfile clashProfile =
+                AutoMixTransitionScorer.score(vocalClash, plan, true);
+        assertTrue(clashProfile.progressAcceleration > 1.35f);
     }
 }
+

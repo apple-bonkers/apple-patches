@@ -5,34 +5,27 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
-import java.util.function.Consumer;
 
-final class MusicReflection {
+public final class MusicReflection {
     private MusicReflection() {}
 
-    interface Action { void run() throws ReflectiveOperationException; }
+    public interface Action { void run() throws ReflectiveOperationException; }
 
-    // The library bindings patch selects the second argument for Apple Music 7.0.1, 7.0.2, and 7.0.3.
-    static String classNameForVersion(String version700, String version701) {
+    // The patch selects the binding once for the target APK.
+    static String binding(String version700, String version701, String version710Beta, String version710) {
         return version700;
     }
 
-    static Object action(Action action) throws ReflectiveOperationException {
-        return callback(classNameForVersion("pi.a", "oi.a"), args -> action.run());
+    static String binding(String version70, String version710) {
+        return binding(version70, version70, version710, version710);
     }
 
-    static Object toggle(Consumer<Boolean> onChange) throws ReflectiveOperationException {
-        return callback(classNameForVersion("pi.l", "oi.l"), args -> onChange.accept((Boolean) args[0]));
-    }
-
-    private interface Callback { void invoke(Object[] args) throws ReflectiveOperationException; }
-
-    private static Object callback(String type, Callback action) throws ReflectiveOperationException {
-        Class<?> function = Class.forName(type);
+    public static Object action(Action action) throws ReflectiveOperationException {
+        Class<?> function = Class.forName(binding("pi.a", "oi.a", "um8", "ao8"));
         Object unit = Class.forName("kotlin.Unit").getField("a").get(null);
         return Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, args) -> {
             switch (method.getName()) {
-                case "invoke": action.invoke(args); return unit;
+                case "invoke": action.run(); return unit;
                 case "equals": return proxy == args[0];
                 case "hashCode": return System.identityHashCode(proxy);
                 case "toString": return "Apple Music library action";
@@ -41,14 +34,14 @@ final class MusicReflection {
         });
     }
 
-    static Object create(String name, Object... arguments) throws ReflectiveOperationException {
+    public static Object create(String name, Object... arguments) throws ReflectiveOperationException {
         for (Constructor<?> constructor : Class.forName(name).getConstructors()) {
             if (matches(constructor.getParameterTypes(), arguments)) return constructor.newInstance(arguments);
         }
         throw new NoSuchMethodException(name + " constructor");
     }
 
-    static Object call(Object target, String name, Object... arguments) throws ReflectiveOperationException {
+    public static Object call(Object target, String name, Object... arguments) throws ReflectiveOperationException {
         Class<?> type = target instanceof Class<?> ? (Class<?>) target : target.getClass();
         for (Method method : type.getMethods()) {
             if (method.getName().equals(name) && matches(method.getParameterTypes(), arguments)

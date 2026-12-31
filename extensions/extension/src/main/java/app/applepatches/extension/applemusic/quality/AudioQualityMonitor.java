@@ -24,16 +24,22 @@ import android.media.AudioTrack;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Observes live Apple Music playback state (ExoMediaPlayer, SVAudioRendererV2,
@@ -53,6 +59,16 @@ public final class AudioQualityMonitor {
             .build();
 
     private static final CopyOnWriteArraySet<Runnable> LIVE_LISTENERS = new CopyOnWriteArraySet<>();
+    private static final AtomicBoolean NOTIFY_PENDING = new AtomicBoolean(false);
+    private static final Runnable DISPATCH_LISTENERS = () -> {
+        NOTIFY_PENDING.set(false);
+        for (Runnable r : LIVE_LISTENERS) {
+            try {
+                r.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    };
 
     // Cached Bluetooth A2DP codec configs received from ACTION_CODEC_CONFIG_CHANGED (keyed by address & name/alias)
     private static final ConcurrentHashMap<String, BluetoothCodecProbe> BT_CODEC_BY_KEY =
@@ -62,35 +78,20 @@ public final class AudioQualityMonitor {
     private static volatile boolean btReceiverRegistered = false;
     private static volatile Boolean btPermissionDeclaredCache = null;
 
-    // Captured from ExoMediaPlayer.sendAudioFormatChangeEvent
-    private static volatile int exoVariant = AudioQualityModels.VARIANT_UNKNOWN;
-    private static volatile int exoBitDepth = -1;
-    private static volatile int exoSampleRate = -1;
-    private static volatile int exoChannelCount = -1;
-    private static volatile int exoBitrateBps = -1;
-    private static volatile String exoCodec = "";
-
-    // Captured from SVAudioRendererV2.initializeAudioSink
-    private static volatile int decoderBitDepth = -1;
-    private static volatile int decoderSampleRate = -1;
-    private static volatile int decoderChannelCount = -1;
-    private static volatile int decoderBitrateBps = -1;
-    private static volatile String decoderMimeType = "";
-    private static volatile String decoderCodec = "";
-    private static volatile boolean decoderSoundCheckEnabled = false;
-
-    // Captured from DefaultAudioSink.configure / initialize / flush
-    private static volatile int sinkInputEncoding = 0;
-    private static volatile int sinkInputChannelCount = 0;
-    private static volatile int sinkInputSampleRate = 0;
-    private static volatile boolean sinkIsInputPcm = true;
-    private static volatile int sinkConfigInputSampleRate = 0;
-    private static volatile int sinkConfigOutputSampleRate = 0;
-    private static volatile int sinkConfigOutputEncoding = 0;
-    private static volatile int sinkConfigOutputChannelConfig = 0;
+    private static volatile Context appContext;
+    private static final LiveTelemetryState TELEMETRY = new LiveTelemetryState();
     private static volatile WeakReference<AudioTrack> activeTrackRef = new WeakReference<>(null);
 
-    // Process-wide USB hot-plug observer + sheet-scoped live routing observer
+    // Cached once-only reflection handles for optional Vocal Separation extension (SingPlayback)
+    private static volatile boolean singProbeResolved;
+    private static Method singIsReadyMethod;
+    private static Method singStreamSupportedMethod;
+    private static Method singMixMethod;
+
+    // Playback filtering needs route changes even when the quality sheet is closed.
+    private static final Runnable REFRESH_ROUTE = PlaybackQualitySwitch::onOutputRouteChanged;
+    private static final AtomicReference<OutputRate> OUTPUT_RATE = new AtomicReference<>();
+    private static final CrossFadeRouteCache CROSSFADE_ROUTE = new CrossFadeRouteCache();
     private static volatile boolean globalDeviceCallbackRegistered = false;
     private static AudioManager subscribedAudioManager;
     private static AudioDeviceCallback activeDeviceCallback;
@@ -99,6 +100,418 @@ public final class AudioQualityMonitor {
 
     private AudioQualityMonitor() {}
 
+    static final class ExoFormatEntry {
+        final int variant;
+        final int bitDepth;
+        final int sampleRate;
+        final int channelCount;
+        final int bitrateBps;
+        final String codec;
+        final WeakReference<Object> format;
+
+        ExoFormatEntry(int variant, int bitDepth, int sampleRate, int channelCount, int bitrateBps, String codec,
+                Object format) {
+            this.variant = variant;
+            this.bitDepth = bitDepth;
+            this.sampleRate = sampleRate;
+            this.channelCount = channelCount;
+            this.bitrateBps = bitrateBps;
+            this.codec = codec != null ? codec : "";
+            this.format = new WeakReference<>(format);
+        }
+    }
+
+    static final class SinkTelemetry {
+        int decoderBitDepth = -1;
+        int decoderSampleRate = -1;
+        int decoderChannelCount = -1;
+        Object decoderFormat;
+        String decoderMimeType = "";
+        String decoderCodec = "";
+        boolean decoderSoundCheckEnabled = false;
+
+        int pendingInputEncoding = 0;
+        int pendingInputChannelCount = 0;
+        int pendingInputSampleRate = 0;
+
+        int activeInputEncoding = 0;
+        int activeInputChannelCount = 0;
+        int activeInputSampleRate = 0;
+
+        boolean trackConfigValid = false;
+        boolean trackIsInputPcm = true;
+        int trackConfigInputSampleRate = 0;
+        int trackConfigOutputSampleRate = 0;
+        int trackConfigOutputEncoding = 0;
+        int trackConfigOutputChannelConfig = 0;
+    }
+
+    /**
+     * Pure-Java per-queue and per-sink telemetry state so overlapping renderers, gapless
+     * replaceStream() prefetches, and out-of-order AudioTrack releases never corrupt the
+     * active track's source or bit-perfect pipeline snapshot.
+     */
+    static final class LiveTelemetryState {
+        private static final int MAX_CACHED_QUEUES = 24;
+        private final Map<Long, ExoFormatEntry> exoByQueueId = new LinkedHashMap<Long, ExoFormatEntry>(32, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, ExoFormatEntry> eldest) {
+                return size() > MAX_CACHED_QUEUES;
+            }
+        };
+        private final Map<Object, SinkTelemetry> sinks = new WeakHashMap<>();
+        private final SinkTelemetry globalSink = new SinkTelemetry();
+
+        private long currentQueueId = -1L;
+        private int currentAudioTraits = 0;
+        private ExoFormatEntry fallbackExo;
+        private WeakReference<Object> activeTrackSinkRef = new WeakReference<>(null);
+        private WeakReference<Object> activeTrackTokenRef = new WeakReference<>(null);
+        private WeakReference<Object> latestConfiguredSinkRef = new WeakReference<>(null);
+
+        private SinkTelemetry sinkFor(Object sink) {
+            return sink == null ? globalSink : sinks.computeIfAbsent(sink, unused -> new SinkTelemetry());
+        }
+
+        synchronized boolean onCurrentQueueItemChanged(long queueId, int audioTraits) {
+            boolean changed = this.currentQueueId != queueId || this.currentAudioTraits != audioTraits;
+            if (currentQueueId != queueId) fallbackExo = null;
+            this.currentQueueId = queueId;
+            this.currentAudioTraits = audioTraits;
+            return changed;
+        }
+
+        synchronized boolean onExoFormatChanged(
+                long periodQueueId,
+                int trackVariant,
+                int bitDepth,
+                int sampleRate,
+                int channelCount,
+                int bitrateBps,
+                String mimeType,
+                String codecs,
+                Object format) {
+            // An unresolved prebuffer must never be attributed to the currently playing queue.
+            if (periodQueueId <= 0L && (currentQueueId > 0L || fallbackExo != null)) return false;
+            String codec = (mimeType != null && !mimeType.isEmpty()) ? mimeType : (codecs != null ? codecs : "");
+            ExoFormatEntry entry = new ExoFormatEntry(
+                    trackVariant, bitDepth, sampleRate, channelCount, bitrateBps, codec, format);
+            if (periodQueueId > 0L) {
+                exoByQueueId.put(periodQueueId, entry);
+                if (currentQueueId <= 0L) {
+                    fallbackExo = entry;
+                }
+            } else {
+                fallbackExo = entry;
+            }
+            return currentQueueId <= 0L || periodQueueId == currentQueueId;
+        }
+
+        synchronized boolean onDecoderConfigured(
+                Object sink,
+                int bitsPerChannel,
+                int sampleRate,
+                int channelCount,
+                Object format,
+                String mimeType,
+                String codec,
+                boolean soundCheckEnabled) {
+            SinkTelemetry s = sinkFor(sink);
+            s.decoderBitDepth = bitsPerChannel;
+            s.decoderSampleRate = sampleRate;
+            s.decoderChannelCount = channelCount;
+            s.decoderFormat = format;
+            s.decoderMimeType = mimeType != null ? mimeType : "";
+            s.decoderCodec = codec != null ? codec : "";
+            s.decoderSoundCheckEnabled = soundCheckEnabled;
+            Object activeSink = activeTrackSinkRef.get();
+            boolean anotherTrackLive = activeTrackTokenRef.get() != null && activeSink != null && activeSink != sink;
+            if (!anotherTrackLive && sink != null) {
+                latestConfiguredSinkRef = new WeakReference<>(sink);
+            }
+            return !anotherTrackLive;
+        }
+
+        synchronized boolean onSinkConfigureInput(
+                Object sink, int inputEncoding, int inputChannelCount, int inputSampleRate) {
+            SinkTelemetry s = sinkFor(sink);
+            boolean inputChanged = s.pendingInputEncoding != inputEncoding
+                    || s.pendingInputChannelCount != inputChannelCount
+                    || s.pendingInputSampleRate != inputSampleRate;
+            s.pendingInputEncoding = inputEncoding;
+            s.pendingInputChannelCount = inputChannelCount;
+            s.pendingInputSampleRate = inputSampleRate;
+            Object activeSink = activeTrackSinkRef.get();
+            boolean anotherTrackLive = activeTrackTokenRef.get() != null && activeSink != null && activeSink != sink;
+            if (!s.trackConfigValid) {
+                s.activeInputEncoding = inputEncoding;
+                s.activeInputChannelCount = inputChannelCount;
+                s.activeInputSampleRate = inputSampleRate;
+                if (!anotherTrackLive && sink != null) {
+                    latestConfiguredSinkRef = new WeakReference<>(sink);
+                }
+                return !anotherTrackLive && inputChanged;
+            }
+            return false;
+        }
+
+        synchronized void onAudioTrackInitialized(
+                Object sink,
+                Object audioTrackToken,
+                boolean isInputPcm,
+                int configInputSampleRate,
+                int configOutputSampleRate,
+                int configOutputEncoding,
+                int configOutputChannelConfig) {
+            SinkTelemetry s = sinkFor(sink);
+            s.activeInputEncoding = s.pendingInputEncoding;
+            s.activeInputChannelCount = s.pendingInputChannelCount;
+            s.activeInputSampleRate = s.pendingInputSampleRate;
+            s.trackIsInputPcm = isInputPcm;
+            s.trackConfigOutputSampleRate = configOutputSampleRate;
+            s.trackConfigOutputEncoding = configOutputEncoding;
+            s.trackConfigOutputChannelConfig = configOutputChannelConfig;
+            s.trackConfigValid = true;
+            s.trackConfigInputSampleRate = configInputSampleRate;
+            if (configInputSampleRate > 0 && s.activeInputSampleRate <= 0) {
+                s.activeInputSampleRate = configInputSampleRate;
+            }
+            activeTrackSinkRef = new WeakReference<>(sink);
+            activeTrackTokenRef = new WeakReference<>(audioTrackToken);
+            if (sink != null) {
+                latestConfiguredSinkRef = new WeakReference<>(sink);
+            }
+        }
+
+        synchronized boolean onAudioTrackReleased(Object sink, Object releasedTrackToken) {
+            if (releasedTrackToken == null) return false;
+            Object currentTrack = activeTrackTokenRef.get();
+            boolean currentReleased = currentTrack != null && currentTrack == releasedTrackToken;
+            Object currentSink = activeTrackSinkRef.get();
+            if (sink != null && currentSink != sink) {
+                SinkTelemetry existing = sinks.get(sink);
+                if (existing != null) clearSinkTrackConfig(existing);
+            }
+            if (currentReleased) {
+                SinkTelemetry current = sinks.get(currentSink);
+                if (current != null) clearSinkTrackConfig(current);
+                clearSinkTrackConfig(globalSink);
+                activeTrackTokenRef = new WeakReference<>(null);
+                activeTrackSinkRef = new WeakReference<>(null);
+                return true;
+            }
+            return false;
+        }
+
+        synchronized boolean onSinkReset(Object sink) {
+            if (sink == null) return false;
+            sinks.remove(sink);
+            if (latestConfiguredSinkRef.get() == sink) latestConfiguredSinkRef.clear();
+            boolean wasActiveSink = activeTrackSinkRef.get() == sink;
+            if (wasActiveSink) {
+                activeTrackTokenRef = new WeakReference<>(null);
+                activeTrackSinkRef = new WeakReference<>(null);
+            }
+            return wasActiveSink;
+        }
+
+        private static void clearSinkTrackConfig(SinkTelemetry s) {
+            s.trackConfigValid = false;
+            s.trackIsInputPcm = true;
+            s.trackConfigInputSampleRate = 0;
+            s.trackConfigOutputSampleRate = 0;
+            s.trackConfigOutputEncoding = 0;
+            s.trackConfigOutputChannelConfig = 0;
+        }
+
+        synchronized int resolveSourceBitDepth(Object targetSink, int fallbackExoEncoding) {
+            SinkTelemetry s = targetSink != null ? sinkFor(targetSink) : resolveActiveSinkLocked(null);
+            int enc = s.pendingInputEncoding != 0 ? s.pendingInputEncoding : s.activeInputEncoding;
+            int fromSink = AudioQualityModels.bitDepthFromEncoding(enc);
+            if (fromSink > 0 && enc != AudioQualityModels.ENCODING_PCM_FLOAT) return fromSink;
+            if (s.decoderBitDepth > 0) return s.decoderBitDepth;
+            if (fromSink > 0) return fromSink;
+            int fromFallback = AudioQualityModels.bitDepthFromEncoding(fallbackExoEncoding);
+            return fromFallback > 0 ? fromFallback : 24;
+        }
+
+        synchronized SinkTelemetry copyActiveSinkSnapshot(Object usbDirectActiveSink) {
+            SinkTelemetry active = resolveActiveSinkLocked(usbDirectActiveSink);
+            SinkTelemetry copy = new SinkTelemetry();
+            copy.decoderBitDepth = active.decoderBitDepth;
+            copy.decoderSampleRate = active.decoderSampleRate;
+            copy.decoderChannelCount = active.decoderChannelCount;
+            copy.decoderMimeType = active.decoderMimeType;
+            copy.decoderCodec = active.decoderCodec;
+            copy.decoderSoundCheckEnabled = active.decoderSoundCheckEnabled;
+            copy.pendingInputEncoding = active.pendingInputEncoding;
+            copy.pendingInputChannelCount = active.pendingInputChannelCount;
+            copy.pendingInputSampleRate = active.pendingInputSampleRate;
+            copy.activeInputEncoding = active.activeInputEncoding != 0
+                    ? active.activeInputEncoding : active.pendingInputEncoding;
+            copy.activeInputChannelCount = active.activeInputChannelCount > 0
+                    ? active.activeInputChannelCount : active.pendingInputChannelCount;
+            copy.activeInputSampleRate = active.activeInputSampleRate > 0
+                    ? active.activeInputSampleRate : active.pendingInputSampleRate;
+            copy.trackConfigValid = active.trackConfigValid && usbDirectActiveSink == null;
+            copy.trackIsInputPcm = copy.trackConfigValid ? active.trackIsInputPcm : true;
+            copy.trackConfigInputSampleRate = copy.trackConfigValid ? active.trackConfigInputSampleRate : 0;
+            copy.trackConfigOutputSampleRate = copy.trackConfigValid ? active.trackConfigOutputSampleRate : 0;
+            copy.trackConfigOutputEncoding = copy.trackConfigValid ? active.trackConfigOutputEncoding : 0;
+            copy.trackConfigOutputChannelConfig = copy.trackConfigValid ? active.trackConfigOutputChannelConfig : 0;
+            return copy;
+        }
+
+        synchronized AudioQualityModels.SourceInput resolveSourceInput(
+                int uiVariant,
+                int uiBitDepth,
+                int uiSampleRate,
+                String uiCodec,
+                int uiCapabilities,
+                PlaybackBadge liveBadge,
+                Object usbDirectActiveSink,
+                String trackTitle,
+                String trackSubtitle) {
+            ExoFormatEntry exo = activeExoLocked();
+            SinkTelemetry s = resolveActiveSinkLocked(usbDirectActiveSink);
+            // Both callbacks receive the renderer's Format instance. Identity also separates
+            // successive quality choices for a single queue item, regardless of callback order.
+            Object format = exo == null ? null : exo.format.get();
+            if (format != null && s.decoderFormat != format) {
+                for (SinkTelemetry candidate : sinks.values()) {
+                    if (candidate.decoderFormat == format) {
+                        s = candidate;
+                        break;
+                    }
+                }
+            }
+            boolean sameFormat = format != null && s.decoderFormat == format;
+            if (liveBadge != null && ((currentQueueId > 0L && liveBadge.queueId != currentQueueId)
+                    || (exo != null && !liveBadge.compatibleWith(exo.variant, exo.codec)))) {
+                liveBadge = null;
+            }
+
+            int variant = uiVariant;
+            if (variant < 0 && liveBadge != null && liveBadge.variant >= 0) {
+                variant = liveBadge.variant;
+            }
+            if (variant < 0 && exo != null && exo.variant >= 0) {
+                variant = exo.variant;
+            }
+
+            boolean matchesExo = exo != null && (variant < 0 || exo.variant == variant
+                    || (isLosslessVariant(variant) && isLosslessVariant(exo.variant)));
+
+            String srcCodec = nonEmpty(uiCodec);
+            if (srcCodec.isEmpty() && liveBadge != null) srcCodec = nonEmpty(liveBadge.codec);
+            if (srcCodec.isEmpty() && matchesExo) srcCodec = nonEmpty(exo.codec);
+            if (srcCodec.isEmpty() && sameFormat) srcCodec = nonEmpty(s.decoderMimeType);
+            if (srcCodec.isEmpty() && sameFormat) srcCodec = nonEmpty(s.decoderCodec);
+
+            String normCodec = AudioQualityModels.normalizeCodecLabel(srcCodec);
+            String normDecoder = AudioQualityModels.normalizeCodecLabel(
+                    !s.decoderMimeType.isEmpty() ? s.decoderMimeType : s.decoderCodec);
+            if (sameFormat && uiVariant < 0 && liveBadge == null && "ALAC".equals(normDecoder)
+                    && !isLosslessVariant(variant)
+                    && ("AAC".equals(normCodec) || normCodec.isEmpty())) {
+                srcCodec = !s.decoderMimeType.isEmpty() ? s.decoderMimeType : s.decoderCodec;
+                normCodec = "ALAC";
+                variant = s.decoderSampleRate > 48000
+                        ? AudioQualityModels.VARIANT_HI_RES_LOSSLESS
+                        : AudioQualityModels.VARIANT_LOSSLESS;
+            }
+            boolean decoderMatches = sameFormat && !normDecoder.isEmpty()
+                    && (normCodec.isEmpty() || normDecoder.equals(normCodec));
+
+            int srcSampleRate = uiSampleRate;
+            if (srcSampleRate <= 0 && liveBadge != null && liveBadge.rate > 0) {
+                srcSampleRate = liveBadge.rate;
+            }
+            if (srcSampleRate <= 0 && matchesExo && exo.sampleRate > 0) {
+                srcSampleRate = exo.sampleRate;
+            }
+            if (srcSampleRate <= 0 && decoderMatches && s.decoderSampleRate > 0) {
+                srcSampleRate = s.decoderSampleRate;
+            }
+
+            boolean isAlac = isLosslessVariant(variant) || "ALAC".equals(normCodec);
+            if (isAlac && srcSampleRate > 48000 && variant == AudioQualityModels.VARIANT_LOSSLESS) {
+                // HLS ALAC Format often omits sampleRate (-1), causing getTrackVariant() to report LOSSLESS (2).
+                variant = AudioQualityModels.VARIANT_HI_RES_LOSSLESS;
+            } else if (isAlac && variant < 0 && srcSampleRate > 0) {
+                variant = srcSampleRate > 48000
+                        ? AudioQualityModels.VARIANT_HI_RES_LOSSLESS
+                        : AudioQualityModels.VARIANT_LOSSLESS;
+            }
+
+            int srcBitDepth = isAlac ? uiBitDepth : -1;
+            if (srcBitDepth <= 0 && isAlac && liveBadge != null && liveBadge.depth > 0) {
+                srcBitDepth = liveBadge.depth;
+            }
+            if (srcBitDepth <= 0 && isAlac && matchesExo && exo.bitDepth > 0) {
+                srcBitDepth = exo.bitDepth;
+            }
+            if (srcBitDepth <= 0 && isAlac && decoderMatches && s.decoderBitDepth > 0) {
+                srcBitDepth = s.decoderBitDepth;
+            }
+
+            int srcChannels = -1;
+            if (matchesExo && exo.channelCount > 0) srcChannels = exo.channelCount;
+            else if (decoderMatches && s.decoderChannelCount > 0) srcChannels = s.decoderChannelCount;
+
+            int srcBitrate = (matchesExo && exo.bitrateBps > 0) ? exo.bitrateBps : -1;
+            int caps = uiCapabilities != 0 ? uiCapabilities : currentAudioTraits;
+
+            return new AudioQualityModels.SourceInput(
+                    variant,
+                    srcBitDepth,
+                    srcSampleRate,
+                    srcChannels,
+                    srcBitrate,
+                    srcCodec,
+                    caps,
+                    trackTitle,
+                    trackSubtitle
+            );
+        }
+
+        private ExoFormatEntry activeExoLocked() {
+            if (currentQueueId > 0L) {
+                return exoByQueueId.get(currentQueueId);
+            }
+            return fallbackExo;
+        }
+
+        private SinkTelemetry resolveActiveSinkLocked(Object usbDirectActiveSink) {
+            if (usbDirectActiveSink != null) {
+                SinkTelemetry direct = sinks.get(usbDirectActiveSink);
+                if (direct != null) return direct;
+            }
+            if (activeTrackTokenRef.get() != null) {
+                Object trackSink = activeTrackSinkRef.get();
+                if (trackSink != null) {
+                    SinkTelemetry active = sinks.get(trackSink);
+                    if (active != null) return active;
+                }
+            }
+            Object latest = latestConfiguredSinkRef.get();
+            if (latest != null) {
+                SinkTelemetry recent = sinks.get(latest);
+                if (recent != null) return recent;
+            }
+            return globalSink;
+        }
+
+        private static boolean isLosslessVariant(int variant) {
+            return variant == AudioQualityModels.VARIANT_LOSSLESS
+                    || variant == AudioQualityModels.VARIANT_HI_RES_LOSSLESS;
+        }
+
+        private static String nonEmpty(String value) {
+            return value != null && !value.isEmpty() ? value : "";
+        }
+    }
+
     // =========================================================================
     // Bytecode Hook Entry Points (called directly from patched Apple Music)
     // =========================================================================
@@ -106,6 +519,7 @@ public final class AudioQualityMonitor {
     public static void initialize(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
+        appContext = app;
         LastPlaybackQuality.initialize(app);
         try {
             if (AudioQualityFeatures.usbDacOutput()) {
@@ -119,84 +533,144 @@ public final class AudioQualityMonitor {
     }
 
     static void notifyUsbDirectStateChanged() {
+        outputRouteChanged();
         notifyListeners();
     }
 
+    static void onBitPerfectStateChanged(boolean routeAffected) {
+        if (routeAffected) {
+            outputRouteChanged();
+        } else {
+            invalidateCrossFadeRoute();
+        }
+        notifyListeners();
+    }
+
+    static void onCurrentQueueItemChanged(long queueId, int audioTraits) {
+        if (TELEMETRY.onCurrentQueueItemChanged(queueId, audioTraits)) {
+            notifyListeners();
+        }
+    }
+
+    static void onLiveBadgeUpdated() {
+        notifyListeners();
+    }
+
+    /**
+     * Fast, allocation-free check called on ExoPlayer's playback thread (PlayerAudioFadeControl)
+     * to suppress dual-renderer crossfade ONLY while USB Direct or Android 14+ USB Bit-Perfect
+     * is actively engaged for USB DAC output.
+     */
+    public static boolean shouldSuppressCrossFade() {
+        if (!AudioQualityFeatures.usbDacOutput()) return false;
+        boolean directEnabled = UsbDirectAudioEngine.isSettingEnabledFast();
+        boolean exclusiveEnabled = Build.VERSION.SDK_INT >= 34 && AudioQualityBitPerfect.isSettingEnabledFast();
+        if (!directEnabled && !exclusiveEnabled) return false;
+        CrossFadeRouteState route = probeCrossFadeRouteCached(directEnabled, exclusiveEnabled);
+        return UsbDirectLifecyclePolicy.shouldSuppressCrossFade(
+                true,
+                route.castActive,
+                directEnabled,
+                UsbDirectNative.isAvailable(),
+                UsbDirectAudioEngine.isStreamOrClaimActiveFast(),
+                false,
+                route.usbDirectReady,
+                route.usbDirectReady,
+                false,
+                Build.VERSION.SDK_INT,
+                exclusiveEnabled,
+                AudioQualityBitPerfect.hasActiveSessionFast(),
+                route.routedToUsb,
+                route.usbHalSupportsMixer
+        );
+    }
+
     public static void onExoFormatChanged(
+            long periodQueueId,
             int trackVariant,
             int bitDepth,
             int sampleRate,
             int channelCount,
             int bitrateBps,
             String mimeType,
-            String codecs) {
-        exoVariant = trackVariant;
-        exoBitDepth = bitDepth;
-        exoSampleRate = sampleRate;
-        exoChannelCount = channelCount;
-        exoBitrateBps = bitrateBps;
-        exoCodec = (mimeType != null && !mimeType.isEmpty()) ? mimeType : (codecs != null ? codecs : "");
-        notifyListeners();
+            String codecs,
+            Object format) {
+        if (TELEMETRY.onExoFormatChanged(
+                periodQueueId, trackVariant, bitDepth, sampleRate, channelCount, bitrateBps, mimeType, codecs, format)) {
+            notifyListeners();
+        }
     }
 
     public static void onDecoderConfigured(
+            Object sink,
             int bitsPerChannel,
             int sampleRate,
             int channelCount,
-            int bitRate,
+            Object format,
             String mimeType,
             String codec,
             boolean soundCheckEnabled) {
-        decoderBitDepth = bitsPerChannel;
-        decoderSampleRate = sampleRate;
-        decoderChannelCount = channelCount;
-        decoderBitrateBps = bitRate;
-        decoderMimeType = mimeType != null ? mimeType : "";
-        decoderCodec = codec != null ? codec : "";
-        decoderSoundCheckEnabled = soundCheckEnabled;
-        notifyListeners();
+        if (TELEMETRY.onDecoderConfigured(
+                sink, bitsPerChannel, sampleRate, channelCount, format, mimeType, codec, soundCheckEnabled)) {
+            notifyListeners();
+        }
     }
 
-    public static void onSinkConfigureInput(int inputEncoding, int inputChannelCount, int inputSampleRate) {
-        sinkInputEncoding = inputEncoding;
-        sinkInputChannelCount = inputChannelCount;
-        sinkInputSampleRate = inputSampleRate;
+    public static synchronized void onSinkConfigureInput(
+            Object sink, int inputEncoding, int inputChannelCount, int inputSampleRate) {
+        boolean bump = TELEMETRY.onSinkConfigureInput(sink, inputEncoding, inputChannelCount, inputSampleRate);
+        if (bump && AudioQualityFeatures.usbDacOutput()) {
+            AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+        }
     }
 
-    public static void onAudioTrackInitialized(
+    public static synchronized void onAudioTrackInitialized(
+            Object sink,
             AudioTrack audioTrack,
             boolean isInputPcm,
             int configInputSampleRate,
             int configOutputSampleRate,
             int configOutputEncoding,
             int configOutputChannelConfig) {
-        sinkIsInputPcm = isInputPcm;
-        sinkConfigInputSampleRate = configInputSampleRate;
-        sinkConfigOutputSampleRate = configOutputSampleRate;
-        sinkConfigOutputEncoding = configOutputEncoding;
-        sinkConfigOutputChannelConfig = configOutputChannelConfig;
+        TELEMETRY.onAudioTrackInitialized(
+                sink, audioTrack, isInputPcm, configInputSampleRate,
+                configOutputSampleRate, configOutputEncoding, configOutputChannelConfig);
         activeTrackRef = new WeakReference<>(audioTrack);
+        outputRouteChanged();
         rebindTrackRoutingListener(audioTrack);
         notifyListeners();
     }
 
-    public static void onAudioTrackReleased(AudioTrack released) {
-        AudioTrack current = activeTrackRef.get();
-        if (current != null && (released == null || current == released)) {
-            activeTrackRef = new WeakReference<>(null);
-        }
+    public static synchronized void onAudioTrackReleased(Object sink, AudioTrack released) {
+        if (released == null) return;
+        boolean currentReleased = TELEMETRY.onAudioTrackReleased(sink, released);
         if (AudioQualityFeatures.usbDacOutput()) {
             AudioQualityBitPerfect.onAudioTrackReleased(released);
+            if (currentReleased) AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+        }
+        if (currentReleased) {
+            activeTrackRef = new WeakReference<>(null);
+            invalidateOutputRate();
+            invalidateCrossFadeRoute();
+            rebindTrackRoutingListener(null);
+            notifyListeners();
         }
     }
 
-    static int getCurrentSourceBitDepth(int fallbackExoEncoding) {
-        int fromSink = AudioQualityModels.bitDepthFromEncoding(sinkInputEncoding);
-        if (fromSink > 0) return fromSink;
-        if (decoderBitDepth > 0) return decoderBitDepth;
-        if (exoBitDepth > 0) return exoBitDepth;
-        int fromFallback = AudioQualityModels.bitDepthFromEncoding(fallbackExoEncoding);
-        return fromFallback > 0 ? fromFallback : 24;
+    public static synchronized void onSinkReset(Object sink) {
+        if (TELEMETRY.onSinkReset(sink)) {
+            // reset() runs before flush(), so the ensuing release no longer owns the active track.
+            if (AudioQualityFeatures.usbDacOutput()) AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+            activeTrackRef = new WeakReference<>(null);
+            invalidateOutputRate();
+            invalidateCrossFadeRoute();
+            rebindTrackRoutingListener(null);
+            notifyListeners();
+        }
+    }
+
+    public static int getSourceBitDepth(Object sink, int fallbackExoEncoding) {
+        return TELEMETRY.resolveSourceBitDepth(sink, fallbackExoEncoding);
     }
 
     // =========================================================================
@@ -211,6 +685,7 @@ public final class AudioQualityMonitor {
             am.registerAudioDeviceCallback(new AudioDeviceCallback() {
                 @Override
                 public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                    outputRouteChanged();
                     if (addedDevices != null) {
                         for (AudioDeviceInfo dev : addedDevices) {
                             if (dev != null && dev.isSink() && AudioQualityModels.isUsbDeviceType(dev.getType())) {
@@ -223,6 +698,7 @@ public final class AudioQualityMonitor {
 
                 @Override
                 public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                    outputRouteChanged();
                     if (removedDevices != null) {
                         for (AudioDeviceInfo dev : removedDevices) {
                             if (dev != null && dev.isSink() && AudioQualityModels.isUsbDeviceType(dev.getType())) {
@@ -338,6 +814,7 @@ public final class AudioQualityMonitor {
                 }
                 lastActiveBtKey = primaryKey;
                 lastActiveBtCodec = probe;
+                outputRouteChanged();
                 notifyListeners();
             } else if (BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED.equals(action)) {
                 int state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1);
@@ -357,6 +834,7 @@ public final class AudioQualityMonitor {
                         lastActiveBtKey = "";
                         lastActiveBtCodec = BluetoothCodecProbe.EMPTY;
                     }
+                    outputRouteChanged();
                     notifyListeners();
                 }
             }
@@ -393,24 +871,37 @@ public final class AudioQualityMonitor {
     }
 
     // =========================================================================
-    // Live Listener Management (only active while the UI sheet is open)
+    // Hardware subscriptions shared by the sheet and optional playback filter
     // =========================================================================
 
-    static void addLiveListener(Context context, Runnable listener) {
+    static synchronized void setOutputRateMonitoring(Context app, boolean enabled) {
+        if ((OUTPUT_RATE.get() != null) == enabled) return;
+        OUTPUT_RATE.set(enabled ? new OutputRate(-1, -1, 0) : null);
+        if (!LIVE_LISTENERS.isEmpty()) return;
+        if (enabled) startHardwareSubscriptions(app);
+        else stopHardwareSubscriptions();
+    }
+
+    static synchronized void addLiveListener(Context context, Runnable listener) {
         if (listener == null) return;
         boolean wasEmpty = LIVE_LISTENERS.isEmpty();
         LIVE_LISTENERS.add(listener);
-        if (wasEmpty && context != null) {
+        if (wasEmpty && OUTPUT_RATE.get() == null && context != null) {
             startHardwareSubscriptions(context.getApplicationContext());
         }
     }
 
-    static void removeLiveListener(Runnable listener) {
+    static synchronized void removeLiveListener(Runnable listener) {
         if (listener == null) return;
         LIVE_LISTENERS.remove(listener);
-        if (LIVE_LISTENERS.isEmpty()) {
+        if (LIVE_LISTENERS.isEmpty() && OUTPUT_RATE.get() == null) {
             stopHardwareSubscriptions();
         }
+    }
+
+    static AudioTrack getActiveAudioTrack() {
+        AudioTrack track = activeTrackRef.get();
+        return (track != null && isTrackAlive(track)) ? track : null;
     }
 
     private static void startHardwareSubscriptions(Context appContext) {
@@ -419,18 +910,23 @@ public final class AudioQualityMonitor {
             UsbDirectAudioEngine.initialize(appContext);
             ensureGlobalUsbDeviceObserverRegistered(appContext);
         }
+        if (AudioQualityFeatures.spatialAudio()) {
+            SpatializerBridge.startListening(appContext, AudioQualityMonitor::notifyListeners);
+        }
         ensureBluetoothCodecReceiverRegistered(appContext);
         try {
             AudioManager am = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
+            if (am != null && !globalDeviceCallbackRegistered) {
                 activeDeviceCallback = new AudioDeviceCallback() {
                     @Override
                     public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                        outputRouteChanged();
                         notifyListeners();
                     }
 
                     @Override
                     public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                        outputRouteChanged();
                         notifyListeners();
                     }
                 };
@@ -442,8 +938,8 @@ public final class AudioQualityMonitor {
         rebindTrackRoutingListener(activeTrackRef.get());
     }
 
-    private static void rebindTrackRoutingListener(AudioTrack track) {
-        if (LIVE_LISTENERS.isEmpty()) return;
+    private static synchronized void rebindTrackRoutingListener(AudioTrack track) {
+        if (LIVE_LISTENERS.isEmpty() && OUTPUT_RATE.get() == null && !AudioQualityFeatures.usbDacOutput()) return;
         try {
             AudioTrack prev = subscribedTrackRef.get();
             if (prev != null && activeRoutingListener != null) {
@@ -455,7 +951,18 @@ public final class AudioQualityMonitor {
             subscribedTrackRef = new WeakReference<>(null);
             activeRoutingListener = null;
             if (track != null && isTrackAlive(track)) {
-                AudioRouting.OnRoutingChangedListener l = routing -> notifyListeners();
+                AudioRouting.OnRoutingChangedListener l = routing -> {
+                    outputRouteChanged();
+                    if (AudioQualityFeatures.usbDacOutput()) {
+                        AudioDeviceInfo routed = null;
+                        try {
+                            routed = routing != null ? routing.getRoutedDevice() : track.getRoutedDevice();
+                        } catch (Throwable ignored) {
+                        }
+                        AudioQualityBitPerfect.onTrackRoutingChanged(track, routed);
+                    }
+                    notifyListeners();
+                };
                 track.addOnRoutingChangedListener(l, MAIN);
                 subscribedTrackRef = new WeakReference<>(track);
                 activeRoutingListener = l;
@@ -473,28 +980,28 @@ public final class AudioQualityMonitor {
         }
         subscribedAudioManager = null;
         activeDeviceCallback = null;
-
-        try {
-            AudioTrack prev = subscribedTrackRef.get();
-            if (prev != null && activeRoutingListener != null) {
-                prev.removeOnRoutingChangedListener(activeRoutingListener);
-            }
-        } catch (Throwable ignored) {
+        if (AudioQualityFeatures.spatialAudio()) {
+            SpatializerBridge.stopListening();
         }
-        subscribedTrackRef = new WeakReference<>(null);
-        activeRoutingListener = null;
+
+        if (!AudioQualityFeatures.usbDacOutput()) {
+            try {
+                AudioTrack prev = subscribedTrackRef.get();
+                if (prev != null && activeRoutingListener != null) {
+                    prev.removeOnRoutingChangedListener(activeRoutingListener);
+                }
+            } catch (Throwable ignored) {
+            }
+            subscribedTrackRef = new WeakReference<>(null);
+            activeRoutingListener = null;
+        }
     }
 
     private static void notifyListeners() {
         if (LIVE_LISTENERS.isEmpty()) return;
-        MAIN.post(() -> {
-            for (Runnable r : LIVE_LISTENERS) {
-                try {
-                    r.run();
-                } catch (Throwable ignored) {
-                }
-            }
-        });
+        if (NOTIFY_PENDING.compareAndSet(false, true)) {
+            MAIN.post(DISPATCH_LISTENERS);
+        }
     }
 
     // =========================================================================
@@ -511,6 +1018,7 @@ public final class AudioQualityMonitor {
             String trackTitle,
             String trackSubtitle) {
         Context app = context.getApplicationContext();
+        appContext = app;
         boolean usbDacEnabled = AudioQualityFeatures.usbDacOutput();
         if (usbDacEnabled) {
             AudioQualityBitPerfect.initialize(app);
@@ -518,42 +1026,20 @@ public final class AudioQualityMonitor {
         }
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
 
-        // 1. Source info
-        int variant = uiVariant >= 0 ? uiVariant : exoVariant;
-        boolean matchesExo = (exoVariant == variant) || (uiVariant < 0);
-        boolean isAlac = variant == AudioQualityModels.VARIANT_LOSSLESS
-                || variant == AudioQualityModels.VARIANT_HI_RES_LOSSLESS;
-
-        int srcBitDepth = uiBitDepth;
-        if (srcBitDepth <= 0 && isAlac && decoderBitDepth > 0) srcBitDepth = decoderBitDepth;
-        if (srcBitDepth <= 0 && matchesExo && exoBitDepth > 0) srcBitDepth = exoBitDepth;
-
-        int srcSampleRate = uiSampleRate;
-        if (srcSampleRate <= 0 && isAlac && decoderSampleRate > 0) srcSampleRate = decoderSampleRate;
-        if (srcSampleRate <= 0 && matchesExo && exoSampleRate > 0) srcSampleRate = exoSampleRate;
-
-        String srcCodec = (uiCodec != null && !uiCodec.isEmpty()) ? uiCodec : "";
-        if (srcCodec.isEmpty() && matchesExo && !exoCodec.isEmpty()) srcCodec = exoCodec;
-        if (srcCodec.isEmpty() && isAlac && !decoderMimeType.isEmpty()) srcCodec = decoderMimeType;
-
-        int srcChannels = -1;
-        if (matchesExo && exoChannelCount > 0) srcChannels = exoChannelCount;
-        else if (isAlac && decoderChannelCount > 0) srcChannels = decoderChannelCount;
-
-        int srcBitrate = -1;
-        if (matchesExo && exoBitrateBps > 0) srcBitrate = exoBitrateBps;
-
-        AudioQualityModels.SourceInput sourceInput = new AudioQualityModels.SourceInput(
-                variant,
-                srcBitDepth,
-                srcSampleRate,
-                srcChannels,
-                srcBitrate,
-                srcCodec,
+        Object directActiveSink = usbDacEnabled ? UsbDirectAudioEngine.getActiveSink() : null;
+        PlaybackBadge liveBadge = AudioQualityController.liveBadgeForCurrentQueue();
+        AudioQualityModels.SourceInput sourceInput = TELEMETRY.resolveSourceInput(
+                uiVariant,
+                uiBitDepth,
+                uiSampleRate,
+                uiCodec,
                 uiCapabilities,
+                liveBadge,
+                directActiveSink,
                 trackTitle,
                 trackSubtitle
         );
+        SinkTelemetry sinkSnap = TELEMETRY.copyActiveSinkSnapshot(directActiveSink);
 
         // 2. Live AudioTrack & routed AudioDeviceInfo
         AudioTrack liveTrack = activeTrackRef.get();
@@ -577,11 +1063,12 @@ public final class AudioQualityMonitor {
             } catch (Throwable ignored) {
             }
         }
-        if (trackSampleRate <= 0 && sinkConfigOutputSampleRate > 0) {
-            trackSampleRate = sinkConfigOutputSampleRate;
+        boolean liveFormatKnown = liveTrack != null && trackSampleRate > 0 && trackEncoding > 0;
+        if (trackSampleRate <= 0 && sinkSnap.trackConfigValid && sinkSnap.trackConfigOutputSampleRate > 0) {
+            trackSampleRate = sinkSnap.trackConfigOutputSampleRate;
         }
-        if (trackEncoding <= 0 && sinkConfigOutputEncoding > 0) {
-            trackEncoding = sinkConfigOutputEncoding;
+        if (trackEncoding <= 0 && sinkSnap.trackConfigValid && sinkSnap.trackConfigOutputEncoding > 0) {
+            trackEncoding = sinkSnap.trackConfigOutputEncoding;
         }
         if (!trackPlaying && am != null) {
             try {
@@ -619,10 +1106,11 @@ public final class AudioQualityMonitor {
         boolean prefBitPerfect = false;
         int prefSampleRate = 0;
         int prefEncoding = 0;
-        if (Build.VERSION.SDK_INT >= 34 && am != null && routedDevice != null
+        if (liveFormatKnown && Build.VERSION.SDK_INT >= 34 && am != null && routedDevice != null
                 && AudioQualityModels.isUsbDeviceType(routedDevice.getType())) {
             try {
-                AudioMixerAttributes mixerAttrs = am.getPreferredMixerAttributes(MUSIC_ATTRIBUTES, routedDevice);
+                AudioAttributes attrs = preferredMixerLookupAttributes(liveTrack, usbDacEnabled);
+                AudioMixerAttributes mixerAttrs = am.getPreferredMixerAttributes(attrs, routedDevice);
                 if (mixerAttrs != null) {
                     prefBitPerfect = mixerAttrs.getMixerBehavior() == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT;
                     AudioFormat mf = mixerAttrs.getFormat();
@@ -635,8 +1123,12 @@ public final class AudioQualityMonitor {
             }
         }
 
-        boolean bpTrackActive = usbDacEnabled && AudioQualityBitPerfect.isBitPerfectTrackActive(liveTrack);
-        boolean prefTrackActive = usbDacEnabled && AudioQualityBitPerfect.isPreferredMixerTrackActive(liveTrack);
+        AudioQualityModels.MixerAttempt attempt = usbDacEnabled && routedDevice != null
+                ? AudioQualityBitPerfect.getLastAttemptForDevice(routedDevice.getId())
+                : AudioQualityModels.MixerAttempt.NONE;
+        int routedId = routedDevice != null ? routedDevice.getId() : -1;
+        boolean bpTrackActive = usbDacEnabled && AudioQualityBitPerfect.isBitPerfectTrackActive(liveTrack, routedId);
+        boolean prefTrackActive = usbDacEnabled && AudioQualityBitPerfect.isPreferredMixerTrackActive(liveTrack, routedId);
         boolean usbExclusiveSetting = usbDacEnabled && AudioQualityBitPerfect.isExclusiveUsbEnabled(app);
 
         AudioQualityModels.UsbDirectState usbDirectState = AudioQualityModels.UsbDirectState.NONE;
@@ -667,15 +1159,19 @@ public final class AudioQualityMonitor {
             );
         }
 
-        boolean soundCheck = decoderSoundCheckEnabled || readBoolPref("isVolumeNormalizationEnabled", false);
+        boolean soundCheck = readBoolPref("isVolumeNormalizationEnabled", sinkSnap.decoderSoundCheckEnabled);
         boolean eqEnabled = readBoolPref("isEQEnabled", false);
+        boolean vocalSeparationActive = isVocalSeparationModifyingPcm();
+        int effectiveInputRate = (liveTrack != null && sinkSnap.trackConfigInputSampleRate > 0)
+                ? sinkSnap.trackConfigInputSampleRate
+                : sinkSnap.activeInputSampleRate;
 
         AudioQualityModels.PipelineInput pipelineInput = new AudioQualityModels.PipelineInput(
                 resolvePlaybackDeviceName(app),
-                liveTrack != null || sinkConfigOutputSampleRate > 0,
-                sinkIsInputPcm,
-                sinkConfigInputSampleRate > 0 ? sinkConfigInputSampleRate : sinkInputSampleRate,
-                sinkInputEncoding,
+                liveTrack != null,
+                sinkSnap.trackIsInputPcm,
+                effectiveInputRate,
+                sinkSnap.activeInputEncoding,
                 trackSampleRate,
                 trackEncoding,
                 trackChannels,
@@ -693,7 +1189,14 @@ public final class AudioQualityMonitor {
                 prefTrackActive,
                 supportedUsbMixers,
                 usbDirectState,
-                usbDacEnabled
+                usbDacEnabled,
+                attempt.outcome,
+                attempt.sampleRateHz,
+                attempt.bitDepth,
+                attempt.bitPerfect,
+                sinkSnap.trackConfigOutputEncoding,
+                sinkSnap.trackConfigOutputChannelConfig,
+                vocalSeparationActive
         );
 
         // 3. Hardware output device capabilities
@@ -743,6 +1246,178 @@ public final class AudioQualityMonitor {
             return track.getState() == AudioTrack.STATE_INITIALIZED;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    private static AudioAttributes preferredMixerLookupAttributes(AudioTrack track, boolean usbDacEnabled) {
+        if (Build.VERSION.SDK_INT >= 29 && track != null) {
+            try {
+                AudioAttributes attrs = track.getAudioAttributes();
+                if (attrs != null && attrs.getUsage() == AudioAttributes.USAGE_MEDIA) return attrs;
+            } catch (RuntimeException ignored) {
+                // The playback thread may have just released this track.
+            }
+        }
+        AudioAttributes configured = usbDacEnabled ? AudioQualityBitPerfect.getLastConfiguredAudioAttributes() : null;
+        return configured != null ? configured : MUSIC_ATTRIBUTES;
+    }
+
+    private static final class OutputRate {
+        final int deviceId, type, maxHz;
+        final long measuredAt;
+
+        OutputRate(int deviceId, int type, int maxHz) {
+            this.deviceId = deviceId;
+            this.type = type;
+            this.maxHz = maxHz;
+            this.measuredAt = SystemClock.elapsedRealtime();
+        }
+    }
+
+    static final class CrossFadeRouteState {
+        final boolean castActive;
+        final boolean usbDirectReady;
+        final boolean routedToUsb;
+        final boolean usbHalSupportsMixer;
+        final long measuredAt;
+
+        CrossFadeRouteState(
+                boolean castActive,
+                boolean usbDirectReady,
+                boolean routedToUsb,
+                boolean usbHalSupportsMixer,
+                long measuredAt) {
+            this.castActive = castActive;
+            this.usbDirectReady = usbDirectReady;
+            this.routedToUsb = routedToUsb;
+            this.usbHalSupportsMixer = usbHalSupportsMixer;
+            this.measuredAt = measuredAt;
+        }
+    }
+
+    static final class CrossFadeRouteCache {
+        private final AtomicReference<CrossFadeRouteState> route = new AtomicReference<>();
+
+        void invalidate() {
+            // Each marker is a distinct generation, including two invalidations before the first probe.
+            route.set(new CrossFadeRouteState(false, false, false, false, -1L));
+        }
+
+        CrossFadeRouteState get() {
+            return route.get();
+        }
+
+        CrossFadeRouteState publish(CrossFadeRouteState expected, CrossFadeRouteState fresh) {
+            return route.compareAndSet(expected, fresh) ? fresh : route.get();
+        }
+    }
+
+    static void invalidateCrossFadeRoute() {
+        CROSSFADE_ROUTE.invalidate();
+    }
+
+    private static CrossFadeRouteState probeCrossFadeRouteCached(boolean directEnabled, boolean exclusiveEnabled) {
+        CrossFadeRouteState cached = CROSSFADE_ROUTE.get();
+        long now = SystemClock.elapsedRealtime();
+        if (cached != null && cached.measuredAt >= 0L && now - cached.measuredAt < 1000L) {
+            return cached;
+        }
+        Context ctx = appContext;
+        if (ctx == null) {
+            return new CrossFadeRouteState(false, false, false, false, now);
+        }
+        boolean castActive = probeRemoteCastRoute(ctx).active;
+        boolean usbDirectReady = directEnabled && UsbDirectAudioEngine.isReadyForCrossFadeSuppression(ctx);
+        boolean routedToUsb = false;
+        boolean usbHalSupportsMixer = false;
+        if (exclusiveEnabled) {
+            AudioTrack liveTrack = activeTrackRef.get();
+            if (liveTrack != null && !isTrackAlive(liveTrack)) liveTrack = null;
+            AudioManager am = null;
+            try {
+                am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            } catch (Throwable ignored) {
+            }
+            AudioDeviceInfo usbDev = null;
+            if (liveTrack != null) {
+                try {
+                    AudioDeviceInfo routed = liveTrack.getRoutedDevice();
+                    if (routed != null) {
+                        if (AudioQualityModels.isUsbDeviceType(routed.getType())) {
+                            usbDev = routed;
+                        }
+                    } else if (am != null) {
+                        usbDev = AudioQualityBitPerfect.findActiveUsbOutputDevice(am, MUSIC_ATTRIBUTES);
+                    }
+                } catch (Throwable ignored) {
+                }
+            } else if (am != null) {
+                usbDev = AudioQualityBitPerfect.findActiveUsbOutputDevice(am, MUSIC_ATTRIBUTES);
+            }
+            if (usbDev != null) {
+                routedToUsb = true;
+                usbHalSupportsMixer = AudioQualityBitPerfect.hasActiveSessionFast()
+                        || !AudioQualityBitPerfect.querySupportedUsbMixers(am, usbDev).isEmpty();
+            }
+        }
+        CrossFadeRouteState fresh = new CrossFadeRouteState(
+                castActive, usbDirectReady, routedToUsb, usbHalSupportsMixer, now);
+        return CROSSFADE_ROUTE.publish(cached, fresh);
+    }
+
+    private static void outputRouteChanged() {
+        invalidateOutputRate();
+        invalidateCrossFadeRoute();
+        if (AudioQualityFeatures.spatialAudio()) {
+            SpatialAudioController.reloadActiveParams();
+        }
+        if (OUTPUT_RATE.get() == null) return;
+        // Device, routing and USB callbacks often describe the same switch.
+        MAIN.removeCallbacks(REFRESH_ROUTE);
+        MAIN.postDelayed(REFRESH_ROUTE, 250);
+    }
+
+    private static void invalidateOutputRate() {
+        // A fresh marker prevents an in-flight probe from repopulating a stale route.
+        OUTPUT_RATE.updateAndGet(previous -> previous == null ? null : new OutputRate(-1, -1, 0));
+    }
+
+    /** Maximum sample rate for the current output, or zero if unknown. */
+    static int outputMaxRateHz(Context context) {
+        OutputRate cached = OUTPUT_RATE.get();
+        if (cached == null) return 0;
+        try {
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            // Prefer the live track's route over the list of all connected devices.
+            AudioTrack liveTrack = activeTrackRef.get();
+            if (liveTrack != null && !isTrackAlive(liveTrack)) liveTrack = null;
+            AudioDeviceInfo device = resolveActiveOutputDevice(am, liveTrack);
+            int deviceId = device == null ? -2 : device.getId();
+            int type = device == null ? -2 : device.getType();
+            if (cached.deviceId == deviceId && cached.type == type
+                    && SystemClock.elapsedRealtime() - cached.measuredAt < 2000 && OUTPUT_RATE.get() == cached) {
+                return cached.maxHz;
+            }
+            int max = 0;
+            if (device != null) {
+                for (int rate : collectSupportedSampleRates(device)) max = Math.max(max, rate);
+            }
+            if (AudioQualityFeatures.usbDacOutput() && UsbDirectAudioEngine.isEnabled(context)) {
+                UsbDirectAudioEngine.StatusSnapshot direct = UsbDirectAudioEngine.captureStatus(context);
+                if (direct.streamActive && direct.maxSampleRateHz > 0) max = direct.maxSampleRateHz;
+            }
+            if (max == 0 && device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, device.getAddress(),
+                        String.valueOf(device.getProductName()));
+                if (codec.sampleRateHz > 0) max = codec.sampleRateHz;
+            }
+            if (OUTPUT_RATE.compareAndSet(cached, new OutputRate(deviceId, type, max))) return max;
+            // A route change or a concurrent probe superseded this measurement.
+            OutputRate latest = OUTPUT_RATE.get();
+            return latest != null && latest.deviceId == deviceId && latest.type == type ? latest.maxHz : 0;
+        } catch (Throwable ignored) {
+            invalidateOutputRate();
+            return 0;
         }
     }
 
@@ -890,6 +1565,38 @@ public final class AudioQualityMonitor {
             return res instanceof Boolean ? (Boolean) res : fallback;
         } catch (Throwable ignored) {
             return fallback;
+        }
+    }
+
+    private static boolean isVocalSeparationModifyingPcm() {
+        try {
+            if (!singProbeResolved) {
+                synchronized (AudioQualityMonitor.class) {
+                    if (!singProbeResolved) {
+                        try {
+                            Class<?> sing = Class.forName("app.applepatches.extension.applemusic.sing.SingPlayback");
+                            singIsReadyMethod = sing.getMethod("isReady");
+                            singStreamSupportedMethod = sing.getMethod("streamSupported");
+                            singMixMethod = sing.getMethod("mix");
+                        } catch (Throwable ignored) {
+                            singIsReadyMethod = null;
+                            singStreamSupportedMethod = null;
+                            singMixMethod = null;
+                        }
+                        singProbeResolved = true;
+                    }
+                }
+            }
+            Method ready = singIsReadyMethod;
+            Method supported = singStreamSupportedMethod;
+            Method mix = singMixMethod;
+            if (ready == null || supported == null || mix == null) return false;
+            if (!Boolean.TRUE.equals(ready.invoke(null))) return false;
+            if (!Boolean.TRUE.equals(supported.invoke(null))) return false;
+            Object mixVal = mix.invoke(null);
+            return (mixVal instanceof Integer) && ((Integer) mixVal) != 0;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

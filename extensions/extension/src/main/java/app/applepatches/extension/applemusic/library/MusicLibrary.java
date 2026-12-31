@@ -1,6 +1,7 @@
 package app.applepatches.extension.applemusic.library;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,24 +9,41 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static app.applepatches.extension.applemusic.library.MusicReflection.binding;
 import static app.applepatches.extension.applemusic.library.MusicReflection.call;
 import static app.applepatches.extension.applemusic.library.MusicReflection.create;
 import static app.applepatches.extension.applemusic.library.MusicReflection.invoke;
 
-final class MusicLibrary {
+public final class MusicLibrary implements LibraryEdits {
     private static final String NATIVE = "com.apple.android.medialibrary.javanative.medialibrary.";
+    static final String ENTITY_CONVERTER = binding("C6.a", "C6.a", "u7i", "p9i");
     final Object library;
     final Object pointer;
     final Object nativeLibrary;
     final AtomicBoolean cancelled;
+    private final ItemVisitor itemVisitor;
+
+    // The entity is borrowed for this call only. Its native handle closes after conversion.
+    interface ItemVisitor {
+        void accept(Object song, Object entity) throws ReflectiveOperationException;
+    }
+
+    static Object sharedLibrary() throws ReflectiveOperationException {
+        return invoke("com.apple.android.medialibrary.library.a", binding("d0", "h0"));
+    }
 
     MusicLibrary(AtomicBoolean cancelled) throws ReflectiveOperationException, IOException {
+        this(cancelled, null);
+    }
+
+    MusicLibrary(AtomicBoolean cancelled, ItemVisitor itemVisitor) throws ReflectiveOperationException, IOException {
         this.cancelled = cancelled;
-        library = invoke("com.apple.android.medialibrary.library.a", "d0");
+        this.itemVisitor = itemVisitor;
+        library = sharedLibrary();
         if (library == null || !(Boolean) call(library, "isReady")) {
             throw new LibraryFailure("sync_required");
         }
-        pointer = call(library, "n");
+        pointer = call(library, binding("n", "m"));
         nativeLibrary = call(pointer, "get");
     }
 
@@ -33,8 +51,39 @@ final class MusicLibrary {
         if (cancelled.get()) throw new CancellationException();
     }
 
-    List<Object> songs() throws ReflectiveOperationException {
+    public static List<Object> readSongs(AtomicBoolean cancelled) throws ReflectiveOperationException, IOException {
+        return new MusicLibrary(cancelled).songs();
+    }
+
+    @Override
+    public List<Object> songs() throws ReflectiveOperationException {
         return query("queryItemsFromLibrary", null, false);
+    }
+
+    interface HistoryVisitor {
+        void accept(Object song) throws ReflectiveOperationException;
+    }
+
+    void forEachHistorySong(HistoryVisitor visitor) throws ReflectiveOperationException {
+        checkCancelled();
+        try (MusicReflection.Handle results = new MusicReflection.Handle(
+                call(nativeLibrary, "queryItemsFromHistoryPlaylist"))) {
+            Object result = results.get();
+            int count = (Integer) call(result, "numOfItems");
+            for (int i = 0; i < count; i++) {
+                checkCancelled();
+                try (MusicReflection.Handle entity = new MusicReflection.Handle(call(result, "getItemAtIdx", i))) {
+                    try {
+                        Object song = invoke(ENTITY_CONVERTER, "g", entity.value);
+                        if (song != null && "com.apple.android.music.model.Song".equals(song.getClass().getName())) {
+                            visitor.accept(song);
+                        }
+                    } catch (InvocationTargetException ignored) {
+                        // Apple's converter rejects invalid and unsupported media entities.
+                    }
+                }
+            }
+        }
     }
 
     List<Object> playlists() throws ReflectiveOperationException {
@@ -46,7 +95,8 @@ final class MusicLibrary {
         return playlistSongs(id);
     }
 
-    List<Object> playlistSongs(long id) throws ReflectiveOperationException {
+    @Override
+    public List<Object> playlistSongs(long id) throws ReflectiveOperationException {
         try (MusicReflection.Handle item = itemInfo(1, 1, id)) {
             return query("queryItemsFromPlaylist", item.value, false);
         }
@@ -54,11 +104,14 @@ final class MusicLibrary {
 
     private List<Object> query(String method, Object item, boolean playlists) throws ReflectiveOperationException {
         checkCancelled();
-        Object builder = create(playlists ? "N6.i$a" : "N6.f$a");
+        Object builder = create(playlists
+                ? binding("N6.i$a", "N6.i$a", "ocg$a", "vcg$a")
+                : binding("N6.f$a", "N6.f$a", "z0a$a", "d2a$a"));
         Object params = call(builder, "a");
         if (item != null) {
-            Object sort = invoke("N6.l", "a", Class.forName("N6.l$a").getField("NONE").get(null));
-            call(params, "d", sort);
+            String sortType = binding("N6.l", "N6.l", "b5k", "k6k");
+            Object sort = invoke(sortType, "a", Class.forName(sortType + "$a").getField("NONE").get(null));
+            call(params, binding("d", "f"), sort);
         }
         try (MusicReflection.Handle nativeParams = new MusicReflection.Handle(call(params, "i"))) {
             Object raw = item == null ? call(nativeLibrary, method, nativeParams.value)
@@ -70,7 +123,9 @@ final class MusicLibrary {
                 for (int i = 0; i < count; i++) {
                     checkCancelled();
                     try (MusicReflection.Handle entity = new MusicReflection.Handle(call(result, "getItemAtIdx", i))) {
-                        items.add(invoke("C6.a", playlists ? "i" : "g", entity.value));
+                        Object model = invoke(ENTITY_CONVERTER, playlists ? "i" : "g", entity.value);
+                        if (!playlists && itemVisitor != null && model != null) itemVisitor.accept(model, entity.get());
+                        items.add(model);
                     }
                 }
                 return items;
@@ -93,13 +148,17 @@ final class MusicLibrary {
         }
     }
 
-    void addLibraryTracks(List<LibraryBackup.Track> tracks) throws ReflectiveOperationException, IOException {
+    @Override
+    public void addLibraryTracks(List<?> tracks) throws ReflectiveOperationException, IOException {
         for (int start = 0; start < tracks.size(); start += 100) {
             checkCancelled();
             List<MusicReflection.Handle> handles = new ArrayList<>();
             try (MusicReflection.Handle vector = new MusicReflection.Handle(create(NATIVE + "query.ItemInfoVector$ItemInfoVectorNative"))) {
                 try {
-                    for (LibraryBackup.Track track : tracks.subList(start, Math.min(start + 100, tracks.size()))) {
+                    for (Object entry : tracks.subList(start, Math.min(start + 100, tracks.size()))) {
+                        if (!(entry instanceof LibraryBackup.Track track)) {
+                            throw new IllegalArgumentException("Expected LibraryBackup.Track");
+                        }
                         MusicReflection.Handle item = itemInfo(0, 3, Long.parseLong(track.catalogId));
                         handles.add(item);
                         call(vector.value, "pushBack", item.value);
@@ -137,7 +196,8 @@ final class MusicLibrary {
         }
     }
 
-    void replacePlaylistTracks(long playlistPersistentId, List<Object> orderedTracks) throws ReflectiveOperationException, IOException {
+    @Override
+    public void replacePlaylistTracks(long playlistPersistentId, List<Object> orderedTracks) throws ReflectiveOperationException, IOException {
         checkCancelled();
         String editType = NATIVE + "playlist.SVPlaylistSessionNative$SVPlaylistEditSession";
         String lookupVectorType = NATIVE + "ssnetwork.LookupItem$LookupItemPtrVector";
@@ -187,7 +247,8 @@ final class MusicLibrary {
         }
     }
 
-    void deleteTrack(long persistentId) throws ReflectiveOperationException, IOException {
+    @Override
+    public void deleteTrack(long persistentId) throws ReflectiveOperationException, IOException {
         checkCancelled();
         try (MusicReflection.Handle item = itemInfo(0, 1, persistentId);
              MusicReflection.Handle result = new MusicReflection.Handle(call(nativeLibrary, "deleteFromLibrary", item.value, false))) {
@@ -239,7 +300,8 @@ final class MusicLibrary {
         return urls;
     }
 
-    void setTrackLikeState(long persistentId, Object trackItem, int likeState) throws ReflectiveOperationException, IOException {
+    @Override
+    public void setTrackLikeState(long persistentId, Object trackItem, int likeState) throws ReflectiveOperationException, IOException {
         checkCancelled();
         String lookupVectorType = NATIVE + "ssnetwork.LookupItem$LookupItemPtrVector";
         try (MusicReflection.Handle item = itemInfo(0, 1, persistentId);

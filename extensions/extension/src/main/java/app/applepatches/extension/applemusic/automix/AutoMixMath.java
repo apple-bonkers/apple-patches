@@ -102,27 +102,67 @@ public final class AutoMixMath {
      * Returns 0 if already aligned (within 35ms) or if beat data is unavailable.
      */
     public static long beatAlignDelayMs(long outPositionMs, int[] outBeatsMs, double outBpm) {
-        if (outPositionMs < 0L || outBeatsMs == null || outBeatsMs.length == 0) return 0L;
-        // Find the next beat at or after outPositionMs.
+        return barOrBeatAlignDelayMs(outPositionMs, null, outBeatsMs, outBpm, false);
+    }
+
+    /**
+     * Computes how many milliseconds to wait before starting the crossfade so that
+     * the incoming track lands in phase with the outgoing bar downbeat (when preferred and close)
+     * or the next outgoing beat. Returns 0 if already aligned (within 35ms) or unavailable.
+     */
+    public static long barOrBeatAlignDelayMs(
+            long outPositionMs,
+            int[] outBarsMs,
+            int[] outBeatsMs,
+            double outBpm,
+            boolean preferBars) {
+        if (outPositionMs < 0L) return 0L;
+        if (preferBars && outBarsMs != null && outBarsMs.length > 0) {
+            long barDelta = findNextGridDeltaMs(outPositionMs, outBarsMs);
+            if (barDelta >= 0L) {
+                if (barDelta <= 35L) return 0L;
+                if (barDelta <= 900L) return barDelta;
+            }
+        }
+        if (outBeatsMs == null || outBeatsMs.length == 0) return 0L;
+        long delta = findNextGridDeltaMs(outPositionMs, outBeatsMs);
+        if (delta <= 35L) return 0L;
+        long maxWait = isValidBpm(outBpm)
+                ? Math.min(MAX_BEAT_ALIGN_DELAY_MS, Math.round(60000.0 / outBpm))
+                : MAX_BEAT_ALIGN_DELAY_MS;
+        return delta <= maxWait ? delta : 0L;
+    }
+
+    private static long findNextGridDeltaMs(long outPositionMs, int[] gridMs) {
         int lo = 0;
-        int hi = outBeatsMs.length - 1;
+        int hi = gridMs.length - 1;
         int nextIdx = -1;
         while (lo <= hi) {
             int mid = (lo + hi) >>> 1;
-            if (outBeatsMs[mid] >= outPositionMs) {
+            if (gridMs[mid] >= outPositionMs) {
                 nextIdx = mid;
                 hi = mid - 1;
             } else {
                 lo = mid + 1;
             }
         }
-        if (nextIdx < 0) return 0L;
-        long delta = outBeatsMs[nextIdx] - outPositionMs;
-        if (delta <= 35L) return 0L;
-        long maxWait = isValidBpm(outBpm)
-                ? Math.min(MAX_BEAT_ALIGN_DELAY_MS, Math.round(60000.0 / outBpm))
-                : MAX_BEAT_ALIGN_DELAY_MS;
-        return delta <= maxWait ? delta : 0L;
+        return nextIdx >= 0 ? (gridMs[nextIdx] - outPositionMs) : -1L;
+    }
+
+    /**
+     * Shapes linear crossfade progress [0, 1] according to the selected fade curve
+     * (0 = equal-power, 1 = logarithmic, 2 = linear).
+     */
+    public static float shapedProgress(float rawProgress, int fadeCurve) {
+        float p = Math.max(0.0f, Math.min(1.0f, rawProgress));
+        switch (fadeCurve) {
+            case 1:
+                return (float) (Math.log1p(p * 9.0) / Math.log(10.0));
+            case 2:
+                return p;
+            default:
+                return (float) (0.5 - 0.5 * Math.cos(p * Math.PI));
+        }
     }
 
     private static float clampSpeed(float speed) {
