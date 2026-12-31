@@ -243,6 +243,7 @@ private object NativeOpenSettingsStub : Fingerprint(
  */
 internal val audioQualityBasePatch = bytecodePatch {
     dependsOn(audioQualityEntryResources)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // 0. Initialize monitor and observers at Application.onCreate.
