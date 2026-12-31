@@ -1,3 +1,13 @@
+## [1.15.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
+
+### ✨ New Features
+
+* add automix ([13fc3cd](https://github.com/apple-bonkers/apple-patches/commit/13fc3cdb34bf77f8be244b6a2adb2329fe46452c))
+
+### 🐛 Bug Fixes
+
+* restore extension bundle on audioQualityBasePatch ([9defb08](https://github.com/apple-bonkers/apple-patches/commit/9defb082832f48d002caafa7f8a65918a6e081fb))
+
 ## [1.15.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
 
 ### 🐛 Bug Fixes

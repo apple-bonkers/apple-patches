@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T16:51:45",
-  "description": "## [1.15.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.15.0-dev.7/patches-1.15.0-dev.7.mpp",
+  "created_at": "2026-12-31T17:02:39",
+  "description": "## [1.15.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)\n\n### ✨ New Features\n\n* add automix ([13fc3cd](https://github.com/apple-bonkers/apple-patches/commit/13fc3cdb34bf77f8be244b6a2adb2329fe46452c))\n\n### 🐛 Bug Fixes\n\n* restore extension bundle on audioQualityBasePatch ([9defb08](https://github.com/apple-bonkers/apple-patches/commit/9defb082832f48d002caafa7f8a65918a6e081fb))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.15.0-dev.8/patches-1.15.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.7"
+  "version": "1.15.0-dev.8"
 }
