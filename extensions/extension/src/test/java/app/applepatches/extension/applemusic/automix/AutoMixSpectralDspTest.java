@@ -6,6 +6,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class AutoMixSpectralDspTest {
@@ -122,5 +125,35 @@ public class AutoMixSpectralDspTest {
                 copy, ps, SAMPLE_RATE, AutoMixSpectralDsp.ENCODING_PCM_16BIT,
                 AutoMixSpectralDsp.ROLE_NONE, 0.5f, 0.8f, 0);
         assertEquals(orig, copy);
+    }
+
+    @Test
+    public void linksFloatChainProcessorBeforeRendererBinding() {
+        AutoMixAudioProcessor intProc = new AutoMixAudioProcessor();
+        AutoMixAudioProcessor floatProc = new AutoMixAudioProcessor();
+        Object renderer = new Object();
+
+        AutoMixSpectralDsp.linkFloatChainProcessors(new Object[]{floatProc}, new Object[]{intProc});
+        assertNull(AutoMixSpectralDsp.getRendererForProcessor(floatProc));
+
+        AutoMixSpectralDsp.bindProcessorToRenderer(intProc, renderer);
+        assertSame(renderer, AutoMixSpectralDsp.getRendererForProcessor(intProc));
+        assertSame(renderer, AutoMixSpectralDsp.getRendererForProcessor(floatProc));
+
+        AutoMixSpectralDsp.setRendererMixState(renderer, AutoMixSpectralDsp.ROLE_OUTGOING, 0.5f, 0.8f, 0);
+        ByteBuffer input = ByteBuffer.allocateDirect(64).order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < 16; i++) input.putFloat(0.25f);
+        input.flip();
+        ByteBuffer out1 = AutoMixSpectralDsp.processInput(floatProc, input, SAMPLE_RATE, 2, AutoMixSpectralDsp.ENCODING_PCM_FLOAT);
+        assertNotNull(out1);
+        assertEquals(64, out1.remaining());
+
+        input.position(0);
+        ByteBuffer out2 = AutoMixSpectralDsp.processInput(floatProc, input, SAMPLE_RATE, 2, AutoMixSpectralDsp.ENCODING_PCM_FLOAT);
+        assertSame(out1, out2);
+
+        AutoMixSpectralDsp.clearRendererMixState(renderer);
+        AutoMixSpectralDsp.onReset(floatProc);
+        AutoMixSpectralDsp.onReset(intProc);
     }
 }

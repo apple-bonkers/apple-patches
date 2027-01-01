@@ -153,7 +153,7 @@ val autoMixPatch = bytecodePatch(
     description = "Adds unified Mixing settings (Crossfade + Hybrid ML/DSP AutoMix) under Settings > Audio with BPM/bar alignment, transition scoring, and real-time bass-swap & vocal-ducking DSP.",
     default = false,
 ) {
-    dependsOn(autoMixResources, appleMusicLibraryBindings, appleMusicSettingsPatch)
+    dependsOn(autoMixResources, appleMusicLibraryBindings, appleMusicSettingsPatch, audioPipelineHookPatch)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
 
@@ -194,27 +194,21 @@ val autoMixPatch = bytecodePatch(
             """,
         )
 
-        // 3. Bind AutoMixAudioProcessor to ExoPlayer's BaseAudioProcessor & attach to both audio renderers.
+        // 3. Bind AutoMixAudioProcessor to ExoPlayer's BaseAudioProcessor & register on shared pipeline hook.
         mutableClassDefBy(AUTOMIX_PROCESSOR).bindAutoMixProcessor()
+        registerAudioProcessor(AUTOMIX_PROCESSOR)
 
+        // Bind SVAudioRendererV2's returned processor array to its owning renderer.
         val svCreate = AutoMixSvProcessors.method
-        val svNativeName = "applepatchesAutoMixNativeAudioProcessors"
-        svCreate.name = svNativeName
-        AutoMixSvProcessors.classDef.addAutoMixMethod(
-            name = "createAudioProcessors",
-            parameters = emptyList(),
-            returnType = AUDIO_PROCESSOR_ARRAY,
-            registers = 2,
-            accessFlags = svCreate.accessFlags,
-            body = """
-                invoke-direct {p0}, $SV_AUDIO_RENDERER->$svNativeName()$AUDIO_PROCESSOR_ARRAY
-                move-result-object v0
-                invoke-static {v0, p0}, $AUTOMIX_PROCESSOR->appendTo(${AUDIO_PROCESSOR_ARRAY}Ljava/lang/Object;)$AUDIO_PROCESSOR_ARRAY
-                move-result-object v0
-                return-object v0
-            """,
+        val svReturnIdx = svCreate.instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+        check(svReturnIdx >= 0) { "Missing return-object in SVAudioRendererV2.createAudioProcessors." }
+        val svRetReg = (svCreate.getInstruction(svReturnIdx) as OneRegisterInstruction).registerA
+        svCreate.addInstruction(
+            svReturnIdx,
+            "invoke-static {v$svRetReg, p0}, $AUTOMIX_PROCESSOR->bindArrayToRenderer(${AUDIO_PROCESSOR_ARRAY}Ljava/lang/Object;)V",
         )
 
+        // Bind SVMediaCodecAudioRenderer's processor array to its owning renderer right after super.<init>.
         val mediaCodecInit = AutoMixMediaCodecInit.method
         val castIndex = mediaCodecInit.instructions.indexOfFirst { instruction ->
             instruction.opcode == Opcode.CHECK_CAST &&
@@ -227,20 +221,13 @@ val autoMixPatch = bytecodePatch(
             ref?.definingClass == "Lcom/google/android/exoplayer2/audio/MediaCodecAudioRenderer;" && ref.name == "<init>"
         }
         check(superInitIndex > castIndex) { "Missing super.<init> in SVMediaCodecAudioRenderer.<init>." }
-        mediaCodecInit.addInstructions(
+        mediaCodecInit.addInstruction(
             superInitIndex + 1,
-            """
-                invoke-static {v$processorArrayReg, p0}, $AUTOMIX_PROCESSOR->bindArrayToRenderer(${AUDIO_PROCESSOR_ARRAY}Ljava/lang/Object;)V
-            """,
-        )
-        mediaCodecInit.addInstructions(
-            castIndex + 1,
-            """
-                invoke-static {v$processorArrayReg}, $AUTOMIX_PROCESSOR->appendOnly($AUDIO_PROCESSOR_ARRAY)$AUDIO_PROCESSOR_ARRAY
-                move-result-object v$processorArrayReg
-            """,
+            "invoke-static {v$processorArrayReg, p0}, $AUTOMIX_PROCESSOR->bindArrayToRenderer(${AUDIO_PROCESSOR_ARRAY}Ljava/lang/Object;)V",
         )
 
+        // Link DefaultAudioSink's float-chain AutoMixAudioProcessor to the int-chain processor
+        // so both resolve to the same renderer even when DefaultAudioSink.<init> runs inside super.<init>.
         val sinkConstructor = AutoMixSinkInit.method
         val sinkImplementation = checkNotNull(sinkConstructor.implementation)
         val sinkReturn = sinkImplementation.instructions.last()
@@ -250,9 +237,7 @@ val autoMixPatch = bytecodePatch(
             """
                 if-eqz p3, :automix_sink_done
                 iget-object v0, p0, $AUTOMIX_DEFAULT_AUDIO_SINK->toFloatPcmAvailableAudioProcessors:$AUDIO_PROCESSOR_ARRAY
-                invoke-static {v0, p2}, $AUTOMIX_PROCESSOR->appendForFloatChain($AUDIO_PROCESSOR_ARRAY$AUDIO_PROCESSOR_ARRAY)$AUDIO_PROCESSOR_ARRAY
-                move-result-object v0
-                iput-object v0, p0, $AUTOMIX_DEFAULT_AUDIO_SINK->toFloatPcmAvailableAudioProcessors:$AUDIO_PROCESSOR_ARRAY
+                invoke-static {v0, p2}, $AUTOMIX_DSP->linkFloatChainProcessors([Ljava/lang/Object;[Ljava/lang/Object;)V
             """,
             ExternalLabel("automix_sink_done", sinkReturn),
         )
@@ -302,6 +287,19 @@ private fun MutableClass.bindAutoMixProcessor() {
     methods.single { it.name == "<init>" }.replaceInstruction(
         0,
         "invoke-direct {p0}, $BASE_AUDIO_PROCESSOR-><init>()V",
+    )
+
+    addAutoMixMethod(
+        name = "appendTo",
+        parameters = listOf(AUDIO_PROCESSOR_ARRAY),
+        returnType = AUDIO_PROCESSOR_ARRAY,
+        registers = 2,
+        accessFlags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        body = """
+            invoke-static {p0}, $AUTOMIX_PROCESSOR->appendOnly($AUDIO_PROCESSOR_ARRAY)$AUDIO_PROCESSOR_ARRAY
+            move-result-object v0
+            return-object v0
+        """,
     )
 
     addAutoMixMethod(

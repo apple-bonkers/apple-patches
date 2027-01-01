@@ -44,6 +44,16 @@ public final class AutoMixSpectralDsp {
         private final float[] hpX2 = new float[2];
         private final float[] hpY1 = new float[2];
         private final float[] hpY2 = new float[2];
+        private ByteBuffer scratchBuffer;
+
+        ByteBuffer ensureScratch(int capacity) {
+            if (scratchBuffer == null || scratchBuffer.capacity() < capacity) {
+                scratchBuffer = ByteBuffer.allocateDirect(Math.max(capacity, 16384))
+                        .order(ByteOrder.LITTLE_ENDIAN);
+            }
+            scratchBuffer.clear();
+            return scratchBuffer;
+        }
 
         public void resetFilters() {
             for (int ch = 0; ch < 2; ch++) {
@@ -86,8 +96,12 @@ public final class AutoMixSpectralDsp {
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, Object> PROCESSOR_TO_RENDERER =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Object> PROCESSOR_ALIASES =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, ProcessorState> PROCESSOR_STATES =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final String PROCESSOR_CLASS_NAME =
+            "app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor";
 
     private AutoMixSpectralDsp() {}
 
@@ -97,8 +111,46 @@ public final class AutoMixSpectralDsp {
         }
     }
 
+    /**
+     * Links any AutoMixAudioProcessor appended to DefaultAudioSink's float-PCM chain to the
+     * corresponding processor from the renderer's integer-PCM chain so both resolve to the
+     * same renderer even when DefaultAudioSink.<init> runs inside super.<init>.
+     */
+    public static void linkFloatChainProcessors(Object[] floatChain, Object[] intChain) {
+        if (floatChain == null || intChain == null) return;
+        Object intProc = findAutoMixProcessor(intChain);
+        if (intProc == null) return;
+        Object floatProc = findAutoMixProcessor(floatChain);
+        if (floatProc == null || floatProc == intProc) return;
+        Object renderer = PROCESSOR_TO_RENDERER.get(intProc);
+        if (renderer != null) {
+            PROCESSOR_TO_RENDERER.put(floatProc, renderer);
+        }
+        PROCESSOR_ALIASES.put(floatProc, intProc);
+    }
+
+    private static Object findAutoMixProcessor(Object[] chain) {
+        for (Object item : chain) {
+            if (item != null && PROCESSOR_CLASS_NAME.equals(item.getClass().getName())) {
+                return item;
+            }
+        }
+        return null;
+    }
+
     public static Object getRendererForProcessor(Object processor) {
-        return processor != null ? PROCESSOR_TO_RENDERER.get(processor) : null;
+        if (processor == null) return null;
+        Object renderer = PROCESSOR_TO_RENDERER.get(processor);
+        if (renderer != null) return renderer;
+        Object alias = PROCESSOR_ALIASES.get(processor);
+        if (alias != null) {
+            renderer = PROCESSOR_TO_RENDERER.get(alias);
+            if (renderer != null) {
+                PROCESSOR_TO_RENDERER.put(processor, renderer);
+                PROCESSOR_ALIASES.remove(processor);
+            }
+        }
+        return renderer;
     }
 
     public static void setRendererMixState(
@@ -157,7 +209,7 @@ public final class AutoMixSpectralDsp {
         if (processor == null || input == null || !input.hasRemaining()) return null;
         if (!isSupportedFormat(sampleRate, channelCount, encoding)) return null;
 
-        Object renderer = PROCESSOR_TO_RENDERER.get(processor);
+        Object renderer = getRendererForProcessor(processor);
         if (renderer == null) return null;
         MixState mix = RENDERER_MIX_STATES.get(renderer);
         if (mix == null || mix.role == ROLE_NONE || mix.separation <= 0.01f) {
@@ -170,7 +222,7 @@ public final class AutoMixSpectralDsp {
             PROCESSOR_STATES.put(processor, ps);
         }
 
-        ByteBuffer out = ByteBuffer.allocateDirect(input.remaining()).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer out = ps.ensureScratch(input.remaining());
         int startPos = input.position();
         out.put(input);
         out.flip();

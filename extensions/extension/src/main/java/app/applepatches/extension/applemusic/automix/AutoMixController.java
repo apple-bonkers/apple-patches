@@ -212,13 +212,14 @@ public final class AutoMixController {
                 && (state.outBarsMs == null || state.outBarsMs.length == 0)) {
             return false;
         }
+        long posMs = positionUs / 1000L;
+        if (posMs < 0L) return false;
         long nowMs = SystemClock.elapsedRealtime();
         if (state.deferStartSinceMs == 0L) {
             state.deferStartSinceMs = nowMs;
-        } else if (nowMs - state.deferStartSinceMs >= (state.profile.preferBarAlignment ? 900L : AutoMixMath.MAX_BEAT_ALIGN_DELAY_MS)) {
+        } else if (nowMs - state.deferStartSinceMs >= (state.profile.preferBarAlignment ? 650L : AutoMixMath.MAX_BEAT_ALIGN_DELAY_MS)) {
             return false;
         }
-        long posMs = positionUs / 1000L;
         long delayMs = AutoMixMath.barOrBeatAlignDelayMs(
                 posMs, state.outBarsMs, state.outBeatsMs, state.plan.outBpm, state.profile.preferBarAlignment);
         return delayMs > 0L;
@@ -234,7 +235,11 @@ public final class AutoMixController {
         if (fadeControl == null || outHolder == null || inHolder == null) return;
         if (ctx != null && !AutoMixPrefs.isEnabled(ctx)) return;
         TransitionState state = STATES.get(fadeControl);
-        if (state == null) return;
+        if (state == null) {
+            state = new TransitionState();
+            state.speedSettleMs = ctx != null ? AutoMixPrefs.getSpeedSettleMs(ctx) : 5000L;
+            STATES.put(fadeControl, state);
+        }
 
         try {
             ensureReflection(fadeControl);
@@ -507,34 +512,66 @@ public final class AutoMixController {
         if (reflectionReady) return;
         synchronized (AutoMixController.class) {
             if (reflectionReady) return;
+            Class<?> ctrl = fadeControl.getClass();
+            ClassLoader cl = ctrl.getClassLoader();
+
             try {
-                Class<?> ctrl = fadeControl.getClass();
-                ClassLoader cl = ctrl.getClassLoader();
                 Class<?> mediaItemCls = Class.forName("com.apple.android.music.playback.model.PlayerMediaItem", false, cl);
                 getAudioAnalysisMethod = ctrl.getDeclaredMethod("getAudioAnalysis", mediaItemCls);
                 getAudioAnalysisMethod.setAccessible(true);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: getAudioAnalysis unavailable", t);
+            }
 
+            try {
                 crossFadeStateField = ctrl.getDeclaredField("crossFadeState");
                 crossFadeStateField.setAccessible(true);
+                setCrossFadeStateMethod = findMethod(ctrl, "setCrossFadeState", int.class);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: crossFadeState unavailable", t);
+            }
+
+            try {
                 crossFadeDurationField = ctrl.getDeclaredField("crossFadeDuration");
                 crossFadeDurationField.setAccessible(true);
-                setCrossFadeStateMethod = ctrl.getDeclaredMethod("setCrossFadeState", int.class);
-                setCrossFadeDurationMethod = ctrl.getDeclaredMethod("setCrossFadeDuration", int.class);
+                setCrossFadeDurationMethod = findMethod(ctrl, "setCrossFadeDuration", int.class);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: crossFadeDuration unavailable", t);
+            }
 
+            try {
                 renderersField = ctrl.getDeclaredField("renderers");
                 renderersField.setAccessible(true);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: renderers field unavailable", t);
+            }
+
+            try {
                 fadeOutLevelField = ctrl.getDeclaredField("fadeOutLevel");
                 fadeOutLevelField.setAccessible(true);
                 fadeInLevelField = ctrl.getDeclaredField("fadeInLevel");
                 fadeInLevelField.setAccessible(true);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: fade level fields unavailable", t);
+            }
+
+            try {
                 fadeOutHolderField = ctrl.getDeclaredField("fadeOutPeriodHolder");
                 fadeOutHolderField.setAccessible(true);
                 fadeInHolderField = ctrl.getDeclaredField("fadeInPeriodHolder");
                 fadeInHolderField.setAccessible(true);
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: fade period holder fields unavailable", t);
+            }
 
+            try {
                 Class<?> holderCls = Class.forName("com.google.android.exoplayer2.MediaPeriodHolder", false, cl);
                 getRendererIdxMethod = holderCls.getMethod("getRendererIdx");
+            } catch (Throwable t) {
+                Log.w(TAG, "AutoMix: MediaPeriodHolder.getRendererIdx unavailable", t);
+            }
 
+            try {
                 Class<?> paramsCls = Class.forName("com.google.android.exoplayer2.PlaybackParameters", false, cl);
                 playbackParamsCtor = paramsCls.getConstructor(float.class, float.class);
                 try {
@@ -542,14 +579,23 @@ public final class AutoMixController {
                 } catch (Throwable ignored) {
                     defaultPlaybackParams = playbackParamsCtor.newInstance(1.0f, 1.0f);
                 }
-
                 Class<?> mediaClockCls = Class.forName("com.google.android.exoplayer2.util.MediaClock", false, cl);
                 setPlaybackParamsMethod = mediaClockCls.getMethod("setPlaybackParameters", paramsCls);
             } catch (Throwable t) {
-                Log.w(TAG, "AutoMix reflection setup failed", t);
-            } finally {
-                reflectionReady = true;
+                Log.w(TAG, "AutoMix: MediaClock.setPlaybackParameters unavailable", t);
             }
+
+            reflectionReady = true;
+        }
+    }
+
+    private static Method findMethod(Class<?> type, String name, Class<?>... params) throws NoSuchMethodException {
+        try {
+            Method m = type.getDeclaredMethod(name, params);
+            m.setAccessible(true);
+            return m;
+        } catch (NoSuchMethodException ignored) {
+            return type.getMethod(name, params);
         }
     }
 }

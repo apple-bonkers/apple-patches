@@ -19,6 +19,10 @@ public final class AudioPipelineHooks {
             "app.applepatches.extension.applemusic.sing.SingAudioProcessor";
     private static final String SPATIAL_PROCESSOR_CLASS =
             "app.applepatches.extension.applemusic.quality.SpatialAudioProcessor";
+    private static final String EIGHT_D_PROCESSOR_CLASS =
+            "app.applepatches.extension.applemusic.quality.EightDAudioProcessor";
+    private static final String AUTOMIX_PROCESSOR_CLASS =
+            "app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor";
 
     private AudioPipelineHooks() {}
 
@@ -46,14 +50,21 @@ public final class AudioPipelineHooks {
     }
 
     /**
-     * Returns {@code true} if the given processor array ends with a processor appended by
+     * Returns {@code true} if the given processor array contains a processor appended by
      * an Apple Patches audio pipeline patch.
      */
     public static boolean hasAppendedProcessor(Object[] processors) {
         if (processors == null || processors.length == 0) return false;
-        Object last = processors[processors.length - 1];
-        if (last == null) return false;
-        String name = last.getClass().getName();
-        return SING_PROCESSOR_CLASS.equals(name) || SPATIAL_PROCESSOR_CLASS.equals(name);
+        for (Object processor : processors) {
+            if (processor == null) continue;
+            String name = processor.getClass().getName();
+            if (SING_PROCESSOR_CLASS.equals(name)
+                    || SPATIAL_PROCESSOR_CLASS.equals(name)
+                    || EIGHT_D_PROCESSOR_CLASS.equals(name)
+                    || AUTOMIX_PROCESSOR_CLASS.equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

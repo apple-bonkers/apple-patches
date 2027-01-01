@@ -329,7 +329,9 @@ public final class SingPlayback {
         private boolean inputEnded;
         private boolean hasFullWindow;
         private boolean hasStartedOutput;
+        private volatile boolean cancelled;
         private boolean inferenceFailed;
+        private int consecutiveFailures;
         private float currentMix;
 
         Stream(SingInference model, int sampleRate, int channels, int encoding) {
@@ -513,12 +515,14 @@ public final class SingPlayback {
 
         private void separate(Window window) {
             try {
-                if (inferenceFailed
+                if (cancelled
+                        || inferenceFailed
                         || SingBackendPolicy.shouldSkipIdleInference(
                                 mix, mixZeroSinceElapsedMs, SystemClock.elapsedRealtime())) {
                     return;
                 }
                 model.refreshThreadMode();
+                if (cancelled) return;
                 long startMs = SystemClock.elapsedRealtime();
                 float[] vocals = obtainBuffer();
                 if (channels == STEREO_CHANNELS) {
@@ -528,8 +532,10 @@ public final class SingPlayback {
                 } else {
                     separateMultichannel(window.original, vocals);
                 }
+                if (cancelled) return;
                 // Publish vocals with volatile store so an early-promoted window smoothly ramps in.
                 window.vocals = vocals;
+                consecutiveFailures = 0;
                 long elapsedMs = SystemClock.elapsedRealtime() - startMs;
                 model.recordWindowTime(elapsedMs);
                 if (!loggedFirstWindow) {
@@ -540,8 +546,13 @@ public final class SingPlayback {
                     Log.i(TAG, "First vocal window ready in " + elapsedMs + "ms (" + detail + ")");
                 }
             } catch (Exception | LinkageError failure) {
-                inferenceFailed = true;
-                Log.w(TAG, "Vocal separation failed for this stream", failure);
+                consecutiveFailures++;
+                if (consecutiveFailures >= 3) {
+                    inferenceFailed = true;
+                    Log.w(TAG, "Vocal separation disabled for this stream after " + consecutiveFailures + " consecutive failures", failure);
+                } else {
+                    Log.w(TAG, "Vocal separation window failed (#" + consecutiveFailures + "); will retry next window", failure);
+                }
             } finally {
                 window.workerDone = true;
             }
@@ -703,6 +714,7 @@ public final class SingPlayback {
         }
 
         void cancel() {
+            cancelled = true;
             if (pendingTask != null) pendingTask.cancel(false);
             pendingTask = null;
             pendingWindow = null;
