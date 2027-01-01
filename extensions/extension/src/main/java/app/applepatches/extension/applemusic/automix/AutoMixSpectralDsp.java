@@ -461,7 +461,9 @@ public final class AutoMixSpectralDsp {
         int totalBytes = frameCount * frameSize;
         ByteBuffer out = ps.ensureScratch(totalBytes);
         int startPos = input.position();
-        out.put(input.duplicate().limit(startPos + totalBytes));
+        ByteBuffer src = input.duplicate();
+        src.limit(startPos + totalBytes);
+        out.put(src);
         out.flip();
         input.position(startPos + totalBytes);
 
