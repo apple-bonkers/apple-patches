@@ -36,6 +36,7 @@ val spatialAudioPatch = bytecodePatch(
     description = "Adds Android 13+ Spatializer & Sony head-tracking integration (Pixel), double-spatialization protection for Pixel and Samsung, universal pure-Java DSP modes (Sennheiser-friendly crossfeed, 360° stereo upmix, and Dolby Atmos PCM binaural rendering), and per-device profiles under Apple Patches > Audio.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, spatialStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

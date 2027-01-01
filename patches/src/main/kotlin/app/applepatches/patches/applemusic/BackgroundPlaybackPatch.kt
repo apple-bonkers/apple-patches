@@ -27,6 +27,7 @@ val backgroundPlaybackPatch = bytecodePatch(
     description = "Keeps music playing when you swipe Apple Music away from recent apps.",
     default = false,
 ) {
+    category("Audio & Playback")
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
     dependsOn(appleMusicSettingsPatch)

@@ -235,6 +235,7 @@ val liquidGlassBottomBarPatch = bytecodePatch(
     name = "Liquid Glass bottom bar",
     description = "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation, floating buttons, playlist actions and search bar, with an animated selection lens and a glass transition between the mini-player and Now Playing. Android 13 or newer is required for refraction and for adjusting blur and opacity in settings.",
 ) {
+    category("Player & Interface")
     dependsOn(tabletDrawerResources, playerTouchDispatch, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
 

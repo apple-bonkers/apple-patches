@@ -227,6 +227,7 @@ val materialYouAccentPatch = bytecodePatch(
     description = "Sets Apple Music's accent to a custom HEX color or the Android 12+ system palette.",
     default = false,
 ) {
+    category("Appearance & Theme")
     compatibleWith(appleMusicCompatibility)
     val customAccentColor by stringOption(
         key = "customAccentColor",

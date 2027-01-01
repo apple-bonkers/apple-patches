@@ -92,6 +92,7 @@ val speedPitchPatch = bytecodePatch(
     description = "Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet. Keeps playback progress and synced lyrics aligned with the active playback speed.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, speedPitchStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

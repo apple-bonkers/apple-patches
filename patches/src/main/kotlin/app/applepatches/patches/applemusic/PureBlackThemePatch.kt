@@ -128,6 +128,7 @@ val pureBlackThemePatch = bytecodePatch(
     description = "Overrides dark-mode window and surface backgrounds to pure #000000 with an optional subtle #0A0A0A card lift, preserving Material You accents, Liquid Glass, and Now Playing artwork backgrounds.",
     default = false,
 ) {
+    category("Appearance & Theme")
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
 

@@ -61,6 +61,7 @@ val autoMixPatch = bytecodePatch(
     description = "Adds expanded Crossfade controls (Automatic/Manual, duration slider, smooth skip, and exclusion rules) under Settings > Audio using Apple Music's native crossfade engine.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(autoMixResources, appleMusicLibraryBindings, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

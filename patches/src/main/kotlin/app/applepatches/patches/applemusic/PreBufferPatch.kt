@@ -26,6 +26,7 @@ val preBufferPatch = bytecodePatch(
     description = "Adds Normal, Balanced, High, and Lossless Max presets tuning ExoPlayer's in-memory pre-buffer durations under Apple Patches > Audio without modifying disk cache.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, appleMusicSettingsPatch, preBufferStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

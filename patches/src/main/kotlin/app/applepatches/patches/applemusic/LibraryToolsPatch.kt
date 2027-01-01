@@ -49,6 +49,7 @@ val libraryToolsPatch = bytecodePatch(
     name = "Library import, export and downloads",
     description = "Adds JSON library and playlist backups, additive import, and a native download action for the entire library.",
 ) {
+    category("Library & Playlists")
     dependsOn(libraryToolsResources, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
 

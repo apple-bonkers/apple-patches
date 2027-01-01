@@ -143,6 +143,7 @@ val predictiveBackPatch = bytecodePatch(
     description = "Slide back with a swipe, the Back button or the toolbar arrow. Swipe back to collapse Now Playing. Requires Android 14 or later.",
     default = false,
 ) {
+    category("Player & Interface")
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
     dependsOn(predictiveBackManifest)

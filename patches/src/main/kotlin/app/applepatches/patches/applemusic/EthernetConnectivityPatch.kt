@@ -51,6 +51,7 @@ val ethernetConnectivityPatch = bytecodePatch(
     name = "Fix Ethernet connectivity",
     description = "Uses Wi-Fi settings for lyrics, browsing, streaming quality and downloads over Ethernet.",
 ) {
+    category("Fixes")
     compatibleWith(appleMusicCompatibility)
 
     execute {

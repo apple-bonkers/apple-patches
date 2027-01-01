@@ -15,6 +15,7 @@ val nowPlayingGesturesPatch = bytecodePatch(
     description = "Swipe left or right to change tracks on Now Playing, the mini-player, or the track header in Lyrics and Queue. Swipe up on Now Playing to open Lyrics or Queue.",
     default = false,
 ) {
+    category("Player & Interface")
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
     dependsOn(appleMusicSettingsPatch, playerTouchDispatch, miniPlayerTransport)

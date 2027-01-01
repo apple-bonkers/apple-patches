@@ -25,6 +25,7 @@ val silenceTrimmerPatch = bytecodePatch(
     description = "Automatically trims leading or sustained dead air below a configurable dB threshold and minimum silence duration under Apple Patches > Audio.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, silenceTrimmerStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

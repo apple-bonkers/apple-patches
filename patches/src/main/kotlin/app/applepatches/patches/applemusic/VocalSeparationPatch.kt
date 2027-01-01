@@ -60,6 +60,7 @@ val vocalSeparationPatch = bytecodePatch(
     description = "Adds a vocal and accompaniment mix slider to the lyrics screen. Supports stereo and Dolby Atmos PCM after a one-time model download.",
     default = false,
 ) {
+    category("Audio & Playback")
     compatibleWith(
         Compatibility(
             name = checkNotNull(appleMusicCompatibility.name),

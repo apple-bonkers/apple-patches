@@ -44,6 +44,7 @@ val equalizerPatch = bytecodePatch(
     description = "Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq database browser/import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). Replaces the native Equalizer button under Settings > Audio.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicLibraryBindings, appleMusicSettingsPatch, equalizerStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
