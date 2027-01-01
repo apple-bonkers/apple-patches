@@ -1,3 +1,9 @@
+## [1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)
+
+### ✨ New Features
+
+* replace AutoMix with Crossfade, add AutoEq database browser, and restyle popups ([cc64372](https://github.com/apple-bonkers/apple-patches/commit/cc643723371526e5e5f24f693bebff940b7cc505))
+
 ## [1.17.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)
 
 ### ✨ New Features

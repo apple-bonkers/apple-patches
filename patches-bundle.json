@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T17:41:09",
-  "description": "## [1.17.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)\n\n### ✨ New Features\n\n* add AutoEq .txt file import to 10-band equalizer ([7865e39](https://github.com/apple-bonkers/apple-patches/commit/7865e39cc312d94bc8bcd66662b470c64a915ac2))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.5/patches-1.17.0-dev.5.mpp",
+  "created_at": "2027-01-01T17:57:18",
+  "description": "## [1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)\n\n### ✨ New Features\n\n* replace AutoMix with Crossfade, add AutoEq database browser, and restyle popups ([cc64372](https://github.com/apple-bonkers/apple-patches/commit/cc643723371526e5e5f24f693bebff940b7cc505))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.6/patches-1.17.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.5"
+  "version": "1.17.0-dev.6"
 }
