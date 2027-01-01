@@ -1,3 +1,9 @@
+## [1.16.1-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.2...v1.16.1-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* eliminate AutoMix crossover phase snaps, filter zippering, and Echo-Out static ([fffeb8e](https://github.com/apple-bonkers/apple-patches/commit/fffeb8e8e4e7396cd4efeaaada8845cc30806354))
+
 ## [1.16.1-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.1...v1.16.1-dev.2) (2027-01-01)
 
 ### 🐛 Bug Fixes
