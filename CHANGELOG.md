@@ -1,3 +1,9 @@
+## [1.16.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* add 8D audio patch with presets and tuning controls ([7cf8952](https://github.com/apple-bonkers/apple-patches/commit/7cf89529c5488e79bed326fecc81ac7a524dfa0a))
+
 ## [1.15.0](https://github.com/apple-bonkers/apple-patches/compare/v1.14.0...v1.15.0) (2026-12-31)
 
 ### ✨ New Features

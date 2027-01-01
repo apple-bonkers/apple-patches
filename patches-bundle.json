@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T17:07:11",
-  "description": "## [1.15.0](https://github.com/apple-bonkers/apple-patches/compare/v1.14.0...v1.15.0) (2026-12-31)\n\n### ✨ New Features\n\n* add advanced automix using ml ([d65ac4a](https://github.com/apple-bonkers/apple-patches/commit/d65ac4ad0ac972e670ade52eacc563e69c4389b6))\n* port upstream Apple Music patches and add Spatial Audio Engine ([20da898](https://github.com/apple-bonkers/apple-patches/commit/20da8988255252171f4d9e101fd74d480bf46ad0))\n* port upstream patches and group settings under Apple Patches ([9f09101](https://github.com/apple-bonkers/apple-patches/commit/9f0910133c3d222b92055848558500a7c344fa17))\n* upstream patches ([165c2ad](https://github.com/apple-bonkers/apple-patches/commit/165c2ad22d6edf8c0f89f34f59fd1cb289b64a1a))\n\n### 🐛 Bug Fixes\n\n* automix not mixing ([18719ca](https://github.com/apple-bonkers/apple-patches/commit/18719ca2843621dff08235b9c8247cc42e1253ae))\n* not being able to install model for automix ([414c1cd](https://github.com/apple-bonkers/apple-patches/commit/414c1cd5934738652740218c21316d118b49de3f))\n* port upstream patches and support lrc.red alongside LRCLIB ([9f5ae3a](https://github.com/apple-bonkers/apple-patches/commit/9f5ae3af68c5dc54e93b6f8b4c6311fe610aa9a7))\n* restore extension bundle on audioQualityBasePatch ([9defb08](https://github.com/apple-bonkers/apple-patches/commit/9defb082832f48d002caafa7f8a65918a6e081fb))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.15.0/patches-1.15.0.mpp",
+  "created_at": "2027-01-01T05:54:45",
+  "description": "## [1.16.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0-dev.1) (2027-01-01)\n\n### ✨ New Features\n\n* add 8D audio patch with presets and tuning controls ([7cf8952](https://github.com/apple-bonkers/apple-patches/commit/7cf89529c5488e79bed326fecc81ac7a524dfa0a))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.16.0-dev.1/patches-1.16.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.15.0"
+  "version": "1.16.0-dev.1"
 }
