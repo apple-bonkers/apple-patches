@@ -1,3 +1,9 @@
+## [1.17.0-dev.12](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* wrap DefaultAudioSink.getCurrentPositionUs to fix VerifyError launch crash ([8c8ccb4](https://github.com/apple-bonkers/apple-patches/commit/8c8ccb487cc487e77075d7043930c6053a1c593f))
+
 ## [1.17.0-dev.11](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)
 
 ### 🐛 Bug Fixes
