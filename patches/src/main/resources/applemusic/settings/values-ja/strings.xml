@@ -4,6 +4,7 @@
     <string name="applepatches_settings_glass">Liquid Glass</string>
     <string name="applepatches_settings_now_playing_gestures">再生中の画面でのスワイプ操作</string>
     <string name="applepatches_settings_now_playing_swipe_tracks">左右にスワイプして曲を切り替える</string>
+    <string name="applepatches_settings_now_playing_swipe_tracks_summary">「再生中」、ミニプレイヤー、歌詞や再生キューの上部にある曲情報で使えます。</string>
     <string name="applepatches_settings_now_playing_swipe_up">上にスワイプ</string>
     <string name="applepatches_settings_queue">キュー</string>
     <string name="applepatches_settings_off">オフ</string>

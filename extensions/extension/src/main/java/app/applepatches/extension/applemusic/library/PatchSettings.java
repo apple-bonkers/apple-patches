@@ -158,7 +158,9 @@ public final class PatchSettings {
             LinearLayout body = createScrollBody();
             LinearLayout tracks = card();
             body.addView(tracks, cardParams());
-            addSwitchRow(tracks, label(activity, SWIPE_TRACKS), null, preferences.getBoolean(SWIPE_TRACKS, true),
+            addSwitchRow(tracks, label(activity, SWIPE_TRACKS),
+                    label(activity, "now_playing_swipe_tracks_summary"),
+                    preferences.getBoolean(SWIPE_TRACKS, true),
                     enabled -> preferences.edit().putBoolean(SWIPE_TRACKS, enabled).apply());
             body.addView(sectionHeader(label(activity, SWIPE_UP)));
             choices = card();
