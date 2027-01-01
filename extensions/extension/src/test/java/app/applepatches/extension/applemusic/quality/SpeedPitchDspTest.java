@@ -201,7 +201,25 @@ public class SpeedPitchDspTest {
         assertEquals(0L, SpeedPitchController.scaleLyricsDelayMs(0L, 1.25f));
         assertEquals(-1L, SpeedPitchController.scaleLyricsDelayMs(-1L, 1.25f));
         assertEquals(120_000L, SpeedPitchController.scaleLyricsDelayMs(120_000L, 1.25f));
-        assertEquals(16L, SpeedPitchController.scaleLyricsDelayMs(10L, 2.0f));
+        assertEquals(8L, SpeedPitchController.scaleLyricsDelayMs(10L, 2.0f));
+    }
+
+    @Test
+    public void sinkTimelineNeverMovesBackwardDuringForwardPlayback() {
+        Object sink = new Object();
+        SpeedPitchController.clearTimelinesForTest();
+        try {
+            // Seed 1s of 1.25x audio (1.25s input for 1.0s output).
+            SpeedPitchController.recordFramesForTest(sink, 60_000, 48_000, SR);
+            // Poll slightly ahead of buffered output at 1.25x -> extrapolated to ~1.50s input.
+            long first = SpeedPitchController.adjustSinkPositionUs(sink, 1_200_000L, 0L, 1.25f);
+            // Now a chunk arrives at a slower rate (0.85x), pulling the raw curve down slightly.
+            SpeedPitchController.recordFramesForTest(sink, 40_800, 48_000, SR);
+            long second = SpeedPitchController.adjustSinkPositionUs(sink, 1_210_000L, 0L, 0.85f);
+            assertTrue("Expected monotonic position, got " + second + " < " + first, second >= first);
+        } finally {
+            SpeedPitchController.clearTimelinesForTest();
+        }
     }
 
     @Test

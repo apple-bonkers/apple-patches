@@ -35,15 +35,17 @@ public final class SpeedPitchController {
     private static final String KEY_REVERB = "reverb_pct";
     private static final String KEY_LINK = "link_speed_pitch";
 
-    // Per-sink checkpoint ring buffer: 4096 entries @ 200ms = ~13.6 minutes of exact history (~64 KB).
-    private static final int CP_CAP = 4096;
-    private static final double CHECKPOINT_INTERVAL_US = 200_000.0;
+    // Per-sink checkpoint ring buffer: 16384 entries @ 50ms = ~13.6 minutes of exact history (~256 KB).
+    private static final int CP_CAP = 16384;
+    private static final double CHECKPOINT_INTERVAL_US = 50_000.0;
     private static final long MAX_SCALABLE_DELAY_MS = 60_000L;
-    private static final long MIN_SCALED_DELAY_MS = 16L;
+    // Allow ~120 Hz pacing instead of clamping short word-sync animation delays up to 60 Hz.
+    private static final long MIN_SCALED_DELAY_MS = 8L;
     private static final long LOG_INTERVAL_MS = 3_000L;
 
     private static volatile Context appContext;
     private static volatile SpeedPitchDsp.Params cachedParams = SpeedPitchDsp.Params.defaults();
+    private static volatile Runnable lyricsResyncListener;
     private static final WeakHashMap<Object, SpeedPitchDsp> PROCESSORS = new WeakHashMap<>();
 
     private static final Object TIMELINE_LOCK = new Object();
@@ -59,6 +61,8 @@ public final class SpeedPitchController {
         double cumOutUs = 0.0;
         double cumInUs = 0.0;
         double lastCpOutUs = -CHECKPOINT_INTERVAL_US;
+        double lastPlayedOutputUs = -1.0;
+        double lastMappedInputUs = -1.0;
         boolean hasSpeedDeviation = false;
 
         void recordFrames(int inFrames, int outFrames, int sampleRateHz) {
@@ -94,6 +98,8 @@ public final class SpeedPitchController {
 
         double mapOutputUsToInputUs(double playedOutputUs, float currentSpeed) {
             if (!hasSpeedDeviation || cpCount == 0) {
+                lastPlayedOutputUs = playedOutputUs;
+                lastMappedInputUs = playedOutputUs;
                 return playedOutputUs;
             }
             int oldestIdx = cpHead;
@@ -103,36 +109,49 @@ public final class SpeedPitchController {
             double newestOut = cpOutUs[newestIdx];
             double newestIn = cpInUs[newestIdx];
 
+            double mapped;
             if (playedOutputUs <= oldestOut) {
-                return Math.max(0.0, oldestIn - (oldestOut - playedOutputUs) * currentSpeed);
-            }
-            if (playedOutputUs >= newestOut) {
+                mapped = Math.max(0.0, oldestIn - (oldestOut - playedOutputUs) * currentSpeed);
+            } else if (playedOutputUs >= newestOut) {
                 if (playedOutputUs <= cumOutUs && cumOutUs > newestOut) {
                     double t = (playedOutputUs - newestOut) / (cumOutUs - newestOut);
-                    return newestIn + (cumInUs - newestIn) * t;
+                    mapped = newestIn + (cumInUs - newestIn) * t;
+                } else {
+                    mapped = cumInUs + (playedOutputUs - cumOutUs) * currentSpeed;
                 }
-                return cumInUs + (playedOutputUs - cumOutUs) * currentSpeed;
+            } else {
+                int lo = 0;
+                int hi = cpCount - 1;
+                while (lo + 1 < hi) {
+                    int mid = (lo + hi) >>> 1;
+                    int idx = (cpHead + mid) % CP_CAP;
+                    if (cpOutUs[idx] <= playedOutputUs) {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                int i0 = (cpHead + lo) % CP_CAP;
+                int i1 = (cpHead + hi) % CP_CAP;
+                double o0 = cpOutUs[i0];
+                double o1 = cpOutUs[i1];
+                double span = o1 - o0;
+                if (span <= 1e-6) {
+                    mapped = cpInUs[i1];
+                } else {
+                    double t = (playedOutputUs - o0) / span;
+                    mapped = cpInUs[i0] + (cpInUs[i1] - cpInUs[i0]) * t;
+                }
             }
 
-            int lo = 0;
-            int hi = cpCount - 1;
-            while (lo + 1 < hi) {
-                int mid = (lo + hi) >>> 1;
-                int idx = (cpHead + mid) % CP_CAP;
-                if (cpOutUs[idx] <= playedOutputUs) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
+            // Keep word-synced lyric progress monotonic during forward playback so chunk rounding
+            // or concurrent audio-thread updates never make the highlight jump backward.
+            if (lastPlayedOutputUs >= 0.0 && playedOutputUs >= lastPlayedOutputUs && mapped < lastMappedInputUs) {
+                mapped = lastMappedInputUs;
             }
-            int i0 = (cpHead + lo) % CP_CAP;
-            int i1 = (cpHead + hi) % CP_CAP;
-            double o0 = cpOutUs[i0];
-            double o1 = cpOutUs[i1];
-            double span = o1 - o0;
-            if (span <= 1e-6) return cpInUs[i1];
-            double t = (playedOutputUs - o0) / span;
-            return cpInUs[i0] + (cpInUs[i1] - cpInUs[i0]) * t;
+            lastPlayedOutputUs = playedOutputUs;
+            lastMappedInputUs = mapped;
+            return mapped;
         }
 
         void reset() {
@@ -141,11 +160,17 @@ public final class SpeedPitchController {
             cumOutUs = 0.0;
             cumInUs = 0.0;
             lastCpOutUs = -CHECKPOINT_INTERVAL_US;
+            lastPlayedOutputUs = -1.0;
+            lastMappedInputUs = -1.0;
             hasSpeedDeviation = false;
         }
     }
 
     private SpeedPitchController() {}
+
+    public static void setLyricsResyncListener(Runnable listener) {
+        lyricsResyncListener = listener;
+    }
 
     public static void initialize(Context context) {
         if (context == null) return;
@@ -375,7 +400,9 @@ public final class SpeedPitchController {
 
     public static void saveParams(Context context, SpeedPitchDsp.Params params) {
         if (params == null) return;
+        float prevSpeed = activeSpeed();
         cachedParams = params;
+        float nextSpeed = activeSpeed();
         if (context != null) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                     .edit()
@@ -386,6 +413,15 @@ public final class SpeedPitchController {
                     .putInt(KEY_REVERB, params.reverbPercent)
                     .putBoolean(KEY_LINK, params.linkSpeedPitch)
                     .apply();
+        }
+        if (Math.abs(nextSpeed - prevSpeed) >= 0.005f) {
+            Runnable listener = lyricsResyncListener;
+            if (listener != null) {
+                try {
+                    listener.run();
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
