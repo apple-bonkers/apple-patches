@@ -1,3 +1,10 @@
+## [1.17.0-dev.14](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* resolve Kotlin nullability and lambda label errors in patch pre-filters ([6852676](https://github.com/apple-bonkers/apple-patches/commit/6852676b9d89ed48dbbb6950eb5b5e9bbc98bcdb))
+* speed up APK patching via DEX section pre-filtering and batched XML merges ([162330a](https://github.com/apple-bonkers/apple-patches/commit/162330a147afc30d8fbc7414a0126ada5aa809cd))
+
 ## [1.17.0-dev.13](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)
 
 ### 🐛 Bug Fixes
