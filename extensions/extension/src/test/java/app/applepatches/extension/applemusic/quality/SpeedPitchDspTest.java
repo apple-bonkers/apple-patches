@@ -1,5 +1,6 @@
 package app.applepatches.extension.applemusic.quality;
 
+import android.media.session.PlaybackState;
 import org.junit.Test;
 
 import java.nio.ByteBuffer;
@@ -131,59 +132,64 @@ public class SpeedPitchDspTest {
     }
 
     @Test
-    public void lyricsClockTracksCheckpointsAcrossLongSleepsAndMidSongSwitches() {
-        Object proc = new Object();
-        SpeedPitchController.resetLyricsClockForTest();
+    public void sinkTimelineTracksMidSongSwitchesGaplessOffsetAndBufferAhead() {
+        Object sinkA = new Object();
+        Object sinkB = new Object();
+        long startUs = 60_000_000L; // simulate gapless Track 2 starting at 60s
+        SpeedPitchController.clearTimelinesForTest();
         try {
-            // Simulate 40s of real output at 1.25x Nightcore -> 50s of song input (1s steps).
-            for (int i = 0; i < 40; i++) {
-                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            // 1. 1.0x passthrough for 30s -> exact raw position
+            for (int i = 0; i < 30; i++) {
+                SpeedPitchController.recordFramesForTest(sinkA, 48_000, 48_000, SR);
             }
-            // User starts at t=0; long inter-line sleeps (4s, 8s, 20s) must NOT reset anchor.
-            SpeedPitchController.resetLyricsClockForTest();
-            assertEquals(0L, SpeedPitchController.adjustLyricsPositionMs(0L, 1.25f));
-            for (int i = 0; i < 40; i++) {
-                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
-            }
-            assertEquals(5_000L, SpeedPitchController.adjustLyricsPositionMs(4_000L, 1.25f));
-            assertEquals(15_000L, SpeedPitchController.adjustLyricsPositionMs(12_000L, 1.25f));
-            assertEquals(40_000L, SpeedPitchController.adjustLyricsPositionMs(32_000L, 1.25f));
-            assertEquals(50_000L, SpeedPitchController.adjustLyricsPositionMs(40_000L, 1.25f));
+            assertEquals(startUs + 30_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 30_000_000L, startUs, 1.0f));
 
-            // Mid-song switch to 0.85x Slowed + Reverb for 20s real -> +17s song (67s total).
+            // 2. Mid-song switch to 1.25x Nightcore for 20s output (+25s input -> 55s input at 50s output)
             for (int i = 0; i < 20; i++) {
-                SpeedPitchController.recordProcessedFrames(proc, 40_800, 48_000, SR);
+                SpeedPitchController.recordFramesForTest(sinkA, 60_000, 48_000, SR);
             }
-            assertEquals(67_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 0.85f));
+            assertEquals(startUs + 55_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 50_000_000L, startUs, 1.25f));
 
-            // Switch back to 1.0x Normal mid-song: preserves +7s cumulative lead (67s -> 72s at raw 65s).
-            assertEquals(72_000L, SpeedPitchController.adjustLyricsPositionMs(65_000L, 1.0f));
-
-            // Seek / flush to 90s with 2s buffered ahead at 1.25x: anchor stays at 90s (zero buffer lead error).
-            SpeedPitchController.flush(proc);
-            for (int i = 0; i < 2; i++) {
-                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            // 3. Mid-song switch to 0.85x Slowed + Reverb for 20s output (+17s input -> 72s input at 70s output)
+            for (int i = 0; i < 20; i++) {
+                SpeedPitchController.recordFramesForTest(sinkA, 40_800, 48_000, SR);
             }
-            assertEquals(90_000L, SpeedPitchController.adjustLyricsPositionMs(90_000L, 1.25f));
-            assertEquals(91_250L, SpeedPitchController.adjustLyricsPositionMs(91_000L, 1.25f));
+            assertEquals(startUs + 72_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 70_000_000L, startUs, 0.85f));
+
+            // 4. Mid-song switch back to 1.0x passthrough for 10s output (+10s input -> 82s input at 80s output)
+            for (int i = 0; i < 10; i++) {
+                SpeedPitchController.recordFramesForTest(sinkA, 48_000, 48_000, SR);
+            }
+            assertEquals(startUs + 82_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 80_000_000L, startUs, 1.0f));
+
+            // 5. Buffer-ahead on independent sinkB: 5s buffered at 1.25x (6.25s input), played=1s -> 1.25s
+            for (int i = 0; i < 5; i++) {
+                SpeedPitchController.recordFramesForTest(sinkB, 60_000, 48_000, SR);
+            }
+            assertEquals(1_250_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkB, 1_000_000L, 0L, 1.25f));
+
+            // 6. Flushing sinkB must not disturb sinkA
+            SpeedPitchController.onSinkFlush(sinkB);
+            assertEquals(1_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkB, 1_000_000L, 0L, 1.25f));
+            assertEquals(startUs + 82_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 80_000_000L, startUs, 1.0f));
+
+            // 7. CURRENT_POSITION_NOT_SET passes through unchanged
+            assertEquals(Long.MIN_VALUE,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, Long.MIN_VALUE, startUs, 1.25f));
+
+            // 8. Flushing sinkA resets back to 1:1
+            SpeedPitchController.onSinkFlush(sinkA);
+            assertEquals(startUs + 10_000_000L,
+                    SpeedPitchController.adjustSinkPositionUs(sinkA, startUs + 10_000_000L, startUs, 1.25f));
         } finally {
-            SpeedPitchController.resetLyricsClockForTest();
-        }
-    }
-
-    @Test
-    public void lyricsClockHandlesLateOpenMidSong() {
-        Object proc = new Object();
-        SpeedPitchController.resetLyricsClockForTest();
-        try {
-            // Song plays 60s at 1.25x before user ever opens Lyrics.
-            for (int i = 0; i < 60; i++) {
-                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
-            }
-            // Opening Lyrics at raw=60s snaps straight to 75s instead of lagging 15s behind.
-            assertEquals(75_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 1.25f));
-        } finally {
-            SpeedPitchController.resetLyricsClockForTest();
+            SpeedPitchController.clearTimelinesForTest();
         }
     }
 
@@ -196,5 +202,14 @@ public class SpeedPitchDspTest {
         assertEquals(-1L, SpeedPitchController.scaleLyricsDelayMs(-1L, 1.25f));
         assertEquals(120_000L, SpeedPitchController.scaleLyricsDelayMs(120_000L, 1.25f));
         assertEquals(16L, SpeedPitchController.scaleLyricsDelayMs(10L, 2.0f));
+    }
+
+    @Test
+    public void playbackStateSpeedScalesOnlyWhenPlayingAtUnitySpeed() {
+        assertEquals(1.25f, SpeedPitchController.adjustPlaybackStateSpeed(PlaybackState.STATE_PLAYING, 1.0f, 1.25f), 0.0001f);
+        assertEquals(0.85f, SpeedPitchController.adjustPlaybackStateSpeed(PlaybackState.STATE_PLAYING, 1.0f, 0.85f), 0.0001f);
+        assertEquals(1.0f, SpeedPitchController.adjustPlaybackStateSpeed(PlaybackState.STATE_PAUSED, 1.0f, 1.25f), 0.0001f);
+        assertEquals(0.0f, SpeedPitchController.adjustPlaybackStateSpeed(PlaybackState.STATE_PAUSED, 0.0f, 1.25f), 0.0001f);
+        assertEquals(2.0f, SpeedPitchController.adjustPlaybackStateSpeed(PlaybackState.STATE_PLAYING, 2.0f, 1.25f), 0.0001f);
     }
 }
