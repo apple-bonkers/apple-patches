@@ -312,8 +312,11 @@ public final class AutoMixController {
                         inRenderer != null ? inRenderer.getClass().getSimpleName() : "null"));
             }
 
-            // 2. Update beat-locked tempo ramping when a TempoPlan is active
-            if (!state.plan.active || setPlaybackParamsMethod == null) return;
+            // 2. Update beat-locked tempo ramping when a TempoPlan is active and Speed & Pitch isn't overriding speed
+            if (!state.plan.active || setPlaybackParamsMethod == null
+                    || app.applepatches.extension.applemusic.quality.SpeedPitchController.isSpeedPitchActive()) {
+                return;
+            }
             AutoMixMath.SpeedPair speeds = progress >= 0.99f
                     ? AutoMixMath.SpeedPair.UNITY
                     : AutoMixMath.speedsAtProgress(state.plan, progress);

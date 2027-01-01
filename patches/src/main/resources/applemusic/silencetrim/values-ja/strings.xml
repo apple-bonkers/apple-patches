@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_trim_title">無音トリマー</string>
+    <string name="applepatches_trim_back">戻る</string>
+    <string name="applepatches_trim_enabled">無音トリマーを有効にする</string>
+    <string name="applepatches_trim_off">オフ</string>
+    <string name="applepatches_trim_summary_active">%1$d dB · %2$d ms</string>
+    <string name="applepatches_trim_edges_only">冒頭の無音のみスキップ</string>
+    <string name="applepatches_trim_edges_only_desc">曲中の演出的な無音を維持し、再生開始前の無音のみをカットします</string>
+    <string name="applepatches_trim_section_tuning">検出設定</string>
+    <string name="applepatches_trim_threshold">無音しきい値</string>
+    <string name="applepatches_trim_min_silence">最小無音時間</string>
+</resources>
