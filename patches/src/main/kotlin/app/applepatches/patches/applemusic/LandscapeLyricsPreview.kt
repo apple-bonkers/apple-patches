@@ -1185,7 +1185,7 @@ internal fun BytecodePatchContext.useOriginalForMissingPronunciation() {
     val holderType = lyricsViewHolderType()
     var patchedBinders = 0
     classDefForEach { clazz ->
-        if (clazz.superclass != base || !DexIndex.mayContainType(clazz, base)) return@classDefForEach
+        if (base == null || clazz.superclass != base || !DexIndex.mayContainType(clazz, base)) return@classDefForEach
         val candidate = clazz.methods.singleOrNull { method ->
             method.parameterTypes == listOf(holderType, "I") &&
                 method.implementation?.instructions?.any {

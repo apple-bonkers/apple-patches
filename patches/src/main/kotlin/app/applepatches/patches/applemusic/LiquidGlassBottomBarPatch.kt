@@ -101,28 +101,30 @@ private object DropdownMenuCompose : Fingerprint(
         methodCall(definingClass = "Lcom/apple/android/music/utils/ExtensionsKt;"),
     ),
     custom = { method, _ ->
-        val body = method.implementation?.instructions ?: return@Fingerprint false
+        val body = method.implementation?.instructions
         var hasBlurCast = false
         var hasExtCall = false
-        for (insn in body) {
-            val op = insn.opcode
-            if (!hasBlurCast && op == Opcode.CHECK_CAST &&
-                ((insn as ReferenceInstruction).reference as TypeReference).type == BLUR_TARGET
-            ) {
-                hasBlurCast = true
-                if (hasExtCall) return@Fingerprint true
-            } else if (!hasExtCall && (op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE)) {
-                val call = (insn as ReferenceInstruction).reference as MethodReference
-                if (call.definingClass == "Lcom/apple/android/music/utils/ExtensionsKt;" &&
-                    call.parameterTypes.size == 3 && call.parameterTypes[1] == "F" &&
-                    call.parameterTypes[0] == call.returnType
+        if (body != null) {
+            for (insn in body) {
+                val op = insn.opcode
+                if (!hasBlurCast && op == Opcode.CHECK_CAST &&
+                    ((insn as ReferenceInstruction).reference as TypeReference).type == BLUR_TARGET
                 ) {
-                    hasExtCall = true
-                    if (hasBlurCast) return@Fingerprint true
+                    hasBlurCast = true
+                    if (hasExtCall) break
+                } else if (!hasExtCall && (op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE)) {
+                    val call = (insn as ReferenceInstruction).reference as MethodReference
+                    if (call.definingClass == "Lcom/apple/android/music/utils/ExtensionsKt;" &&
+                        call.parameterTypes.size == 3 && call.parameterTypes[1] == "F" &&
+                        call.parameterTypes[0] == call.returnType
+                    ) {
+                        hasExtCall = true
+                        if (hasBlurCast) break
+                    }
                 }
             }
         }
-        false
+        hasBlurCast && hasExtCall
     },
 )
 
