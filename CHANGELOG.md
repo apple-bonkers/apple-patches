@@ -1,3 +1,9 @@
+## [1.17.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* add Pre-buffer tuning and Pure Black (AMOLED) theme patches ([cd2079f](https://github.com/apple-bonkers/apple-patches/commit/cd2079f943552070ac91e9b5356debabffb62aa7))
+
 ## [1.17.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.3...v1.17.0-dev.1) (2027-01-01)
 
 ### ✨ New Features
