@@ -28,6 +28,7 @@ final class AutoMixPrefs {
     private static final String KEY_AM_DISABLE_SHORT = "am_disable_short";
     private static final String KEY_AM_DISABLE_LARGE_BPM = "am_disable_large_bpm";
     private static final String KEY_AUTOMIX_MODEL_PROMPT_SHOWN = "automix_model_prompt_shown";
+    private static final String KEY_MIX_STYLE = "mix_style";
 
     // Apple Music native Crossfade SharedPreferences keys (MediaPlaybackPreferences)
     // crossFadeState: 0 = Automatic / Seamless (AutoMix), 1 = Fixed duration, 2 = Off
@@ -207,6 +208,19 @@ final class AutoMixPrefs {
 
     static void setSpectralSeparation(Context ctx, int percent) {
         if (ctx != null) prefs(ctx).edit().putInt(KEY_SPECTRAL_SEPARATION, clamp(percent, 0, 100)).apply();
+    }
+
+    static int getMixStyle(Context ctx) {
+        if (ctx == null) return AutoMixSpectralDsp.STYLE_AUTO;
+        return clamp(prefs(ctx).getInt(KEY_MIX_STYLE, AutoMixSpectralDsp.STYLE_AUTO),
+                AutoMixSpectralDsp.STYLE_AUTO, AutoMixSpectralDsp.STYLE_ECHO_OUT);
+    }
+
+    static void setMixStyle(Context ctx, int style) {
+        if (ctx != null) {
+            prefs(ctx).edit().putInt(KEY_MIX_STYLE,
+                    clamp(style, AutoMixSpectralDsp.STYLE_AUTO, AutoMixSpectralDsp.STYLE_ECHO_OUT)).apply();
+        }
     }
 
     static boolean isProtectVocalsEnabled(Context ctx) {

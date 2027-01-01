@@ -57,4 +57,9 @@
     <string name="applepatches_automix_model_download_complete">モデルのインストールが完了しました。AutoMix と自動クロスフェードで利用できます。</string>
     <string name="applepatches_automix_model_download_failed">モデルをダウンロードできませんでした。通信環境を確認してもう一度お試しください。</string>
     <string name="applepatches_automix_model_download_retry">再試行</string>
+    <string name="applepatches_automix_mix_style_title">ミックススタイル</string>
+    <string name="applepatches_automix_mix_style_auto">自動（おすすめ）</string>
+    <string name="applepatches_automix_mix_style_bass_swap">クラブ・ベーススワップ</string>
+    <string name="applepatches_automix_mix_style_filter_sweep">フィルタースウィープ</string>
+    <string name="applepatches_automix_mix_style_echo_out">エコーアウト＆カット</string>
 </resources>

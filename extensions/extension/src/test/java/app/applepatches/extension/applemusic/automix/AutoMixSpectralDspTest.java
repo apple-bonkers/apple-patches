@@ -156,4 +156,42 @@ public class AutoMixSpectralDspTest {
         AutoMixSpectralDsp.onReset(floatProc);
         AutoMixSpectralDsp.onReset(intProc);
     }
+
+    @Test
+    public void smartDjStylesEchoTailAndExtendedPcmFormats() {
+        assertEquals(AutoMixSpectralDsp.STYLE_ECHO_OUT, AutoMixSpectralDsp.resolveAutoStyle(0.5f, 0.5f, true));
+        assertEquals(AutoMixSpectralDsp.STYLE_BASS_SWAP, AutoMixSpectralDsp.resolveAutoStyle(0.45f, 0.2f, false));
+        assertEquals(AutoMixSpectralDsp.STYLE_FILTER_SWEEP, AutoMixSpectralDsp.resolveAutoStyle(0.15f, 0.1f, false));
+        assertEquals(375f, AutoMixSpectralDsp.computeEchoDelayMs(120.0), 0.5f);
+
+        assertTrue(AutoMixSpectralDsp.isSupportedFormat(48000, 1, AutoMixSpectralDsp.ENCODING_PCM_16BIT));
+        assertTrue(AutoMixSpectralDsp.isSupportedFormat(48000, 2, AutoMixSpectralDsp.ENCODING_PCM_24BIT));
+        assertTrue(AutoMixSpectralDsp.isSupportedFormat(96000, 2, AutoMixSpectralDsp.ENCODING_PCM_32BIT));
+
+        // Echo-Out delay line produces a non-zero tail on silence after an impulse.
+        AutoMixAudioProcessor proc = new AutoMixAudioProcessor();
+        Object renderer = new Object();
+        AutoMixSpectralDsp.bindProcessorToRenderer(proc, renderer);
+        AutoMixSpectralDsp.setRendererSmartDjState(
+                renderer, AutoMixSpectralDsp.ROLE_OUTGOING, AutoMixSpectralDsp.STYLE_ECHO_OUT,
+                0.35f, 0.9f, 0, 220f, true);
+        int frames = 16000;
+        ByteBuffer buf = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putFloat(0.8f);
+        buf.putFloat(0.8f);
+        for (int i = 2; i < frames * 2; i++) buf.putFloat(0f);
+        buf.flip();
+        ByteBuffer out = AutoMixSpectralDsp.processInput(proc, buf, SAMPLE_RATE, 2, AutoMixSpectralDsp.ENCODING_PCM_FLOAT);
+        assertNotNull(out);
+        double tailEnergy = 0.0;
+        for (int i = 10000 * 8; i + 3 < out.limit(); i += 4) {
+            float v = out.getFloat(i);
+            assertTrue(Float.isFinite(v) && Math.abs(v) <= 1.0f);
+            tailEnergy += v * v;
+        }
+        assertTrue("Expected audible Echo-Out delay tail", tailEnergy > 1e-4);
+
+        AutoMixSpectralDsp.clearRendererMixState(renderer);
+        AutoMixSpectralDsp.onReset(proc);
+    }
 }

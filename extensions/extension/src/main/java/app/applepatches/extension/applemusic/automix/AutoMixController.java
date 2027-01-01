@@ -32,6 +32,9 @@ public final class AutoMixController {
         float lastInSpeed = 1.0f;
         boolean modifiedRenderers = false;
         boolean loggedTick = false;
+        int resolvedStyle = -1;
+        float echoDelayMs = 375f;
+        long tickStartMs = 0L;
         Object lastOutRenderer;
         Object lastInRenderer;
     }
@@ -252,29 +255,56 @@ public final class AutoMixController {
             Object outRenderer = (outIdx >= 0 && outIdx < renderers.length) ? renderers[outIdx] : null;
             Object inRenderer = (inIdx >= 0 && inIdx < renderers.length) ? renderers[inIdx] : null;
 
-            float inLvl = fadeInLevelField != null ? fadeInLevelField.getFloat(fadeControl) : 0f;
-            float outLvl = fadeOutLevelField != null ? fadeOutLevelField.getFloat(fadeControl) : 1f;
-            float rawProgress = computeProgress(inLvl, outLvl);
+            long nowMs = SystemClock.elapsedRealtime();
+            if (state.tickStartMs == 0L) {
+                state.tickStartMs = nowMs;
+            }
+            float rawProgress;
+            if (fadeInLevelField != null && fadeOutLevelField != null) {
+                float inLvl = fadeInLevelField.getFloat(fadeControl);
+                float outLvl = fadeOutLevelField.getFloat(fadeControl);
+                rawProgress = computeProgress(inLvl, outLvl);
+            } else {
+                float durMs = ctx != null ? (AutoMixPrefs.getCrossfadeDurationSec(ctx) * 1000f) : 4000f;
+                rawProgress = Math.min(1.0f, Math.max(0.0f, (nowMs - state.tickStartMs) / Math.max(1000f, durMs)));
+            }
             float progress = Math.min(1.0f, rawProgress * state.profile.progressAcceleration);
 
-            // 1. Update real-time DSP spectral separation & vocal ducking on both renderers
+            // Resolve Smart DJ mix style once per transition using live telemetry + BPM/key clash.
+            int configuredStyle = ctx != null ? AutoMixPrefs.getMixStyle(ctx) : AutoMixSpectralDsp.STYLE_AUTO;
+            if (state.resolvedStyle < 0) {
+                if (configuredStyle == AutoMixSpectralDsp.STYLE_AUTO) {
+                    float bass = outRenderer != null ? AutoMixSpectralDsp.getRendererBassRatio(outRenderer) : 0f;
+                    float rms = outRenderer != null ? AutoMixSpectralDsp.getRendererRms(outRenderer) : 0f;
+                    boolean clash = state.profile.progressAcceleration > 1.25f || state.profile.compatibilityScore < 0.35f;
+                    state.resolvedStyle = AutoMixSpectralDsp.resolveAutoStyle(bass, rms, clash);
+                } else {
+                    state.resolvedStyle = configuredStyle;
+                }
+                state.echoDelayMs = AutoMixSpectralDsp.computeEchoDelayMs(state.plan.outBpm);
+            }
+
+            // 1. Update real-time Smart DJ DSP (LR4 bass-swap, filter sweep, vocal-formant ducking, echo-out)
             float separation = ctx != null ? (AutoMixPrefs.getSpectralSeparation(ctx) / 100.0f) : 0.70f;
             int fadeCurve = ctx != null ? AutoMixPrefs.getFadeCurve(ctx) : AutoMixPrefs.CURVE_EQUAL_POWER;
+            boolean duckVocals = ctx == null || AutoMixPrefs.isProtectVocalsEnabled(ctx);
             if (outRenderer != null) {
                 state.lastOutRenderer = outRenderer;
-                AutoMixSpectralDsp.setRendererMixState(
-                        outRenderer, AutoMixSpectralDsp.ROLE_OUTGOING, progress, separation, fadeCurve);
+                AutoMixSpectralDsp.setRendererSmartDjState(
+                        outRenderer, AutoMixSpectralDsp.ROLE_OUTGOING, state.resolvedStyle,
+                        progress, separation, fadeCurve, state.echoDelayMs, duckVocals);
             }
             if (inRenderer != null) {
                 state.lastInRenderer = inRenderer;
-                AutoMixSpectralDsp.setRendererMixState(
-                        inRenderer, AutoMixSpectralDsp.ROLE_INCOMING, progress, separation, fadeCurve);
+                AutoMixSpectralDsp.setRendererSmartDjState(
+                        inRenderer, AutoMixSpectralDsp.ROLE_INCOMING, state.resolvedStyle,
+                        progress, separation, fadeCurve, state.echoDelayMs, duckVocals);
             }
             if (!state.loggedTick) {
                 state.loggedTick = true;
-                Log.d(TAG, String.format(
-                        "AutoMix tick active: raw=%.2f accel=%.2f out=%s in=%s",
-                        rawProgress, progress,
+                Log.i(TAG, String.format(
+                        "AutoMix SmartDJ active: style=%d raw=%.2f accel=%.2f echoMs=%.0f out=%s in=%s",
+                        state.resolvedStyle, rawProgress, progress, state.echoDelayMs,
                         outRenderer != null ? outRenderer.getClass().getSimpleName() : "null",
                         inRenderer != null ? inRenderer.getClass().getSimpleName() : "null"));
             }
@@ -285,7 +315,6 @@ public final class AutoMixController {
                     ? AutoMixMath.SpeedPair.UNITY
                     : AutoMixMath.speedsAtProgress(state.plan, progress);
 
-            long nowMs = SystemClock.elapsedRealtime();
             boolean changedEnough = Math.abs(speeds.outSpeed - state.lastOutSpeed) >= 0.004f
                     || Math.abs(speeds.inSpeed - state.lastInSpeed) >= 0.004f;
             if (state.modifiedRenderers && !changedEnough && (nowMs - state.lastParamUpdateMs) < 50L) {

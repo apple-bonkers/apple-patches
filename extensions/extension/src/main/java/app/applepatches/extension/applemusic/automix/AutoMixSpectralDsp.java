@@ -2,93 +2,215 @@ package app.applepatches.extension.applemusic.automix;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Real-time 3-band crossover (bass swap) + mid-side center-vocal ducking DSP
- * for stereo PCM16 (encoding=2) and PCM_FLOAT (encoding=4) ExoPlayer buffers.
+ * Real-time stereo/mono PCM DSP engine for AutoMix, upgraded with MaterialTidal's Smart DJ design:
+ * <ul>
+ *   <li>4th-order Linkwitz-Riley (LR4) 2-band bass-swap crossover (~185 Hz).</li>
+ *   <li>Sweeping resonant HPF (outgoing) / LPF (incoming) DJ filters.</li>
+ *   <li>Stereo Mid/Side vocal-formant bandpass ducking (1350 Hz, Q = 0.72).</li>
+ *   <li>Warm BPM-synced stereo ping-pong Echo-Out feedback delay tail (3.2 kHz LPF damping).</li>
+ *   <li>Soft-clip limiter, per-block parameter smoothing, and cheap non-destructive live telemetry.</li>
+ *   <li>Zero steady-state allocations (per-processor reusable direct buffer & delay line).</li>
+ * </ul>
+ * Supports {@code PCM_16BIT}, {@code PCM_FLOAT}, {@code PCM_24BIT}, and {@code PCM_32BIT} mono/stereo.
  */
 public final class AutoMixSpectralDsp {
     public static final int ROLE_NONE = 0;
     public static final int ROLE_OUTGOING = 1;
     public static final int ROLE_INCOMING = 2;
 
+    public static final int STYLE_AUTO = 0;
+    public static final int STYLE_BASS_SWAP = 1;
+    public static final int STYLE_FILTER_SWEEP = 2;
+    public static final int STYLE_ECHO_OUT = 3;
+
     public static final int ENCODING_PCM_16BIT = 2;
     public static final int ENCODING_PCM_FLOAT = 4;
+    public static final int ENCODING_PCM_24BIT = 0x20000000;
+    public static final int ENCODING_PCM_32BIT = 0x30000000;
 
-    private static final double LOW_CUTOFF_HZ = 250.0;
-    private static final double HIGH_CUTOFF_HZ = 3200.0;
+    private static final float ECHO_FEEDBACK = 0.50f;
+    private static final float ECHO_LPF_CUTOFF_HZ = 3200f;
+    private static final float SOFT_CLIP_KNEE = 0.90f;
+    private static final float SOFT_CLIP_HEAD = 0.10f;
+    private static final double BUTTERWORTH_Q = 0.7071067811865476;
+    private static final double DEFAULT_BASS_CROSSOVER_HZ = 185.0;
+    private static final String PROCESSOR_CLASS_NAME =
+            "app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor";
 
     public static final class MixState {
         public volatile int role = ROLE_NONE;
+        public volatile int style = STYLE_BASS_SWAP;
         public volatile float progress = 0.0f;
         public volatile float separation = 0.70f;
         public volatile int fadeCurve = 0;
+        public volatile float bassCrossoverHz = (float) DEFAULT_BASS_CROSSOVER_HZ;
+        public volatile float bassGain = 1.0f;
+        public volatile float midHighGain = 1.0f;
+        public volatile float hpfCutoffHz = 20f;
+        public volatile float lpfCutoffHz = 20000f;
+        public volatile float vocalDuck = 0f;
+        public volatile float echoSend = 0f;
+        public volatile float echoDelayMs = 375f;
+        public volatile boolean hasExplicitDsp = false;
+    }
+
+    private static final class Biquad {
+        double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
+        double z1 = 0.0, z2 = 0.0;
+
+        void reset() {
+            z1 = 0.0;
+            z2 = 0.0;
+        }
+
+        void copyCoeffsFrom(Biquad other) {
+            this.b0 = other.b0;
+            this.b1 = other.b1;
+            this.b2 = other.b2;
+            this.a1 = other.a1;
+            this.a2 = other.a2;
+        }
+
+        void setLowPass(double sampleRate, double cutoffHz, double q) {
+            double fc = clampDouble(cutoffHz, 20.0, sampleRate * 0.45);
+            double w0 = 2.0 * Math.PI * fc / sampleRate;
+            double cosW = Math.cos(w0);
+            double sinW = Math.sin(w0);
+            double alpha = sinW / (2.0 * Math.max(0.1, q));
+            double a0 = 1.0 + alpha;
+            b0 = ((1.0 - cosW) * 0.5) / a0;
+            b1 = (1.0 - cosW) / a0;
+            b2 = b0;
+            a1 = (-2.0 * cosW) / a0;
+            a2 = (1.0 - alpha) / a0;
+        }
+
+        void setHighPass(double sampleRate, double cutoffHz, double q) {
+            double fc = clampDouble(cutoffHz, 15.0, sampleRate * 0.45);
+            double w0 = 2.0 * Math.PI * fc / sampleRate;
+            double cosW = Math.cos(w0);
+            double sinW = Math.sin(w0);
+            double alpha = sinW / (2.0 * Math.max(0.1, q));
+            double a0 = 1.0 + alpha;
+            b0 = ((1.0 + cosW) * 0.5) / a0;
+            b1 = (-(1.0 + cosW)) / a0;
+            b2 = b0;
+            a1 = (-2.0 * cosW) / a0;
+            a2 = (1.0 - alpha) / a0;
+        }
+
+        void setBandPass(double sampleRate, double centerHz, double q) {
+            double fc = clampDouble(centerHz, 80.0, sampleRate * 0.42);
+            double w0 = 2.0 * Math.PI * fc / sampleRate;
+            double cosW = Math.cos(w0);
+            double sinW = Math.sin(w0);
+            double alpha = sinW / (2.0 * Math.max(0.1, q));
+            double a0 = 1.0 + alpha;
+            b0 = alpha / a0;
+            b1 = 0.0;
+            b2 = -alpha / a0;
+            a1 = (-2.0 * cosW) / a0;
+            a2 = (1.0 - alpha) / a0;
+        }
+
+        float process(float x) {
+            double out = b0 * x + z1;
+            z1 = b1 * x - a1 * out + z2;
+            z2 = b2 * x - a2 * out;
+            return (float) out;
+        }
     }
 
     public static final class ProcessorState {
-        private int configuredSampleRate = -1;
-        // 2nd-order Butterworth coefficients for low-pass (250 Hz) and high-pass (3200 Hz)
-        private float lpB0, lpB1, lpB2, lpA1, lpA2;
-        private float hpB0, hpB1, hpB2, hpA1, hpA2;
+        public volatile float liveRms = 0f;
+        public volatile float liveBassRatio = 0f;
+        public volatile boolean echoTailActive = false;
 
-        // Per-channel filter histories (L=0, R=1)
-        private final float[] lpX1 = new float[2];
-        private final float[] lpX2 = new float[2];
-        private final float[] lpY1 = new float[2];
-        private final float[] lpY2 = new float[2];
-
-        private final float[] hpX1 = new float[2];
-        private final float[] hpX2 = new float[2];
-        private final float[] hpY1 = new float[2];
-        private final float[] hpY2 = new float[2];
+        private float telemetryLp = 0f;
+        private int lastSampleRate = -1;
         private ByteBuffer scratchBuffer;
 
-        ByteBuffer ensureScratch(int capacity) {
-            if (scratchBuffer == null || scratchBuffer.capacity() < capacity) {
-                scratchBuffer = ByteBuffer.allocateDirect(Math.max(capacity, 16384))
+        // Linkwitz-Riley 4th-order (2 cascaded Butterworth biquads) crossover
+        private final Biquad lrLp1L = new Biquad();
+        private final Biquad lrLp2L = new Biquad();
+        private final Biquad lrLp1R = new Biquad();
+        private final Biquad lrLp2R = new Biquad();
+        private final Biquad lrHp1L = new Biquad();
+        private final Biquad lrHp2L = new Biquad();
+        private final Biquad lrHp1R = new Biquad();
+        private final Biquad lrHp2R = new Biquad();
+
+        // Sweeping resonant HPF/LPF filter
+        private final Biquad sweepFilterL = new Biquad();
+        private final Biquad sweepFilterR = new Biquad();
+
+        // Mid/Side vocal-formant bandpass (1350 Hz, Q = 0.72)
+        private final Biquad vocalBpMid = new Biquad();
+
+        // Parameter smoothing
+        private boolean smoothedInitialized = false;
+        private int lastRole = ROLE_NONE;
+        private float smoothBassGain = 1.0f;
+        private float smoothMidHighGain = 1.0f;
+        private float smoothVocalDuck = 0f;
+        private float smoothEchoSend = 0f;
+        private float lastEchoDelayMs = 375f;
+
+        // Echo-Out stereo ping-pong circular delay line
+        private float[] delayL;
+        private float[] delayR;
+        private int delayWriteIdx = 0;
+        private int delaySampleRate = 0;
+        private float echoLpL = 0f;
+        private float echoLpR = 0f;
+
+        ByteBuffer ensureScratch(int byteCount) {
+            if (scratchBuffer == null || scratchBuffer.capacity() < byteCount) {
+                scratchBuffer = ByteBuffer.allocateDirect(Math.max(byteCount, 16384))
                         .order(ByteOrder.LITTLE_ENDIAN);
             }
             scratchBuffer.clear();
+            scratchBuffer.limit(byteCount);
             return scratchBuffer;
         }
 
-        public void resetFilters() {
-            for (int ch = 0; ch < 2; ch++) {
-                lpX1[ch] = lpX2[ch] = lpY1[ch] = lpY2[ch] = 0.0f;
-                hpX1[ch] = hpX2[ch] = hpY1[ch] = hpY2[ch] = 0.0f;
+        private void ensureDelayLine(int sampleRate) {
+            if (delayL == null || delaySampleRate != sampleRate) {
+                int cap = Math.max(1024, Math.min(sampleRate, 96000));
+                delayL = new float[cap];
+                delayR = new float[cap];
+                delayWriteIdx = 0;
+                delaySampleRate = sampleRate;
+                echoLpL = 0f;
+                echoLpR = 0f;
             }
         }
 
-        void ensureCoefficients(int sampleRate) {
-            if (sampleRate <= 0 || sampleRate == configuredSampleRate) return;
-            configuredSampleRate = sampleRate;
-            resetFilters();
-
-            double sr = sampleRate;
-            // Low-pass @ 250 Hz, Q = 1/sqrt(2)
-            double w0Lp = 2.0 * Math.PI * Math.min(LOW_CUTOFF_HZ, sr * 0.4) / sr;
-            double cosLp = Math.cos(w0Lp);
-            double alphaLp = Math.sin(w0Lp) / Math.sqrt(2.0);
-            double a0Lp = 1.0 + alphaLp;
-            lpB0 = (float) (((1.0 - cosLp) * 0.5) / a0Lp);
-            lpB1 = (float) ((1.0 - cosLp) / a0Lp);
-            lpB2 = lpB0;
-            lpA1 = (float) ((-2.0 * cosLp) / a0Lp);
-            lpA2 = (float) ((1.0 - alphaLp) / a0Lp);
-
-            // High-pass @ 3200 Hz, Q = 1/sqrt(2)
-            double w0Hp = 2.0 * Math.PI * Math.min(HIGH_CUTOFF_HZ, sr * 0.45) / sr;
-            double cosHp = Math.cos(w0Hp);
-            double alphaHp = Math.sin(w0Hp) / Math.sqrt(2.0);
-            double a0Hp = 1.0 + alphaHp;
-            hpB0 = (float) (((1.0 + cosHp) * 0.5) / a0Hp);
-            hpB1 = (float) (-(1.0 + cosHp) / a0Hp);
-            hpB2 = hpB0;
-            hpA1 = (float) ((-2.0 * cosHp) / a0Hp);
-            hpA2 = (float) ((1.0 - alphaHp) / a0Hp);
+        public void resetFilters() {
+            lrLp1L.reset(); lrLp2L.reset(); lrLp1R.reset(); lrLp2R.reset();
+            lrHp1L.reset(); lrHp2L.reset(); lrHp1R.reset(); lrHp2R.reset();
+            sweepFilterL.reset(); sweepFilterR.reset();
+            vocalBpMid.reset();
+            smoothedInitialized = false;
+            lastRole = ROLE_NONE;
+            smoothBassGain = 1.0f;
+            smoothMidHighGain = 1.0f;
+            smoothVocalDuck = 0f;
+            smoothEchoSend = 0f;
+            lastEchoDelayMs = 375f;
+            echoLpL = 0f;
+            echoLpR = 0f;
+            echoTailActive = false;
+            delayWriteIdx = 0;
+            telemetryLp = 0f;
+            if (delayL != null) Arrays.fill(delayL, 0f);
+            if (delayR != null) Arrays.fill(delayR, 0f);
         }
     }
 
@@ -100,8 +222,8 @@ public final class AutoMixSpectralDsp {
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, ProcessorState> PROCESSOR_STATES =
             Collections.synchronizedMap(new WeakHashMap<>());
-    private static final String PROCESSOR_CLASS_NAME =
-            "app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor";
+    private static final Map<Object, float[]> RENDERER_TELEMETRY =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private AutoMixSpectralDsp() {}
 
@@ -153,12 +275,45 @@ public final class AutoMixSpectralDsp {
         return renderer;
     }
 
+    public static float getRendererBassRatio(Object renderer) {
+        float[] t = renderer != null ? RENDERER_TELEMETRY.get(renderer) : null;
+        return t != null ? t[1] : 0f;
+    }
+
+    public static float getRendererRms(Object renderer) {
+        float[] t = renderer != null ? RENDERER_TELEMETRY.get(renderer) : null;
+        return t != null ? t[0] : 0f;
+    }
+
+    public static int resolveAutoStyle(float bassRatio, float rms, boolean bpmOrKeyClash) {
+        if (bpmOrKeyClash) return STYLE_ECHO_OUT;
+        if (bassRatio > 0.35f || (rms > 0.18f && bassRatio > 0.25f)) return STYLE_BASS_SWAP;
+        return STYLE_FILTER_SWEEP;
+    }
+
+    public static float computeEchoDelayMs(double bpm) {
+        if (!Double.isFinite(bpm) || bpm < 60.0) return 375f;
+        return clampFloat((float) (45000.0 / bpm), 220f, 560f);
+    }
+
     public static void setRendererMixState(
             Object renderer,
             int role,
             float progress,
             float separation,
             int fadeCurve) {
+        setRendererSmartDjState(renderer, role, STYLE_BASS_SWAP, progress, separation, fadeCurve, 375f, true);
+    }
+
+    public static void setRendererSmartDjState(
+            Object renderer,
+            int role,
+            int resolvedStyle,
+            float progress,
+            float separation,
+            int fadeCurve,
+            float echoDelayMs,
+            boolean duckVocals) {
         if (renderer == null) return;
         if (role == ROLE_NONE) {
             RENDERER_MIX_STATES.remove(renderer);
@@ -169,10 +324,59 @@ public final class AutoMixSpectralDsp {
             state = new MixState();
             RENDERER_MIX_STATES.put(renderer, state);
         }
+        float t = AutoMixMath.shapedProgress(progress, fadeCurve);
+        float sep = clamp01(separation);
         state.role = role;
-        state.progress = Math.max(0.0f, Math.min(1.0f, progress));
-        state.separation = Math.max(0.0f, Math.min(1.0f, separation));
+        state.style = resolvedStyle;
+        state.progress = clamp01(progress);
+        state.separation = sep;
         state.fadeCurve = fadeCurve;
+        state.bassCrossoverHz = (float) DEFAULT_BASS_CROSSOVER_HZ;
+        state.echoDelayMs = clampFloat(echoDelayMs, 150f, 750f);
+        state.midHighGain = 1.0f;
+        state.hasExplicitDsp = true;
+
+        if (role == ROLE_OUTGOING) {
+            switch (resolvedStyle) {
+                case STYLE_ECHO_OUT:
+                    state.bassGain = 1.0f - sep * (float) smoothstep(0.05, 0.35, t);
+                    state.hpfCutoffHz = expSweep(30f, 1600f, (float) smoothstep(0.10, 0.65, t));
+                    state.echoSend = t < 0.56f ? sep * 0.58f * (float) smoothstep(0.10, 0.42, t) : 0f;
+                    break;
+                case STYLE_FILTER_SWEEP:
+                    state.bassGain = 1.0f - sep * (float) smoothstep(0.18, 0.65, t);
+                    state.hpfCutoffHz = expSweep(25f, 2400f, (float) smoothstep(0.08, 0.95, t));
+                    state.echoSend = 0f;
+                    break;
+                case STYLE_BASS_SWAP:
+                default:
+                    state.bassGain = 1.0f - sep * (float) smoothstep(0.34, 0.58, t);
+                    state.hpfCutoffHz = expSweep(25f, 420f, (float) smoothstep(0.55, 1.0, t));
+                    state.echoSend = 0f;
+                    break;
+            }
+            state.lpfCutoffHz = 20000f;
+            state.vocalDuck = duckVocals ? sep * 0.72f * (float) smoothstep(0.35, 0.85, t) : 0f;
+        } else {
+            switch (resolvedStyle) {
+                case STYLE_ECHO_OUT:
+                    state.bassGain = (1.0f - sep) + sep * (float) smoothstep(0.18, 0.45, t);
+                    state.lpfCutoffHz = expSweep(2800f, 19500f, (float) smoothstep(0.0, 0.42, t));
+                    break;
+                case STYLE_FILTER_SWEEP:
+                    state.bassGain = (1.0f - sep) + sep * (float) smoothstep(0.32, 0.78, t);
+                    state.lpfCutoffHz = expSweep(900f, 19500f, (float) smoothstep(0.0, 0.85, t));
+                    break;
+                case STYLE_BASS_SWAP:
+                default:
+                    state.bassGain = (1.0f - sep) + sep * (float) smoothstep(0.44, 0.66, t);
+                    state.lpfCutoffHz = expSweep(4500f, 19500f, (float) smoothstep(0.0, 0.55, t));
+                    break;
+            }
+            state.hpfCutoffHz = 20f;
+            state.echoSend = 0f;
+            state.vocalDuck = duckVocals ? sep * 0.60f * (float) (1.0 - smoothstep(0.48, 0.82, t)) : 0f;
+        }
     }
 
     public static void clearRendererMixState(Object renderer) {
@@ -182,9 +386,26 @@ public final class AutoMixSpectralDsp {
     }
 
     public static boolean isSupportedFormat(int sampleRate, int channelCount, int encoding) {
-        return sampleRate > 0
-                && channelCount == 2
-                && (encoding == ENCODING_PCM_16BIT || encoding == ENCODING_PCM_FLOAT);
+        if (channelCount != 1 && channelCount != 2) return false;
+        if (sampleRate < 8000 || sampleRate > 192000) return false;
+        return encoding == ENCODING_PCM_16BIT
+                || encoding == ENCODING_PCM_FLOAT
+                || encoding == ENCODING_PCM_24BIT
+                || encoding == ENCODING_PCM_32BIT;
+    }
+
+    private static int bytesPerSample(int encoding) {
+        switch (encoding) {
+            case ENCODING_PCM_16BIT:
+                return 2;
+            case ENCODING_PCM_24BIT:
+                return 3;
+            case ENCODING_PCM_FLOAT:
+            case ENCODING_PCM_32BIT:
+                return 4;
+            default:
+                return 0;
+        }
     }
 
     public static void onFlush(Object processor) {
@@ -197,8 +418,8 @@ public final class AutoMixSpectralDsp {
     }
 
     /**
-     * Processes input PCM if the owning renderer is currently in an active AutoMix crossfade.
-     * Returns null for zero-copy passthrough when idle or disabled.
+     * Processes input PCM if the owning renderer is in an active AutoMix transition or echo tail.
+     * Always samples cheap non-destructive RMS/bass telemetry when idle so Auto style stays informed.
      */
     public static ByteBuffer processInput(
             Object processor,
@@ -211,10 +432,6 @@ public final class AutoMixSpectralDsp {
 
         Object renderer = getRendererForProcessor(processor);
         if (renderer == null) return null;
-        MixState mix = RENDERER_MIX_STATES.get(renderer);
-        if (mix == null || mix.role == ROLE_NONE || mix.separation <= 0.01f) {
-            return null;
-        }
 
         ProcessorState ps = PROCESSOR_STATES.get(processor);
         if (ps == null) {
@@ -222,19 +439,51 @@ public final class AutoMixSpectralDsp {
             PROCESSOR_STATES.put(processor, ps);
         }
 
-        ByteBuffer out = ps.ensureScratch(input.remaining());
-        int startPos = input.position();
-        out.put(input);
-        out.flip();
-        input.position(startPos);
+        int bps = bytesPerSample(encoding);
+        int frameSize = bps * channelCount;
+        int frameCount = input.remaining() / frameSize;
+        if (frameCount <= 0) return null;
 
-        processBufferInPlace(out, ps, sampleRate, encoding, mix.role, mix.progress, mix.separation, mix.fadeCurve);
+        updateTelemetry(ps, renderer, input, encoding, sampleRate, channelCount, frameSize, frameCount);
+
+        MixState mix = RENDERER_MIX_STATES.get(renderer);
+        boolean needsEcho = (mix != null && mix.echoSend > 0.01f) || ps.echoTailActive;
+        boolean active = mix != null && mix.role != ROLE_NONE && mix.separation > 0.01f;
+        if (!active && !needsEcho) {
+            return null;
+        }
+
+        if (ps.lastSampleRate != sampleRate) {
+            ps.resetFilters();
+            ps.lastSampleRate = sampleRate;
+        }
+
+        int totalBytes = frameCount * frameSize;
+        ByteBuffer out = ps.ensureScratch(totalBytes);
+        int startPos = input.position();
+        out.put(input.duplicate().limit(startPos + totalBytes));
+        out.flip();
+        input.position(startPos + totalBytes);
+
+        if (mix != null && mix.hasExplicitDsp) {
+            processSmartDjInPlace(out, ps, sampleRate, channelCount, encoding, mix, needsEcho);
+        } else if (mix != null) {
+            processBufferInPlace(out, ps, sampleRate, encoding, mix.role, mix.progress, mix.separation, mix.fadeCurve);
+        } else {
+            // Drain lingering echo tail smoothly to zero after role clears.
+            MixState tail = new MixState();
+            tail.role = ROLE_OUTGOING;
+            tail.echoSend = 0f;
+            tail.echoDelayMs = ps.lastEchoDelayMs;
+            processSmartDjInPlace(out, ps, sampleRate, channelCount, encoding, tail, true);
+        }
         out.position(0);
+        out.limit(totalBytes);
         return out;
     }
 
     /**
-     * Core in-place DSP routine (directly unit-tested on JVM).
+     * Legacy helper kept for existing JVM unit tests; routes through the LR4 + vocal-formant engine.
      */
     public static void processBufferInPlace(
             ByteBuffer buffer,
@@ -246,110 +495,335 @@ public final class AutoMixSpectralDsp {
             float separation,
             int fadeCurve) {
         if (buffer == null || ps == null || role == ROLE_NONE || separation <= 0.01f) return;
-        ps.ensureCoefficients(sampleRate);
-
+        MixState state = new MixState();
         float p = AutoMixMath.shapedProgress(rawProgress, fadeCurve);
-        float sep = Math.max(0.0f, Math.min(1.0f, separation));
-
-        // Compute band gains for outgoing vs incoming bass swap + center-vocal ducking
-        float lowGain;
-        float midSideCenterGain;
-        float highGain;
-
+        float sep = clamp01(separation);
+        state.role = role;
+        state.style = STYLE_BASS_SWAP;
+        state.progress = p;
+        state.separation = sep;
+        state.fadeCurve = fadeCurve;
+        state.bassCrossoverHz = (float) DEFAULT_BASS_CROSSOVER_HZ;
+        state.midHighGain = 1.0f;
         if (role == ROLE_OUTGOING) {
-            // Outgoing drops bass early (by progress 0.60) and ducks center vocals smoothly
             float bassFade = Math.min(1.0f, p / 0.60f);
-            lowGain = 1.0f - sep * 0.90f * bassFade;
-            midSideCenterGain = 1.0f - sep * 0.65f * p;
-            highGain = 1.0f - sep * 0.20f * p;
+            state.bassGain = 1.0f - sep * 0.90f * bassFade;
+            state.vocalDuck = sep * 0.65f * p;
+            state.hpfCutoffHz = expSweep(25f, 420f, (float) smoothstep(0.55, 1.0, p));
         } else {
-            // Incoming holds bass back until midpoint (0.42 -> 0.85), while mids/highs enter cleanly
             float bassEnter = p <= 0.42f ? 0.0f : Math.min(1.0f, (p - 0.42f) / 0.43f);
-            lowGain = (1.0f - sep * 0.85f) + sep * 0.85f * bassEnter;
-            float earlyDuck = 1.0f - p;
-            midSideCenterGain = 1.0f - sep * 0.35f * earlyDuck;
-            highGain = 1.0f;
+            state.bassGain = (1.0f - sep * 0.85f) + sep * 0.85f * bassEnter;
+            state.vocalDuck = sep * 0.35f * (1.0f - p);
+            state.lpfCutoffHz = expSweep(4500f, 19500f, (float) smoothstep(0.0, 0.55, p));
+        }
+        processSmartDjInPlace(buffer, ps, sampleRate, 2, encoding, state, false);
+    }
+
+    static void processSmartDjInPlace(
+            ByteBuffer buffer,
+            ProcessorState ps,
+            int sampleRate,
+            int channelCount,
+            int encoding,
+            MixState params,
+            boolean needsEcho) {
+        int bps = bytesPerSample(encoding);
+        int frameSize = bps * channelCount;
+        int basePos = buffer.position();
+        int frameCount = buffer.remaining() / frameSize;
+        if (frameCount <= 0) return;
+
+        if (ps.lastSampleRate != sampleRate) {
+            ps.resetFilters();
+            ps.lastSampleRate = sampleRate;
+        }
+
+        float targetBg = clamp01(params.bassGain);
+        float targetHg = clamp01(params.midHighGain);
+        float targetVd = clamp01(params.vocalDuck);
+        float targetEs = clamp01(params.echoSend);
+
+        if (!ps.smoothedInitialized || ps.lastRole != params.role) {
+            ps.smoothBassGain = targetBg;
+            ps.smoothMidHighGain = targetHg;
+            ps.smoothVocalDuck = targetVd;
+            ps.smoothEchoSend = targetEs;
+            ps.smoothedInitialized = true;
+            ps.lastRole = params.role;
+        }
+
+        boolean useCrossover = Math.abs(targetBg - 1.0f) > 0.005f
+                || Math.abs(targetHg - 1.0f) > 0.005f
+                || Math.abs(ps.smoothBassGain - 1.0f) > 0.005f
+                || Math.abs(ps.smoothMidHighGain - 1.0f) > 0.005f;
+        if (useCrossover) {
+            double fc = clampDouble(params.bassCrossoverHz, 60.0, 400.0);
+            ps.lrLp1L.setLowPass(sampleRate, fc, BUTTERWORTH_Q);
+            ps.lrLp2L.copyCoeffsFrom(ps.lrLp1L);
+            ps.lrLp1R.copyCoeffsFrom(ps.lrLp1L);
+            ps.lrLp2R.copyCoeffsFrom(ps.lrLp1L);
+
+            ps.lrHp1L.setHighPass(sampleRate, fc, BUTTERWORTH_Q);
+            ps.lrHp2L.copyCoeffsFrom(ps.lrHp1L);
+            ps.lrHp1R.copyCoeffsFrom(ps.lrHp1L);
+            ps.lrHp2R.copyCoeffsFrom(ps.lrHp1L);
+        }
+
+        boolean useHpf = (params.role == ROLE_OUTGOING) && params.hpfCutoffHz > 30f;
+        boolean useLpf = (params.role == ROLE_INCOMING) && params.lpfCutoffHz < sampleRate * 0.42f;
+        if (useHpf) {
+            ps.sweepFilterL.setHighPass(sampleRate, params.hpfCutoffHz, 0.85);
+            ps.sweepFilterR.copyCoeffsFrom(ps.sweepFilterL);
+        } else if (useLpf) {
+            ps.sweepFilterL.setLowPass(sampleRate, params.lpfCutoffHz, 0.80);
+            ps.sweepFilterR.copyCoeffsFrom(ps.sweepFilterL);
+        }
+
+        boolean useVocalDuck = (channelCount == 2)
+                && (targetVd > 0.01f || ps.smoothVocalDuck > 0.01f);
+        if (useVocalDuck) {
+            ps.vocalBpMid.setBandPass(sampleRate, 1350.0, 0.72);
+        }
+
+        int delaySamples = 0;
+        float echoAlpha = 0f;
+        if (needsEcho) {
+            ps.ensureDelayLine(sampleRate);
+            ps.lastEchoDelayMs = clampFloat(params.echoDelayMs, 150f, 750f);
+            int maxDelay = ps.delayL.length - 1;
+            delaySamples = Math.max(1, Math.min(maxDelay, Math.round((ps.lastEchoDelayMs * sampleRate) / 1000f)));
+            echoAlpha = (float) (1.0 - Math.exp(-2.0 * Math.PI * ECHO_LPF_CUTOFF_HZ / sampleRate));
         }
 
         ByteBuffer buf = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        int pos = buf.position();
-        int limit = buf.limit();
+        float invFrames = 1.0f / Math.max(1, frameCount);
 
-        if (encoding == ENCODING_PCM_16BIT) {
-            for (int i = pos; i + 3 < limit; i += 4) {
-                float inL = buf.getShort(i) / 32768.0f;
-                float inR = buf.getShort(i + 2) / 32768.0f;
+        float bassStep = (targetBg - ps.smoothBassGain) * invFrames;
+        float hiStep = (targetHg - ps.smoothMidHighGain) * invFrames;
+        float vocalStep = (targetVd - ps.smoothVocalDuck) * invFrames;
+        float echoStep = (targetEs - ps.smoothEchoSend) * invFrames;
 
-                float lowL = biquadLp(ps, 0, inL);
-                float lowR = biquadLp(ps, 1, inR);
-                float highL = biquadHp(ps, 0, inL);
-                float highR = biquadHp(ps, 1, inR);
-                float midBandL = inL - lowL - highL;
-                float midBandR = inR - lowR - highR;
+        float bg = ps.smoothBassGain;
+        float hg = ps.smoothMidHighGain;
+        float vd = ps.smoothVocalDuck;
+        float es = ps.smoothEchoSend;
+        double maxTailEnergy = 0.0;
 
-                // Mid-side decomposition of the vocal/mid band
-                float midCenter = 0.5f * (midBandL + midBandR) * midSideCenterGain;
-                float midSide = 0.5f * (midBandL - midBandR);
+        for (int f = 0; f < frameCount; f++) {
+            int off = basePos + f * frameSize;
+            float l = readSample(buf, off, encoding);
+            float r = (channelCount == 2) ? readSample(buf, off + bps, encoding) : l;
 
-                float outL = lowL * lowGain + (midCenter + midSide) + highL * highGain;
-                float outR = lowR * lowGain + (midCenter - midSide) + highR * highGain;
+            bg += bassStep;
+            hg += hiStep;
+            vd += vocalStep;
+            es += echoStep;
 
-                buf.putShort(i, floatToPcm16(outL));
-                buf.putShort(i + 2, floatToPcm16(outR));
+            // 1. LR4 2-band bass crossover
+            if (useCrossover) {
+                float lowL = ps.lrLp2L.process(ps.lrLp1L.process(l));
+                float hiL = ps.lrHp2L.process(ps.lrHp1L.process(l));
+                l = lowL * bg + hiL * hg;
+                if (channelCount == 2) {
+                    float lowR = ps.lrLp2R.process(ps.lrLp1R.process(r));
+                    float hiR = ps.lrHp2R.process(ps.lrHp1R.process(r));
+                    r = lowR * bg + hiR * hg;
+                } else {
+                    r = l;
+                }
             }
-        } else if (encoding == ENCODING_PCM_FLOAT) {
-            for (int i = pos; i + 7 < limit; i += 8) {
-                float inL = buf.getFloat(i);
-                float inR = buf.getFloat(i + 4);
 
-                float lowL = biquadLp(ps, 0, inL);
-                float lowR = biquadLp(ps, 1, inR);
-                float highL = biquadHp(ps, 0, inL);
-                float highR = biquadHp(ps, 1, inR);
-                float midBandL = inL - lowL - highL;
-                float midBandR = inR - lowR - highR;
-
-                float midCenter = 0.5f * (midBandL + midBandR) * midSideCenterGain;
-                float midSide = 0.5f * (midBandL - midBandR);
-
-                float outL = clampFloat(lowL * lowGain + (midCenter + midSide) + highL * highGain);
-                float outR = clampFloat(lowR * lowGain + (midCenter - midSide) + highR * highGain);
-
-                buf.putFloat(i, outL);
-                buf.putFloat(i + 4, outR);
+            // 2. Sweeping resonant HPF (outgoing) or LPF (incoming)
+            if (useHpf || useLpf) {
+                l = ps.sweepFilterL.process(l);
+                r = (channelCount == 2) ? ps.sweepFilterR.process(r) : l;
             }
+
+            // 3. Stereo Mid/Side vocal-formant band ducking
+            if (useVocalDuck && vd > 0.005f) {
+                float mid = 0.5f * (l + r);
+                float side = 0.5f * (l - r);
+                float vocalBand = ps.vocalBpMid.process(mid);
+                float midOut = mid - vd * vocalBand;
+                l = midOut + side;
+                r = midOut - side;
+            }
+
+            // 4. Warm stereo ping-pong Echo-Out feedback delay
+            if (needsEcho) {
+                int cap = ps.delayL.length;
+                int readIdx = ps.delayWriteIdx - delaySamples;
+                if (readIdx < 0) readIdx += cap;
+                float wetL = ps.delayL[readIdx];
+                float wetR = ps.delayR[readIdx];
+
+                float fbL = l * es + wetR * ECHO_FEEDBACK;
+                float fbR = r * es + wetL * ECHO_FEEDBACK;
+                ps.echoLpL += echoAlpha * (fbL - ps.echoLpL);
+                ps.echoLpR += echoAlpha * (fbR - ps.echoLpR);
+
+                ps.delayL[ps.delayWriteIdx] = ps.echoLpL;
+                ps.delayR[ps.delayWriteIdx] = ps.echoLpR;
+                ps.delayWriteIdx++;
+                if (ps.delayWriteIdx >= cap) ps.delayWriteIdx = 0;
+
+                l += wetL * 0.65f;
+                r += wetR * 0.65f;
+
+                double e = Math.max(Math.abs(wetL), Math.abs(wetR));
+                if (e > maxTailEnergy) maxTailEnergy = e;
+            }
+
+            writeSample(buf, off, l, encoding);
+            if (channelCount == 2) {
+                writeSample(buf, off + bps, r, encoding);
+            }
+        }
+
+        ps.smoothBassGain = targetBg;
+        ps.smoothMidHighGain = targetHg;
+        ps.smoothVocalDuck = targetVd;
+        ps.smoothEchoSend = targetEs;
+
+        if (needsEcho) {
+            ps.echoTailActive = targetEs > 0.01f || maxTailEnergy > 1e-4;
         }
     }
 
-    private static float biquadLp(ProcessorState ps, int ch, float x) {
-        float y = ps.lpB0 * x + ps.lpB1 * ps.lpX1[ch] + ps.lpB2 * ps.lpX2[ch]
-                - ps.lpA1 * ps.lpY1[ch] - ps.lpA2 * ps.lpY2[ch];
-        ps.lpX2[ch] = ps.lpX1[ch];
-        ps.lpX1[ch] = x;
-        ps.lpY2[ch] = ps.lpY1[ch];
-        ps.lpY1[ch] = y;
-        return y;
+    private static void updateTelemetry(
+            ProcessorState state,
+            Object renderer,
+            ByteBuffer input,
+            int encoding,
+            int sampleRate,
+            int channelCount,
+            int frameSize,
+            int frameCount) {
+        ByteBuffer dup = input.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int basePos = dup.position();
+        int bps = bytesPerSample(encoding);
+        float alpha = (float) (1.0 - Math.exp(-2.0 * Math.PI * 200.0 / Math.max(1000.0, sampleRate / 8.0)));
+        float lp = state.telemetryLp;
+
+        double totalSum = 0.0;
+        double bassSum = 0.0;
+        int samples = 0;
+
+        for (int f = 0; f < frameCount; f += 8) {
+            int off = basePos + f * frameSize;
+            float l = readSample(dup, off, encoding);
+            float r = (channelCount == 2) ? readSample(dup, off + bps, encoding) : l;
+            float m = 0.5f * (l + r);
+            lp += alpha * (m - lp);
+            totalSum += m * m;
+            bassSum += lp * lp;
+            samples++;
+        }
+        state.telemetryLp = lp;
+        if (samples > 0) {
+            float rms = (float) Math.sqrt(totalSum / samples);
+            float bassRatio = totalSum > 1e-9 ? clamp01((float) Math.sqrt(bassSum / totalSum)) : 0f;
+            state.liveRms = state.liveRms * 0.7f + clamp01(rms) * 0.3f;
+            state.liveBassRatio = state.liveBassRatio * 0.7f + bassRatio * 0.3f;
+            float[] arr = RENDERER_TELEMETRY.get(renderer);
+            if (arr == null) {
+                arr = new float[2];
+                RENDERER_TELEMETRY.put(renderer, arr);
+            }
+            arr[0] = state.liveRms;
+            arr[1] = state.liveBassRatio;
+        }
     }
 
-    private static float biquadHp(ProcessorState ps, int ch, float x) {
-        float y = ps.hpB0 * x + ps.hpB1 * ps.hpX1[ch] + ps.hpB2 * ps.hpX2[ch]
-                - ps.hpA1 * ps.hpY1[ch] - ps.hpA2 * ps.hpY2[ch];
-        ps.hpX2[ch] = ps.hpX1[ch];
-        ps.hpX1[ch] = x;
-        ps.hpY2[ch] = ps.hpY1[ch];
-        ps.hpY1[ch] = y;
-        return y;
+    private static float readSample(ByteBuffer buf, int offset, int encoding) {
+        switch (encoding) {
+            case ENCODING_PCM_16BIT:
+                return buf.getShort(offset) / 32768.0f;
+            case ENCODING_PCM_FLOAT: {
+                float v = buf.getFloat(offset);
+                return Float.isNaN(v) ? 0f : v;
+            }
+            case ENCODING_PCM_24BIT: {
+                int b0 = buf.get(offset) & 0xFF;
+                int b1 = buf.get(offset + 1) & 0xFF;
+                int b2 = buf.get(offset + 2);
+                return ((b2 << 16) | (b1 << 8) | b0) / 8388608.0f;
+            }
+            case ENCODING_PCM_32BIT:
+                return (float) (buf.getInt(offset) / 2147483648.0);
+            default:
+                return 0f;
+        }
     }
 
-    private static short floatToPcm16(float sample) {
-        int scaled = Math.round(clampFloat(sample) * 32767.0f);
-        if (scaled > 32767) return 32767;
-        if (scaled < -32768) return -32768;
-        return (short) scaled;
+    private static void writeSample(ByteBuffer buf, int offset, float sample, int encoding) {
+        float s = softClip(sample);
+        switch (encoding) {
+            case ENCODING_PCM_16BIT: {
+                int v = Math.round(s * 32767.0f);
+                if (v > 32767) v = 32767;
+                if (v < -32768) v = -32768;
+                buf.putShort(offset, (short) v);
+                break;
+            }
+            case ENCODING_PCM_FLOAT:
+                buf.putFloat(offset, s);
+                break;
+            case ENCODING_PCM_24BIT: {
+                int v = Math.round(s * 8388607.0f);
+                if (v > 8388607) v = 8388607;
+                if (v < -8388608) v = -8388608;
+                buf.put(offset, (byte) (v & 0xFF));
+                buf.put(offset + 1, (byte) ((v >> 8) & 0xFF));
+                buf.put(offset + 2, (byte) ((v >> 16) & 0xFF));
+                break;
+            }
+            case ENCODING_PCM_32BIT: {
+                long v = Math.round(s * 2147483647.0);
+                if (v > Integer.MAX_VALUE) v = Integer.MAX_VALUE;
+                if (v < Integer.MIN_VALUE) v = Integer.MIN_VALUE;
+                buf.putInt(offset, (int) v);
+                break;
+            }
+            default:
+                break;
+        }
     }
 
-    private static float clampFloat(float v) {
-        if (!Float.isFinite(v)) return 0.0f;
-        return Math.max(-1.0f, Math.min(1.0f, v));
+    public static float softClip(float x) {
+        if (Float.isNaN(x) || Float.isInfinite(x)) return 0f;
+        float abs = Math.abs(x);
+        if (abs <= SOFT_CLIP_KNEE) return x;
+        float excess = abs - SOFT_CLIP_KNEE;
+        float compressed = SOFT_CLIP_KNEE + SOFT_CLIP_HEAD * (excess / (excess + SOFT_CLIP_HEAD));
+        return x >= 0f ? Math.min(1f, compressed) : Math.max(-1f, -compressed);
+    }
+
+    private static float expSweep(float startHz, float endHz, float u) {
+        float c = clamp01(u);
+        return (float) (startHz * Math.pow(endHz / Math.max(1f, startHz), c));
+    }
+
+    private static double smoothstep(double edge0, double edge1, double x) {
+        if (edge1 <= edge0) return x >= edge1 ? 1.0 : 0.0;
+        double u = (x - edge0) / (edge1 - edge0);
+        if (u <= 0.0) return 0.0;
+        if (u >= 1.0) return 1.0;
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    private static float clamp01(float v) {
+        if (Float.isNaN(v) || v <= 0f) return 0f;
+        return Math.min(1f, v);
+    }
+
+    private static float clampFloat(float v, float min, float max) {
+        if (Float.isNaN(v)) return min;
+        return Math.max(min, Math.min(max, v));
+    }
+
+    private static double clampDouble(double v, double min, double max) {
+        if (Double.isNaN(v)) return min;
+        return Math.max(min, Math.min(max, v));
     }
 }

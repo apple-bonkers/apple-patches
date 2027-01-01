@@ -219,6 +219,14 @@ final class AutoMixUi {
             );
             amCard.addView(page.separator(), page.sepParams());
 
+            page.addNavigationRow(
+                    amCard,
+                    AutoMixStrings.text(activity, "mix_style_title"),
+                    describeMixStyle(activity),
+                    () -> openMixStylePicker(activity, rebuild[0])
+            );
+            amCard.addView(page.separator(), page.sepParams());
+
             int separation = AutoMixPrefs.getSpectralSeparation(activity);
             page.addSliderRow(
                     amCard,
@@ -320,6 +328,32 @@ final class AutoMixUi {
 
         page.dialog.setOnDismissListener(d -> AutoMixPrefs.syncAppleCrossfadePrefs(activity));
         rebuild[0].run();
+    }
+
+    private static String describeMixStyle(Context ctx) {
+        return switch (AutoMixPrefs.getMixStyle(ctx)) {
+            case AutoMixSpectralDsp.STYLE_BASS_SWAP -> AutoMixStrings.text(ctx, "mix_style_bass_swap");
+            case AutoMixSpectralDsp.STYLE_FILTER_SWEEP -> AutoMixStrings.text(ctx, "mix_style_filter_sweep");
+            case AutoMixSpectralDsp.STYLE_ECHO_OUT -> AutoMixStrings.text(ctx, "mix_style_echo_out");
+            default -> AutoMixStrings.text(ctx, "mix_style_auto");
+        };
+    }
+
+    private static void openMixStylePicker(Activity activity, Runnable onChanged) {
+        String[] choices = new String[]{
+                AutoMixStrings.text(activity, "mix_style_auto"),
+                AutoMixStrings.text(activity, "mix_style_bass_swap"),
+                AutoMixStrings.text(activity, "mix_style_filter_sweep"),
+                AutoMixStrings.text(activity, "mix_style_echo_out")
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle(AutoMixStrings.text(activity, "mix_style_title"))
+                .setSingleChoiceItems(choices, AutoMixPrefs.getMixStyle(activity), (d, which) -> {
+                    AutoMixPrefs.setMixStyle(activity, which);
+                    if (onChanged != null) onChanged.run();
+                })
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private static String describeFadeCurve(Context ctx) {
