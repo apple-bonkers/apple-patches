@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.17.0-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;55 patches total
+> **[v1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.17.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;55 patches total
 <details open>
 <summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;55 patches</summary>
 <br>
@@ -51,7 +51,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [10-band equalizer](#10-band-equalizer) | Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq text import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). |  |
+| [10-band equalizer](#10-band-equalizer) | Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq database browser/import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). Replaces the native Equalizer button under Settings > Audio. |  |
 | [8D audio](#8d-audio) | Adds a pure-Java rotating 8D audio effect with Classic Orbit, Wide Hall, and Gentle Sway presets plus speed, width, reverb, and direction controls under Apple Patches > Audio and the Now Playing audio quality sheet. |  |
 | [Add a song to multiple playlists](#add-a-song-to-multiple-playlists) | Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order. |  |
 | [Android Auto album and artist browsing](#android-auto-album-and-artist-browsing) | Browse a library album or artist in Android Auto and play its songs in order starting at the selected track. |  |

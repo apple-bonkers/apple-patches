@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0-dev.6",
+  "version": "1.17.0-dev.7",
   "patches": [
     {
       "name": "10-band equalizer",
-      "description": "Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq text import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB).",
+      "description": "Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq database browser/import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). Replaces the native Equalizer button under Settings > Audio.",
       "default": false,
       "category": null,
       "compatiblePackages": [

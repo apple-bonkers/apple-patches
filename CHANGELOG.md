@@ -1,3 +1,9 @@
+## [1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* make SettingsDialog frosted glass and move 10-band EQ to main Equalizer row ([2d8bcc1](https://github.com/apple-bonkers/apple-patches/commit/2d8bcc118003cf752b60d1ce8650d5f6cb2040ee))
+
 ## [1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)
 
 ### ✨ New Features

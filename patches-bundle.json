@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T17:57:18",
-  "description": "## [1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)\n\n### ✨ New Features\n\n* replace AutoMix with Crossfade, add AutoEq database browser, and restyle popups ([cc64372](https://github.com/apple-bonkers/apple-patches/commit/cc643723371526e5e5f24f693bebff940b7cc505))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.6/patches-1.17.0-dev.6.mpp",
+  "created_at": "2027-01-01T18:09:23",
+  "description": "## [1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* make SettingsDialog frosted glass and move 10-band EQ to main Equalizer row ([2d8bcc1](https://github.com/apple-bonkers/apple-patches/commit/2d8bcc118003cf752b60d1ce8650d5f6cb2040ee))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.7/patches-1.17.0-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.6"
+  "version": "1.17.0-dev.7"
 }
