@@ -26,6 +26,7 @@ import app.applepatches.extension.applemusic.playback.AudioDucking;
 import app.applepatches.extension.applemusic.playback.BackgroundPlayback;
 import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
+import app.applepatches.extension.applemusic.quality.EightDAudioSettings;
 import app.applepatches.extension.applemusic.quality.SpatialSettings;
 
 import java.lang.ref.WeakReference;
@@ -126,7 +127,8 @@ public final class PatchSettings {
 
     private static boolean hasAudio() {
         return autoMix() || BinauralSettings.available() || SpatialSettings.available()
-                || sing() || backgroundPlayback() || disableAudioDucking();
+                || EightDAudioSettings.available() || sing() || backgroundPlayback()
+                || disableAudioDucking();
     }
 
     private static boolean hasLibrary() {
@@ -193,6 +195,15 @@ public final class PatchSettings {
                 if (SpatialSettings.available()) {
                     addActionRow(audio, SpatialSettings.title(activity), SpatialSettings.summary(activity),
                             () -> SpatialSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (EightDAudioSettings.available()) {
+                    addActionRow(audio, EightDAudioSettings.title(activity), EightDAudioSettings.summary(activity),
+                            () -> EightDAudioSettings.open(activity, () -> {
                                 if (dialog.isShowing()) {
                                     dialog.dismiss();
                                     new Page(activity, lyricsTitle, licenses);

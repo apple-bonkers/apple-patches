@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_eight_d_title">8D Audio</string>
+    <string name="applepatches_eight_d_back">Back</string>
+    <string name="applepatches_eight_d_sheet_header">8D Audio</string>
+    <string name="applepatches_eight_d_enabled">Enable 8D audio</string>
+    <string name="applepatches_eight_d_off">Off</string>
+    <string name="applepatches_eight_d_status_off">Off — audio plays unmodified</string>
+    <string name="applepatches_eight_d_status_active">%1$s · %2$ds orbit</string>
+    <string name="applepatches_eight_d_status_bypass_bit_perfect">Bypassed for USB Bit-Perfect / Direct output</string>
+    <string name="applepatches_eight_d_status_bypass_binaural">Bypassed for Apple pre-rendered binaural / Atmos mix</string>
+    <string name="applepatches_eight_d_section_presets">Preset</string>
+    <string name="applepatches_eight_d_preset_classic_orbit">Classic Orbit</string>
+    <string name="applepatches_eight_d_preset_classic_orbit_desc">Balanced 10-second circular rotation with natural room depth.</string>
+    <string name="applepatches_eight_d_preset_wide_hall">Wide Hall</string>
+    <string name="applepatches_eight_d_preset_wide_hall_desc">Spacious concert-hall reverb with a gentle figure-8 sweep.</string>
+    <string name="applepatches_eight_d_preset_gentle_sway">Gentle Sway</string>
+    <string name="applepatches_eight_d_preset_gentle_sway_desc">Slow, subtle stereo movement for comfortable long listening.</string>
+    <string name="applepatches_eight_d_preset_custom">Custom</string>
+    <string name="applepatches_eight_d_preset_custom_desc">Personalized speed, width, reverb, or direction settings.</string>
+    <string name="applepatches_eight_d_section_direction">Direction</string>
+    <string name="applepatches_eight_d_dir_cw">Clockwise</string>
+    <string name="applepatches_eight_d_dir_ccw">Counter-clockwise</string>
+    <string name="applepatches_eight_d_dir_figure_eight">Auto-alternate (Figure-8)</string>
+    <string name="applepatches_eight_d_section_tuning">Tuning</string>
+    <string name="applepatches_eight_d_speed">Rotation speed</string>
+    <string name="applepatches_eight_d_speed_value">%1$ds / orbit</string>
+    <string name="applepatches_eight_d_width">Orbit width</string>
+    <string name="applepatches_eight_d_reverb">Room / reverb</string>
+</resources>

@@ -379,6 +379,21 @@ final class SingBackendPolicy {
         return 2;
     }
 
+    /**
+     * Prevents playback deadlocks when an already early-promoted window finishes playing while
+     * the inference worker is still busy and the input ring is full.
+     */
+    static boolean shouldPromoteFullInputBypass(
+            boolean hasReady,
+            int readyQueueSize,
+            boolean hasPendingWindow,
+            boolean inputEnded,
+            int inputFrames,
+            int windowFrames) {
+        return !hasReady && readyQueueSize == 0 && !hasPendingWindow
+                && !inputEnded && inputFrames >= windowFrames;
+    }
+
     static FidelityMetrics compareOutputs(float[] reference, float[] candidate) {
         if (reference.length != candidate.length || reference.length == 0) {
             return new FidelityMetrics(1, 0.0, 0.0, Double.POSITIVE_INFINITY, 0.0, Float.POSITIVE_INFINITY, 0f);

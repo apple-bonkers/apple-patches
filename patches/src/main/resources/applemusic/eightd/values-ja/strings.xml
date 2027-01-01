@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_eight_d_title">8Dオーディオ</string>
+    <string name="applepatches_eight_d_back">戻る</string>
+    <string name="applepatches_eight_d_sheet_header">8Dオーディオ</string>
+    <string name="applepatches_eight_d_enabled">8Dオーディオを有効にする</string>
+    <string name="applepatches_eight_d_off">オフ</string>
+    <string name="applepatches_eight_d_status_off">オフ — 元の音声で再生</string>
+    <string name="applepatches_eight_d_status_active">%1$s · %2$d秒 / 1周</string>
+    <string name="applepatches_eight_d_status_bypass_bit_perfect">USBビットパーフェクト / ダイレクト出力のためバイパス中</string>
+    <string name="applepatches_eight_d_status_bypass_binaural">Appleバイノーラル / Atmosミックスのためバイパス中</string>
+    <string name="applepatches_eight_d_section_presets">プリセット</string>
+    <string name="applepatches_eight_d_preset_classic_orbit">クラシックオービット</string>
+    <string name="applepatches_eight_d_preset_classic_orbit_desc">自然な残響を伴う10秒周期の円形ローテーション。</string>
+    <string name="applepatches_eight_d_preset_wide_hall">ワイドホール</string>
+    <string name="applepatches_eight_d_preset_wide_hall_desc">広がりのあるホールリバーブと滑らかな8の字スウィープ。</string>
+    <string name="applepatches_eight_d_preset_gentle_sway">ジェントルスウェイ</string>
+    <string name="applepatches_eight_d_preset_gentle_sway_desc">長時間のリスニングに心地よい、ゆっくり穏やかな左右の動き。</string>
+    <string name="applepatches_eight_d_preset_custom">カスタム</string>
+    <string name="applepatches_eight_d_preset_custom_desc">速度・広がり・リバーブ・方向を個別に調整。</string>
+    <string name="applepatches_eight_d_section_direction">回転方向</string>
+    <string name="applepatches_eight_d_dir_cw">時計回り</string>
+    <string name="applepatches_eight_d_dir_ccw">反時計回り</string>
+    <string name="applepatches_eight_d_dir_figure_eight">自動交互（8の字）</string>
+    <string name="applepatches_eight_d_section_tuning">チューニング</string>
+    <string name="applepatches_eight_d_speed">回転速度</string>
+    <string name="applepatches_eight_d_speed_value">%1$d秒 / 1周</string>
+    <string name="applepatches_eight_d_width">オービット幅</string>
+    <string name="applepatches_eight_d_reverb">ルーム / リバーブ</string>
+</resources>
