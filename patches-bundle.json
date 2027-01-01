@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T12:11:18",
-  "description": "## [1.17.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* prevent DefaultLoadControl crash in Pre-buffer patch ([3bc8d0f](https://github.com/apple-bonkers/apple-patches/commit/3bc8d0f98fe1c160952e799d71a74d8c4363fbba))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.3/patches-1.17.0-dev.3.mpp",
+  "created_at": "2027-01-01T17:22:22",
+  "description": "## [1.17.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2027-01-01)\n\n### ✨ New Features\n\n* port upstream patches through 15dfb01 ([1b6b48b](https://github.com/apple-bonkers/apple-patches/commit/1b6b48b9fac2748508b166b1abae12738c83db13))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.4/patches-1.17.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.3"
+  "version": "1.17.0-dev.4"
 }

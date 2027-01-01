@@ -1,3 +1,9 @@
+## [1.17.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2027-01-01)
+
+### ✨ New Features
+
+* port upstream patches through 15dfb01 ([1b6b48b](https://github.com/apple-bonkers/apple-patches/commit/1b6b48b9fac2748508b166b1abae12738c83db13))
+
 ## [1.17.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2027-01-01)
 
 ### 🐛 Bug Fixes
