@@ -74,7 +74,7 @@ public final class SingPlayback {
         } catch (LinkageError | SecurityException unavailable) {
             // The Java FFT fallback also works without the native scheduling helper.
         }
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND - 1);
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT + 6);
     }
 
     private static native boolean lowerWorkerPriority();
@@ -419,8 +419,11 @@ public final class SingPlayback {
                 leadDrainRemainder = 0;
                 return EMPTY;
             }
-            boolean allowFreeDrain = inputEnded || inputFrames >= windowFrames;
-            int maxFrames = allowFreeDrain ? OUTPUT_FRAMES : Math.min(OUTPUT_FRAMES, outputBudgetFrames);
+            boolean allowFreeDrain = inputEnded;
+            int pacedFrames = (!allowFreeDrain && inputFrames >= windowFrames && outputBudgetFrames <= 0)
+                    ? Math.min(OUTPUT_FRAMES, Math.max(1024, sampleRate / 48))
+                    : outputBudgetFrames;
+            int maxFrames = allowFreeDrain ? OUTPUT_FRAMES : Math.min(OUTPUT_FRAMES, pacedFrames);
             if (maxFrames <= 0) return EMPTY;
 
             output.clear();
@@ -674,7 +677,28 @@ public final class SingPlayback {
                     pendingWindow = null;
                     outputFrame = 0;
                     outputEnd = ready.frames;
+                    return;
                 }
+            }
+
+            if (SingBackendPolicy.shouldPromoteFullInputBypass(
+                    ready != null, readyQueue.size(), pendingWindow != null,
+                    inputEnded, inputFrames, windowFrames)) {
+                deadlineMissCount++;
+                if (deadlineMissCount == 1 || deadlineMissCount % 10 == 0) {
+                    Log.w(TAG, "Vocal separation bypassed full window #" + deadlineMissCount
+                            + " to prevent playback stall (" + channels + "ch @ " + sampleRate + " Hz)");
+                }
+                float[] full = input;
+                input = obtainBuffer();
+                System.arraycopy(full, stepFrames * channels, input, 0, overlapFrames * channels);
+                inputFrames = overlapFrames;
+                Window bypass = new Window(full, stepFrames, SystemClock.elapsedRealtime());
+                bypass.workerDone = true;
+                ready = bypass;
+                outputFrame = 0;
+                outputEnd = bypass.frames;
+                hasFullWindow = true;
             }
         }
 

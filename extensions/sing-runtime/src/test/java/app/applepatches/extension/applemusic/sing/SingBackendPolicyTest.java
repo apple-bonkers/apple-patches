@@ -61,6 +61,16 @@ public final class SingBackendPolicyTest {
     }
 
     @Test
+    public void promotesFullInputBypassOnlyWhenPlaybackWouldOtherwiseStall() {
+        assertTrue(SingBackendPolicy.shouldPromoteFullInputBypass(false, 0, false, false, 100, 100));
+        assertFalse(SingBackendPolicy.shouldPromoteFullInputBypass(true, 0, false, false, 100, 100));
+        assertFalse(SingBackendPolicy.shouldPromoteFullInputBypass(false, 1, false, false, 100, 100));
+        assertFalse(SingBackendPolicy.shouldPromoteFullInputBypass(false, 0, true, false, 100, 100));
+        assertFalse(SingBackendPolicy.shouldPromoteFullInputBypass(false, 0, false, true, 100, 100));
+        assertFalse(SingBackendPolicy.shouldPromoteFullInputBypass(false, 0, false, false, 99, 100));
+    }
+
+    @Test
     public void prefersGpuFreeCpuWhenCpuAlreadyMeetsRealtimeBudget() {
         ProbeResult cpuLow = ProbeResult.success(Backend.CPU_LOW_LOAD, 80, 1500, 1400, 2700, cleanFidelity());
         ProbeResult npu = ProbeResult.success(Backend.NNAPI_NPU, 350, 700, 420, 380, cleanFidelity());
