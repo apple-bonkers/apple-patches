@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T18:43:09",
-  "description": "## [1.17.0-dev.10](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* track resampled frames and scale lyric timer delays for speed sync ([a9e198a](https://github.com/apple-bonkers/apple-patches/commit/a9e198af073c8602031bab9d6f0a00db5ff3b780))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.10/patches-1.17.0-dev.10.mpp",
+  "created_at": "2027-01-01T19:02:32",
+  "description": "## [1.17.0-dev.11](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* sync DefaultAudioSink playback clock and lyrics timer with Speed and pitch presets ([640244b](https://github.com/apple-bonkers/apple-patches/commit/640244b7ba9754ecbec248f08907cb2ebcc6d338))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.11/patches-1.17.0-dev.11.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.10"
+  "version": "1.17.0-dev.11"
 }

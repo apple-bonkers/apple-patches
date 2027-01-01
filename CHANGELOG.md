@@ -1,3 +1,9 @@
+## [1.17.0-dev.11](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* sync DefaultAudioSink playback clock and lyrics timer with Speed and pitch presets ([640244b](https://github.com/apple-bonkers/apple-patches/commit/640244b7ba9754ecbec248f08907cb2ebcc6d338))
+
 ## [1.17.0-dev.10](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)
 
 ### 🐛 Bug Fixes
