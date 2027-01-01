@@ -2,7 +2,6 @@ package app.applepatches.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -16,7 +15,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -171,46 +169,26 @@ private fun BytecodePatchContext.hookAudioSinkClock() {
     }.firstOrNull { it.definingClass == DEFAULT_AUDIO_SINK && it.type == "J" }
     checkNotNull(startMediaTimeUsField) { "Missing startMediaTimeUs field on $DEFAULT_AUDIO_SINK." }
 
+    val origAccess = getPosMethod.accessFlags
+    val nativePosName = "applepatchesNativeGetCurrentPositionUs"
+    val invokeNative = if (AccessFlags.PRIVATE.isSet(origAccess)) "invoke-direct" else "invoke-virtual"
+    getPosMethod.name = nativePosName
     sinkClass.addSpMethod(
-        name = "applepatchesAdjustSpeedPitchPosUs",
-        parameters = listOf("J"),
+        name = "getCurrentPositionUs",
+        parameters = listOf("Z"),
         returnType = "J",
-        registers = 8,
-        accessFlags = AccessFlags.PRIVATE.value,
+        registers = 7,
+        accessFlags = origAccess,
         body = """
+            $invokeNative {p0, p1}, $DEFAULT_AUDIO_SINK->$nativePosName(Z)J
+            move-result-wide v1
             move-object/from16 v0, p0
-            move-wide/from16 v1, p1
             iget-wide v3, p0, $startMediaTimeUsField
             invoke-static/range {v0 .. v4}, $SP_CONTROLLER->adjustSinkPositionUs(Ljava/lang/Object;JJ)J
             move-result-wide v0
             return-wide v0
         """,
     )
-
-    val localCount = getPosMethod.implementation!!.registerCount - 2
-    check(localCount < 16) { "Expected low local registers in $DEFAULT_AUDIO_SINK.getCurrentPositionUs." }
-    val returnIndices = getPosMethod.instructions.indices.filter {
-        getPosMethod.instructions[it].opcode == Opcode.RETURN_WIDE
-    }
-    check(returnIndices.isNotEmpty()) { "Missing return-wide in $DEFAULT_AUDIO_SINK.getCurrentPositionUs." }
-    for (idx in returnIndices.asReversed()) {
-        val regA = (getPosMethod.instructions[idx] as OneRegisterInstruction).registerA
-        check(regA + 1 < 16) { "Wide return register v$regA exceeds 4-bit invoke range." }
-        val rA = getPosMethod.formatRegister(regA)
-        val rB = getPosMethod.formatRegister(regA + 1)
-        // Use replaceInstruction so branches targeting return-wide flow through the position adjuster.
-        getPosMethod.replaceInstruction(
-            idx,
-            "invoke-direct {p0, $rA, $rB}, $DEFAULT_AUDIO_SINK->applepatchesAdjustSpeedPitchPosUs(J)J",
-        )
-        getPosMethod.addInstructions(
-            idx + 1,
-            """
-                move-result-wide $rA
-                return-wide $rA
-            """,
-        )
-    }
 }
 
 private fun BytecodePatchContext.scaleLyricsTimers() {
