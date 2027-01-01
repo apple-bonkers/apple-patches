@@ -322,7 +322,8 @@ public final class LrclibReflection {
 
     static long getPlaybackPositionMs(Object mediaBrowser) {
         if (mediaBrowser == null) return -1L;
-        return asLong(callNoArgs(mediaBrowser, "getCurrentPosition"), -1L);
+        long pos = asLong(callNoArgs(mediaBrowser, "getCurrentPosition"), -1L);
+        return app.applepatches.extension.applemusic.quality.SpeedPitchController.adjustLyricsPositionMs(pos);
     }
 
     static long getPlaybackDurationMs(Object mediaBrowser) {

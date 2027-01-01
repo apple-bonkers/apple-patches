@@ -1,28 +1,35 @@
 package app.applepatches.patches.applemusic
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val SP_PROCESSOR = "Lapp/applepatches/extension/applemusic/quality/SpeedPitchAudioProcessor;"
 private const val SP_CONTROLLER = "Lapp/applepatches/extension/applemusic/quality/SpeedPitchController;"
 private const val SP_BUFFER = "Ljava/nio/ByteBuffer;"
+private const val SP_LYRICS_FRAGMENT = "Lcom/apple/android/music/player/fragment/PlayerLyricsViewFragment;"
+private const val SP_LYRICS_FRAGMENT_PREFIX = "Lcom/apple/android/music/player/fragment/PlayerLyricsViewFragment\$"
 
 private val speedPitchStrings = settingsStrings("speedpitch", "strings")
 
 @Suppress("unused")
 val speedPitchPatch = bytecodePatch(
     name = "Speed and pitch presets",
-    description = "Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet.",
+    description = "Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet. Keeps synced lyrics aligned with the active playback speed.",
     default = false,
 ) {
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, speedPitchStrings)
@@ -42,6 +49,40 @@ val speedPitchPatch = bytecodePatch(
 
         mutableClassDefBy(SP_PROCESSOR).bindSpeedPitchProcessor()
         registerAudioProcessor(SP_PROCESSOR)
+        wrapLyricsPositionReads()
+    }
+}
+
+private fun BytecodePatchContext.wrapLyricsPositionReads() {
+    classDefForEach { classDef ->
+        if (classDef.type != SP_LYRICS_FRAGMENT && !classDef.type.startsWith(SP_LYRICS_FRAGMENT_PREFIX)) {
+            return@classDefForEach
+        }
+        val mutableClass = mutableClassDefBy(classDef.type)
+        for (method in mutableClass.methods) {
+            val impl = method.implementation ?: continue
+            val insns = impl.instructions
+            val hits = mutableListOf<Pair<Int, Int>>()
+            for (i in 0 until insns.size - 1) {
+                val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.name == "getCurrentPosition" && ref.parameterTypes.isEmpty() && ref.returnType == "J") {
+                    val move = insns[i + 1]
+                    if (move.opcode == Opcode.MOVE_RESULT_WIDE && move is OneRegisterInstruction) {
+                        hits.add((i + 2) to move.registerA)
+                    }
+                }
+            }
+            for ((insertAt, regA) in hits.asReversed()) {
+                val regB = regA + 1
+                method.addInstructions(
+                    insertAt,
+                    """
+                        invoke-static/range {v$regA .. v$regB}, $SP_CONTROLLER->adjustLyricsPositionMs(J)J
+                        move-result-wide v$regA
+                    """,
+                )
+            }
+        }
     }
 }
 

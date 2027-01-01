@@ -129,4 +129,27 @@ public class SpeedPitchDspTest {
         assertEquals(frames * 6, out.remaining());
         dsp.flush();
     }
+
+    @Test
+    public void lyricsClockScalesWithSpeedAndReanchorsOnSeek() {
+        SpeedPitchController.resetLyricsClockForTest();
+        try {
+            // 1.25x Nightcore: 1000ms raw -> 1250ms virtual
+            assertEquals(10_000L, SpeedPitchController.adjustLyricsPositionMs(10_000L, 1.25f));
+            assertEquals(11_250L, SpeedPitchController.adjustLyricsPositionMs(11_000L, 1.25f));
+
+            // Mid-song switch to 0.85x Slowed + Reverb keeps continuity
+            assertEquals(12_500L, SpeedPitchController.adjustLyricsPositionMs(12_000L, 0.85f));
+            assertEquals(13_350L, SpeedPitchController.adjustLyricsPositionMs(13_000L, 0.85f));
+
+            // Forward seek (>1500ms jump) re-anchors to raw position
+            assertEquals(60_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 0.85f));
+            assertEquals(60_850L, SpeedPitchController.adjustLyricsPositionMs(61_000L, 0.85f));
+
+            // Back to Normal (1.0x) keeps continuity on the switch tick
+            assertEquals(61_700L, SpeedPitchController.adjustLyricsPositionMs(62_000L, 1.0f));
+        } finally {
+            SpeedPitchController.resetLyricsClockForTest();
+        }
+    }
 }
