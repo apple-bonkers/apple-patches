@@ -1,3 +1,9 @@
+## [1.17.0-dev.15](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.14...v1.17.0-dev.15) (2027-01-01)
+
+### ✨ New Features
+
+* group patches into categories in the patch selector ([543e44b](https://github.com/apple-bonkers/apple-patches/commit/543e44b98a42fb0117c693e95b6dbbd5bccc3618))
+
 ## [1.17.0-dev.14](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)
 
 ### 🐛 Bug Fixes
