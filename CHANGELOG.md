@@ -1,3 +1,13 @@
+## [1.16.0](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0) (2027-01-01)
+
+### ✨ New Features
+
+* add 8D audio patch with presets and tuning controls ([7cf8952](https://github.com/apple-bonkers/apple-patches/commit/7cf89529c5488e79bed326fecc81ac7a524dfa0a))
+
+### 🐛 Bug Fixes
+
+* prevent vocal separation stalls and premature drain bursts ([2e50ff9](https://github.com/apple-bonkers/apple-patches/commit/2e50ff9fba76db2f20ce39bec308a52c90a22705))
+
 ## [1.16.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2027-01-01)
 
 ### 🐛 Bug Fixes
