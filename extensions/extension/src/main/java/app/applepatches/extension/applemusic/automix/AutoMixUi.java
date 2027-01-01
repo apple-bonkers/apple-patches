@@ -55,7 +55,6 @@ final class AutoMixUi {
 
         final boolean[] expandDisableCf = new boolean[]{false};
         final boolean[] expandAdvancedCf = new boolean[]{false};
-        final boolean[] expandDisableAm = new boolean[]{false};
 
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
@@ -75,12 +74,6 @@ final class AutoMixUi {
                     checked -> {
                         AutoMixPrefs.setCrossfadeEnabled(activity, checked);
                         rebuild[0].run();
-                        if (AutoMixModelPolicy.shouldPromptOnCrossfadeEnabled(
-                                checked,
-                                AutoMixPrefs.isCrossfadeAutomatic(activity),
-                                AutoMixModelDownloader.hasInstalledModel(activity))) {
-                            showAutomaticCrossfadeModelPrompt(activity);
-                        }
                     }
             );
             cfCard.addView(page.separator(), page.sepParams());
@@ -94,11 +87,6 @@ final class AutoMixUi {
                     checked -> {
                         AutoMixPrefs.setCrossfadeAutomatic(activity, checked);
                         rebuild[0].run();
-                        if (AutoMixModelPolicy.shouldPromptOnAutomaticCrossfadeEnabled(
-                                checked,
-                                AutoMixModelDownloader.hasInstalledModel(activity))) {
-                            showAutomaticCrossfadeModelPrompt(activity);
-                        }
                     }
             );
             if (!cfAuto) {
@@ -184,176 +172,14 @@ final class AutoMixUi {
                         describeFadeCurve(activity),
                         () -> openFadeCurvePicker(activity, rebuild[0])
                 );
-                cfCard.addView(page.separator(), page.sepParams());
-                page.addNavigationRow(
-                        cfCard,
-                        AutoMixStrings.text(activity, "range_title"),
-                        describeTempoRange(activity),
-                        () -> openTempoRangePicker(activity, rebuild[0])
-                );
             }
-            content.addView(cfCard, page.cardParams());
-
-            // -----------------------------------------------------------------
-            // Section 2: AUTOMIX
-            // -----------------------------------------------------------------
-            content.addView(page.sectionHeader(AutoMixStrings.text(activity, "section_automix")));
-            LinearLayout amCard = page.card();
-
-            page.addSwitchRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "automix_enable"),
-                    AutoMixStrings.text(activity, "automix_enable_summary"),
-                    AutoMixPrefs.isEnabled(activity),
-                    checked -> {
-                        AutoMixPrefs.setEnabled(activity, checked);
-                        rebuild[0].run();
-                        if (AutoMixModelPolicy.shouldPromptOnAutoMixEnabled(
-                                checked,
-                                AutoMixPrefs.hasShownAutoMixModelPrompt(activity),
-                                AutoMixModelDownloader.hasInstalledModel(activity))) {
-                            AutoMixPrefs.setAutoMixModelPromptShown(activity, true);
-                            showAutoMixModelPrompt(activity);
-                        }
-                    }
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            page.addNavigationRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "mix_style_title"),
-                    describeMixStyle(activity),
-                    () -> openMixStylePicker(activity, rebuild[0])
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            int separation = AutoMixPrefs.getSpectralSeparation(activity);
-            page.addSliderRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "spectral_separation"),
-                    AutoMixStrings.text(activity, "spectral_separation_summary", separation),
-                    0,
-                    100,
-                    5,
-                    separation,
-                    value -> {
-                        AutoMixPrefs.setSpectralSeparation(activity, value);
-                        return AutoMixStrings.text(activity, "spectral_separation_summary", value);
-                    }
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            page.addSwitchRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "protect_vocals"),
-                    AutoMixStrings.text(activity, "protect_vocals_summary"),
-                    AutoMixPrefs.isProtectVocalsEnabled(activity),
-                    checked -> AutoMixPrefs.setProtectVocalsEnabled(activity, checked)
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            page.addSwitchRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "beat_matching"),
-                    AutoMixStrings.text(activity, "beat_matching_summary"),
-                    AutoMixPrefs.isBeatMatchingEnabled(activity),
-                    checked -> AutoMixPrefs.setBeatMatchingEnabled(activity, checked)
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            int settleMs = AutoMixPrefs.getSpeedSettleMs(activity);
-            page.addSliderRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "speed_settle_time"),
-                    AutoMixStrings.text(activity, "speed_settle_summary", settleMs),
-                    1000,
-                    10000,
-                    500,
-                    settleMs,
-                    value -> {
-                        AutoMixPrefs.setSpeedSettleMs(activity, value);
-                        return AutoMixStrings.text(activity, "speed_settle_summary", value);
-                    }
-            );
-            amCard.addView(page.separator(), page.sepParams());
-
-            page.addExpandableRow(
-                    amCard,
-                    AutoMixStrings.text(activity, "disable_automix_for"),
-                    expandDisableAm[0],
-                    () -> {
-                        expandDisableAm[0] = !expandDisableAm[0];
-                        rebuild[0].run();
-                    }
-            );
-            if (expandDisableAm[0]) {
-                amCard.addView(page.separator(), page.sepParams());
-                page.addSwitchRow(
-                        amCard,
-                        AutoMixStrings.text(activity, "disable_same_album"),
-                        null,
-                        AutoMixPrefs.isDisableAutoMixSameAlbum(activity),
-                        checked -> AutoMixPrefs.setDisableAutoMixSameAlbum(activity, checked)
-                );
-                amCard.addView(page.separator(), page.sepParams());
-                page.addSwitchRow(
-                        amCard,
-                        AutoMixStrings.text(activity, "disable_short_tracks"),
-                        null,
-                        AutoMixPrefs.isDisableAutoMixShortTracks(activity),
-                        checked -> AutoMixPrefs.setDisableAutoMixShortTracks(activity, checked)
-                );
-                amCard.addView(page.separator(), page.sepParams());
-                page.addSwitchRow(
-                        amCard,
-                        AutoMixStrings.text(activity, "disable_large_bpm"),
-                        null,
-                        AutoMixPrefs.isDisableAutoMixLargeBpm(activity),
-                        checked -> AutoMixPrefs.setDisableAutoMixLargeBpm(activity, checked)
-                );
-                amCard.addView(page.separator(), page.sepParams());
-                page.addSwitchRow(
-                        amCard,
-                        AutoMixStrings.text(activity, "beat_align_title"),
-                        AutoMixStrings.text(activity, "beat_align_summary"),
-                        AutoMixPrefs.isBeatAlignEnabled(activity),
-                        checked -> AutoMixPrefs.setBeatAlignEnabled(activity, checked)
-                );
-            }
-
             LinearLayout.LayoutParams lastCardLp = page.cardParams();
             lastCardLp.bottomMargin = page.dp(24);
-            content.addView(amCard, lastCardLp);
+            content.addView(cfCard, lastCardLp);
         };
 
         page.dialog.setOnDismissListener(d -> AutoMixPrefs.syncAppleCrossfadePrefs(activity));
         rebuild[0].run();
-    }
-
-    private static String describeMixStyle(Context ctx) {
-        return switch (AutoMixPrefs.getMixStyle(ctx)) {
-            case AutoMixSpectralDsp.STYLE_BASS_SWAP -> AutoMixStrings.text(ctx, "mix_style_bass_swap");
-            case AutoMixSpectralDsp.STYLE_FILTER_SWEEP -> AutoMixStrings.text(ctx, "mix_style_filter_sweep");
-            case AutoMixSpectralDsp.STYLE_ECHO_OUT -> AutoMixStrings.text(ctx, "mix_style_echo_out");
-            default -> AutoMixStrings.text(ctx, "mix_style_auto");
-        };
-    }
-
-    private static void openMixStylePicker(Activity activity, Runnable onChanged) {
-        String[] choices = new String[]{
-                AutoMixStrings.text(activity, "mix_style_auto"),
-                AutoMixStrings.text(activity, "mix_style_bass_swap"),
-                AutoMixStrings.text(activity, "mix_style_filter_sweep"),
-                AutoMixStrings.text(activity, "mix_style_echo_out")
-        };
-        new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "mix_style_title"))
-                .setSingleChoiceItems(choices, AutoMixPrefs.getMixStyle(activity), (d, which) -> {
-                    AutoMixPrefs.setMixStyle(activity, which);
-                    if (onChanged != null) onChanged.run();
-                })
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     private static String describeFadeCurve(Context ctx) {
@@ -364,158 +190,20 @@ final class AutoMixUi {
         };
     }
 
-    private static String describeTempoRange(Context ctx) {
-        return switch (AutoMixPrefs.getTempoRange(ctx)) {
-            case AutoMixPrefs.RANGE_SUBTLE -> AutoMixStrings.text(ctx, "range_subtle");
-            case AutoMixPrefs.RANGE_WIDE -> AutoMixStrings.text(ctx, "range_wide");
-            default -> AutoMixStrings.text(ctx, "range_balanced");
-        };
-    }
-
     private static void openFadeCurvePicker(Activity activity, Runnable onChanged) {
         String[] choices = new String[]{
                 AutoMixStrings.text(activity, "fade_curve_equal_power"),
                 AutoMixStrings.text(activity, "fade_curve_log"),
                 AutoMixStrings.text(activity, "fade_curve_linear")
         };
-        new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "fade_curve"))
-                .setSingleChoiceItems(choices, AutoMixPrefs.getFadeCurve(activity), (d, which) -> {
+        new app.applepatches.extension.applemusic.appearance.SettingsDialog(
+                activity, AutoMixStrings.text(activity, "fade_curve"))
+                .setSingleChoiceItems(choices, AutoMixPrefs.getFadeCurve(activity), true, which -> {
                     AutoMixPrefs.setFadeCurve(activity, which);
                     if (onChanged != null) onChanged.run();
                 })
-                .setPositiveButton(android.R.string.ok, null)
+                .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
                 .show();
-    }
-
-    private static void openTempoRangePicker(Activity activity, Runnable onChanged) {
-        String[] choices = new String[]{
-                AutoMixStrings.text(activity, "range_subtle"),
-                AutoMixStrings.text(activity, "range_balanced"),
-                AutoMixStrings.text(activity, "range_wide")
-        };
-        new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "range_title"))
-                .setSingleChoiceItems(choices, AutoMixPrefs.getTempoRange(activity), (d, which) -> {
-                    AutoMixPrefs.setTempoRange(activity, which);
-                    if (onChanged != null) onChanged.run();
-                })
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    private static void showAutoMixModelPrompt(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || AutoMixModelDownloader.isDownloading()) {
-            return;
-        }
-        new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "model_prompt_automix_title"))
-                .setMessage(AutoMixStrings.text(activity, "model_prompt_automix_message"))
-                .setPositiveButton(AutoMixStrings.text(activity, "model_prompt_download"),
-                        (d, which) -> startModelDownload(activity))
-                .setNegativeButton(AutoMixStrings.text(activity, "model_prompt_not_now"), null)
-                .show();
-    }
-
-    private static void showAutomaticCrossfadeModelPrompt(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || AutoMixModelDownloader.isDownloading()) {
-            return;
-        }
-        new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "model_prompt_autocrossfade_title"))
-                .setMessage(AutoMixStrings.text(activity, "model_prompt_autocrossfade_message"))
-                .setPositiveButton(AutoMixStrings.text(activity, "model_prompt_install"),
-                        (d, which) -> startModelDownload(activity))
-                .setNegativeButton(AutoMixStrings.text(activity, "model_prompt_not_now"), null)
-                .show();
-    }
-
-    private static void startModelDownload(final Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || AutoMixModelDownloader.isDownloading()) {
-            return;
-        }
-        float density = activity.getResources().getDisplayMetrics().density;
-        int hPad = Math.round(24f * density);
-        int vPad = Math.round(16f * density);
-
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(hPad, vPad, hPad, vPad);
-
-        final TextView status = new TextView(activity);
-        status.setText(AutoMixStrings.text(activity, "model_downloading_starting"));
-        status.setTextSize(14f);
-        container.addView(status, new LinearLayout.LayoutParams(-1, -2));
-
-        final ProgressBar progress = new ProgressBar(
-                activity, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
-        progress.setIndeterminate(true);
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, -2);
-        barLp.topMargin = Math.round(12f * density);
-        container.addView(progress, barLp);
-
-        final AutoMixModelDownloader.DownloadHandle[] handle =
-                new AutoMixModelDownloader.DownloadHandle[1];
-
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(AutoMixStrings.text(activity, "model_downloading_title"))
-                .setView(container)
-                .setCancelable(false)
-                .setNegativeButton(android.R.string.cancel, (d, which) -> {
-                    if (handle[0] != null) handle[0].cancel();
-                })
-                .create();
-        dialog.show();
-
-        handle[0] = AutoMixModelDownloader.downloadModel(activity, new AutoMixModelDownloader.DownloadListener() {
-            @Override
-            public void onProgress(long downloadedBytes, long totalBytes) {
-                if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
-                if (progress.isIndeterminate()) progress.setIndeterminate(false);
-                int pct = (int) Math.min(100L, (downloadedBytes * 100L) / Math.max(1L, totalBytes));
-                progress.setProgress(pct);
-                status.setText(AutoMixStrings.text(
-                        activity,
-                        "model_downloading_progress",
-                        pct,
-                        downloadedBytes / (1024f * 1024f),
-                        totalBytes / (1024f * 1024f)));
-            }
-
-            @Override
-            public void onSuccess() {
-                dismissSafely(dialog);
-                if (!activity.isFinishing() && !activity.isDestroyed()) {
-                    Toast.makeText(
-                            activity,
-                            AutoMixStrings.text(activity, "model_download_complete"),
-                            Toast.LENGTH_LONG).show();
-                }
-            }
-
-            @Override
-            public void onError(String reason) {
-                dismissSafely(dialog);
-                if (!activity.isFinishing() && !activity.isDestroyed()) {
-                    new AlertDialog.Builder(activity)
-                            .setTitle(AutoMixStrings.text(activity, "model_downloading_title"))
-                            .setMessage(AutoMixStrings.text(activity, "model_download_failed"))
-                            .setPositiveButton(AutoMixStrings.text(activity, "model_download_retry"),
-                                    (d, which) -> startModelDownload(activity))
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
-                }
-            }
-
-            @Override
-            public void onCancelled() {
-                dismissSafely(dialog);
-            }
-        });
     }
 
     private static void dismissSafely(AlertDialog dialog) {

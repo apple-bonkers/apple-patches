@@ -1,8 +1,9 @@
 package app.applepatches.extension.applemusic.quality;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Build;
+
+import app.applepatches.extension.applemusic.appearance.SettingsDialog;
 
 public final class BinauralSettings {
     private BinauralSettings() {}
@@ -27,9 +28,8 @@ public final class BinauralSettings {
                 AudioQualityStrings.text(activity, "binaural_mode_always"),
                 AudioQualityStrings.text(activity, "binaural_mode_off")
         };
-        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-                .setTitle(title(activity))
-                .setSingleChoiceItems(choices, checkedIndex, (view, which) -> {
+        SettingsDialog dialog = new SettingsDialog(activity, title(activity))
+                .setSingleChoiceItems(choices, checkedIndex, false, which -> {
                     int nextMode = switch (which) {
                         case 0 -> HeadphoneBinaural.MODE_AUTOMATIC;
                         case 1 -> HeadphoneBinaural.MODE_ALWAYS;
@@ -38,17 +38,23 @@ public final class BinauralSettings {
                     HeadphoneBinaural.setMode(activity, nextMode);
                     AudioQualityController.requestQualityEntryRefresh();
                     PlaybackQualitySwitch.notifyAudioQualityChanged();
-                })
-                .setPositiveButton(android.R.string.ok, null);
-        if (PlaybackQualitySwitch.mode() != PlaybackQualitySwitch.DEFAULT) {
-            dialog.setNegativeButton(AudioQualityStrings.text(activity, "binaural_auto_quality"),
-                    (view, which) -> PlaybackQualitySwitch.select(PlaybackQualitySwitch.DEFAULT));
-        }
+                });
+        boolean hasLeftAction = false;
         if (Build.VERSION.SDK_INT >= 31 && !AudioQualityMonitor.hasBluetoothConnectPermission(activity)) {
-            dialog.setNeutralButton(AudioQualityStrings.text(activity, "binaural_allow_bluetooth"),
-                    (view, which) -> activity.requestPermissions(
+            dialog.addActionButton(AudioQualityStrings.text(activity, "binaural_allow_bluetooth"), false, true,
+                    () -> activity.requestPermissions(
                             new String[]{AudioQualityMonitor.PERM_BLUETOOTH_CONNECT}, 0x4b30));
+            hasLeftAction = true;
         }
+        if (PlaybackQualitySwitch.mode() != PlaybackQualitySwitch.DEFAULT) {
+            dialog.addActionButton(AudioQualityStrings.text(activity, "binaural_auto_quality"), false, true,
+                    () -> PlaybackQualitySwitch.select(PlaybackQualitySwitch.DEFAULT));
+            hasLeftAction = true;
+        }
+        if (hasLeftAction) {
+            dialog.addSpacer();
+        }
+        dialog.addActionButton(activity.getString(android.R.string.ok), true, true, null);
         dialog.show();
     }
 }

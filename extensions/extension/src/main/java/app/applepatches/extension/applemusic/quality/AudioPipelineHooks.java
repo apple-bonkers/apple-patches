@@ -21,8 +21,6 @@ public final class AudioPipelineHooks {
             "app.applepatches.extension.applemusic.quality.SpatialAudioProcessor";
     private static final String EIGHT_D_PROCESSOR_CLASS =
             "app.applepatches.extension.applemusic.quality.EightDAudioProcessor";
-    private static final String AUTOMIX_PROCESSOR_CLASS =
-            "app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor";
     private static final String EQ_PROCESSOR_CLASS =
             "app.applepatches.extension.applemusic.quality.EqualizerAudioProcessor";
     private static final String SPEED_PITCH_PROCESSOR_CLASS =
@@ -67,7 +65,6 @@ public final class AudioPipelineHooks {
             if (SING_PROCESSOR_CLASS.equals(name)
                     || SPATIAL_PROCESSOR_CLASS.equals(name)
                     || EIGHT_D_PROCESSOR_CLASS.equals(name)
-                    || AUTOMIX_PROCESSOR_CLASS.equals(name)
                     || EQ_PROCESSOR_CLASS.equals(name)
                     || SPEED_PITCH_PROCESSOR_CLASS.equals(name)
                     || SILENCE_TRIMMER_PROCESSOR_CLASS.equals(name)) {

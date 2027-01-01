@@ -30,7 +30,7 @@ private object SpeedPitchSvProcessors : Fingerprint(
 @Suppress("unused")
 val speedPitchPatch = bytecodePatch(
     name = "Speed and pitch presets",
-    description = "Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet. Pauses AutoMix tempo-ramping while active.",
+    description = "Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet.",
     default = false,
 ) {
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, speedPitchStrings)

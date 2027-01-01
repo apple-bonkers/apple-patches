@@ -24,6 +24,15 @@
     <string name="applepatches_eq_preset_treble_boost">Treble Boost</string>
     <string name="applepatches_eq_preset_auto_eq">AutoEq</string>
     <string name="applepatches_eq_preset_custom">Custom</string>
+    <string name="applepatches_eq_browse_autoeq">Browse AutoEq database</string>
+    <string name="applepatches_eq_browse_autoeq_desc">Search thousands of headphone profiles online</string>
+    <string name="applepatches_eq_browse_autoeq_search_hint">Search headphones (e.g. AirPods Pro, XM5, HD 600)</string>
+    <string name="applepatches_eq_browse_autoeq_loading">Loading AutoEq headphone database…</string>
+    <string name="applepatches_eq_browse_autoeq_count">%1$d profiles loaded · tap to apply</string>
+    <string name="applepatches_eq_browse_autoeq_empty">No matching headphones found</string>
+    <string name="applepatches_eq_browse_autoeq_downloading">Downloading %1$s…</string>
+    <string name="applepatches_eq_browse_autoeq_refresh">Refresh</string>
+    <string name="applepatches_eq_browse_autoeq_error">Could not load AutoEq database</string>
     <string name="applepatches_eq_import_autoeq">Import AutoEq text</string>
     <string name="applepatches_eq_import_autoeq_desc">Paste ParametricEQ or GraphicEQ profile</string>
     <string name="applepatches_eq_import_autoeq_file">Import AutoEq .txt file</string>

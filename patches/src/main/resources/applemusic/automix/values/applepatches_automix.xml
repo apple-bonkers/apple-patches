@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="applepatches_automix_entry_title">Mixing settings</string>
-    <string name="applepatches_automix_dialog_title">Mixing settings</string>
+    <string name="applepatches_automix_entry_title">Crossfade</string>
+    <string name="applepatches_automix_dialog_title">Crossfade settings</string>
     <string name="applepatches_automix_status_crossfade_on">Crossfade: On (%1$ds)</string>
     <string name="applepatches_automix_status_crossfade_auto">Crossfade: Auto</string>
     <string name="applepatches_automix_status_crossfade_off">Crossfade: Off</string>

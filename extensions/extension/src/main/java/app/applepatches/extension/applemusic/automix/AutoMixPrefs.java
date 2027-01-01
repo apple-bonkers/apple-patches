@@ -129,8 +129,7 @@ final class AutoMixPrefs {
     static int getAppleCrossfadeState(Context ctx) {
         if (ctx == null) return AM_STATE_OFF;
         boolean cfOn = isCrossfadeEnabled(ctx);
-        boolean amOn = isEnabled(ctx);
-        if (amOn || (cfOn && isCrossfadeAutomatic(ctx))) return AM_STATE_AUTO;
+        if (cfOn && isCrossfadeAutomatic(ctx)) return AM_STATE_AUTO;
         return cfOn ? AM_STATE_MANUAL : AM_STATE_OFF;
     }
 
@@ -208,19 +207,6 @@ final class AutoMixPrefs {
 
     static void setSpectralSeparation(Context ctx, int percent) {
         if (ctx != null) prefs(ctx).edit().putInt(KEY_SPECTRAL_SEPARATION, clamp(percent, 0, 100)).apply();
-    }
-
-    static int getMixStyle(Context ctx) {
-        if (ctx == null) return AutoMixSpectralDsp.STYLE_AUTO;
-        return clamp(prefs(ctx).getInt(KEY_MIX_STYLE, AutoMixSpectralDsp.STYLE_AUTO),
-                AutoMixSpectralDsp.STYLE_AUTO, AutoMixSpectralDsp.STYLE_ECHO_OUT);
-    }
-
-    static void setMixStyle(Context ctx, int style) {
-        if (ctx != null) {
-            prefs(ctx).edit().putInt(KEY_MIX_STYLE,
-                    clamp(style, AutoMixSpectralDsp.STYLE_AUTO, AutoMixSpectralDsp.STYLE_ECHO_OUT)).apply();
-        }
     }
 
     static boolean isProtectVocalsEnabled(Context ctx) {
@@ -308,20 +294,14 @@ final class AutoMixPrefs {
 
     static String formatStatusSubtitle(Context ctx) {
         boolean cf = isCrossfadeEnabled(ctx);
-        boolean am = isEnabled(ctx);
         int dur = getCrossfadeDurationSec(ctx);
-        String cfPart;
         if (!cf) {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_off");
+            return AutoMixStrings.text(ctx, "status_crossfade_off");
         } else if (isCrossfadeAutomatic(ctx)) {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_auto");
+            return AutoMixStrings.text(ctx, "status_crossfade_auto");
         } else {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_on", dur);
+            return AutoMixStrings.text(ctx, "status_crossfade_on", dur);
         }
-        String amPart = am
-                ? AutoMixStrings.text(ctx, "status_automix_on")
-                : AutoMixStrings.text(ctx, "status_automix_off");
-        return cfPart + " · " + amPart;
     }
 
     private static int clamp(int value, int min, int max) {

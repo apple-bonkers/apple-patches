@@ -1,6 +1,5 @@
 package app.applepatches.extension.applemusic.quality;
 
-import app.applepatches.extension.applemusic.automix.AutoMixAudioProcessor;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
@@ -15,7 +14,9 @@ public class AudioPipelineHooksTest {
 
         assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new SpatialAudioProcessor()}));
         assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new EightDAudioProcessor()}));
-        assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new AutoMixAudioProcessor()}));
+        assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new EqualizerAudioProcessor()}));
+        assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new SpeedPitchAudioProcessor()}));
+        assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new SilenceTrimmerAudioProcessor()}));
         // Even when followed by another processor, the array must still trigger float-chain extension.
         assertTrue(AudioPipelineHooks.hasAppendedProcessor(new Object[]{new EightDAudioProcessor(), new Object()}));
     }

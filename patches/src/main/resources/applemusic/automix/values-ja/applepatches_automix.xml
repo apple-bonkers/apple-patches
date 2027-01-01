@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="applepatches_automix_entry_title">ミキシング設定</string>
-    <string name="applepatches_automix_dialog_title">ミキシング設定</string>
+    <string name="applepatches_automix_entry_title">クロスフェード</string>
+    <string name="applepatches_automix_dialog_title">クロスフェード設定</string>
     <string name="applepatches_automix_status_crossfade_on">クロスフェード: オン（%1$d秒）</string>
     <string name="applepatches_automix_status_crossfade_auto">クロスフェード: 自動</string>
     <string name="applepatches_automix_status_crossfade_off">クロスフェード: オフ</string>
