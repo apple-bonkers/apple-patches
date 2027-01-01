@@ -194,4 +194,62 @@ public class AutoMixSpectralDspTest {
         AutoMixSpectralDsp.clearRendererMixState(renderer);
         AutoMixSpectralDsp.onReset(proc);
     }
+
+    @Test
+    public void smartDjTransitionsHaveNoPhaseSnapClicks() {
+        int[] styles = {
+                AutoMixSpectralDsp.STYLE_BASS_SWAP,
+                AutoMixSpectralDsp.STYLE_FILTER_SWEEP,
+                AutoMixSpectralDsp.STYLE_ECHO_OUT
+        };
+        int[] roles = {
+                AutoMixSpectralDsp.ROLE_OUTGOING,
+                AutoMixSpectralDsp.ROLE_INCOMING
+        };
+        int blockFrames = 1024;
+        for (int role : roles) {
+            for (int style : styles) {
+                AutoMixAudioProcessor proc = new AutoMixAudioProcessor();
+                Object renderer = new Object();
+                AutoMixSpectralDsp.bindProcessorToRenderer(proc, renderer);
+
+                double p1 = 0, p2 = 0, p3 = 0;
+                float prev = 0f;
+                double maxOutJump = 0.0;
+                // Include 4 idle blocks first to exercise the real live-audio entry path.
+                for (int b = 0; b < 120; b++) {
+                    if (b >= 4) {
+                        float prog = (b - 4) / 115f;
+                        AutoMixSpectralDsp.setRendererSmartDjState(
+                                renderer, role, style, prog, 0.85f, 0, 375f, true);
+                    }
+                    ByteBuffer in = ByteBuffer.allocateDirect(blockFrames * 4).order(ByteOrder.LITTLE_ENDIAN);
+                    for (int f = 0; f < blockFrames; f++) {
+                        float s = (float) (0.7 * (0.45 * Math.sin(p1) + 0.35 * Math.sin(p2) + 0.20 * Math.sin(p3)));
+                        p1 += 2.0 * Math.PI * 80.0 / SAMPLE_RATE;
+                        p2 += 2.0 * Math.PI * 440.0 / SAMPLE_RATE;
+                        p3 += 2.0 * Math.PI * 4000.0 / SAMPLE_RATE;
+                        short q = (short) Math.round(s * 32767.0f);
+                        in.putShort(q);
+                        in.putShort(q);
+                    }
+                    in.flip();
+                    ByteBuffer out = AutoMixSpectralDsp.processInput(
+                            proc, in, SAMPLE_RATE, 2, AutoMixSpectralDsp.ENCODING_PCM_16BIT);
+                    if (out == null) out = in;
+                    for (int f = 0; f < blockFrames; f++) {
+                        float cur = out.getShort(f * 4) / 32768.0f;
+                        if (b > 0 || f > 0) {
+                            maxOutJump = Math.max(maxOutJump, Math.abs(cur - prev));
+                        }
+                        prev = cur;
+                    }
+                }
+                assertTrue("Unexpected discontinuity for role=" + role + " style=" + style + " jump=" + maxOutJump,
+                        maxOutJump < 0.14);
+                AutoMixSpectralDsp.clearRendererMixState(renderer);
+                AutoMixSpectralDsp.onReset(proc);
+            }
+        }
+    }
 }

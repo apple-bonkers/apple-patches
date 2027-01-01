@@ -32,6 +32,7 @@ public final class AutoMixController {
         float lastInSpeed = 1.0f;
         boolean modifiedRenderers = false;
         boolean loggedTick = false;
+        boolean hasAnalysis = false;
         int resolvedStyle = -1;
         float echoDelayMs = 375f;
         long tickStartMs = 0L;
@@ -172,6 +173,7 @@ public final class AutoMixController {
             TransitionState state = new TransitionState();
             state.plan = plan;
             state.profile = profile;
+            state.hasAnalysis = true;
             state.outBeatsMs = readBeatGrid(outAnalysis, "getBeatsInMilliseconds");
             state.outBarsMs = readBeatGrid(outAnalysis, "getBarsInMilliseconds");
             state.speedSettleMs = ctx != null ? AutoMixPrefs.getSpeedSettleMs(ctx) : 5000L;
@@ -276,7 +278,8 @@ public final class AutoMixController {
                 if (configuredStyle == AutoMixSpectralDsp.STYLE_AUTO) {
                     float bass = outRenderer != null ? AutoMixSpectralDsp.getRendererBassRatio(outRenderer) : 0f;
                     float rms = outRenderer != null ? AutoMixSpectralDsp.getRendererRms(outRenderer) : 0f;
-                    boolean clash = state.profile.progressAcceleration > 1.25f || state.profile.compatibilityScore < 0.35f;
+                    boolean clash = state.hasAnalysis
+                            && (state.profile.progressAcceleration > 1.25f || state.profile.compatibilityScore < 0.35f);
                     state.resolvedStyle = AutoMixSpectralDsp.resolveAutoStyle(bass, rms, clash);
                 } else {
                     state.resolvedStyle = configuredStyle;
@@ -303,8 +306,8 @@ public final class AutoMixController {
             if (!state.loggedTick) {
                 state.loggedTick = true;
                 Log.i(TAG, String.format(
-                        "AutoMix SmartDJ active: style=%d raw=%.2f accel=%.2f echoMs=%.0f out=%s in=%s",
-                        state.resolvedStyle, rawProgress, progress, state.echoDelayMs,
+                        "AutoMix SmartDJ active: style=%d analysis=%s raw=%.2f accel=%.2f echoMs=%.0f out=%s in=%s",
+                        state.resolvedStyle, state.hasAnalysis, rawProgress, progress, state.echoDelayMs,
                         outRenderer != null ? outRenderer.getClass().getSimpleName() : "null",
                         inRenderer != null ? inRenderer.getClass().getSimpleName() : "null"));
             }
