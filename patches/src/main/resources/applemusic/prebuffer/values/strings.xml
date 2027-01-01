@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_prebuf_title">Pre-buffer tuning</string>
+    <string name="applepatches_prebuf_back">Back</string>
+    <string name="applepatches_prebuf_section_profiles">In-memory buffer profile</string>
+    <string name="applepatches_prebuf_profile_normal">Normal</string>
+    <string name="applepatches_prebuf_profile_normal_desc">Stock Apple Music buffering durations</string>
+    <string name="applepatches_prebuf_profile_balanced">Balanced</string>
+    <string name="applepatches_prebuf_profile_balanced_desc">30 s min / 90 s max · 1.5 s start / 3.0 s rebuffer</string>
+    <string name="applepatches_prebuf_profile_high">High</string>
+    <string name="applepatches_prebuf_profile_high_desc">45 s min / 150 s max · 2.5 s start / 4.0 s rebuffer</string>
+    <string name="applepatches_prebuf_profile_lossless_max">Lossless Max</string>
+    <string name="applepatches_prebuf_profile_lossless_max_desc">60 s min / 240 s max · 3.5 s start / 5.0 s rebuffer</string>
+    <string name="applepatches_prebuf_restart_note">Changes apply the next time Apple Music creates its player (restart app). Disk cache is not modified.</string>
+</resources>

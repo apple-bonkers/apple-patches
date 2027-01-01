@@ -27,19 +27,14 @@ private object SettingsItems : Fingerprint(
 )
 
 internal fun settingsStrings(feature: String, file: String) = resourcePatch {
+    dependsOn(batchedResourcesFinalizer)
     execute {
         for (directory in listOf("values", "values-ja")) {
-            val path = "/applemusic/$feature/$directory/$file.xml"
-            checkNotNull(SettingsCreated::class.java.getResourceAsStream(path)).use { input ->
-                document(input).use { source ->
-                    document("res/$directory/strings.xml").use { target ->
-                        val strings = source.getElementsByTagName("string")
-                        for (index in 0 until strings.length) {
-                            target.documentElement.appendChild(target.importNode(strings.item(index), true))
-                        }
-                    }
-                }
-            }
+            ResourceBatcher.enqueueXml(
+                packageMetadata,
+                "res/$directory/strings.xml",
+                "/applemusic/$feature/$directory/$file.xml",
+            )
         }
     }
 }

@@ -13,6 +13,7 @@ val bottomBarVisibilityPatch = bytecodePatch(
     description = "Choose which tabs appear in the phone bottom bar and tablet navigation in Apple Music settings.",
     default = false,
 ) {
+    category("Player & Interface")
     compatibleWith(appleMusic703AndLaterCompatibility)
     dependsOn(appleMusicSettingsPatch, menuStrings, navigationMenuPatch)
     execute {

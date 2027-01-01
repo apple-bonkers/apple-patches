@@ -25,6 +25,7 @@ val eightDAudioPatch = bytecodePatch(
     description = "Adds a pure-Java rotating 8D audio effect with Classic Orbit, Wide Hall, and Gentle Sway presets plus speed, width, reverb, and direction controls under Apple Patches > Audio and the Now Playing audio quality sheet.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, eightDAudioStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

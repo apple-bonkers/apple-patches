@@ -128,9 +128,9 @@ final class SingInference implements AutoCloseable {
 
     private void setMode(int mode) {
         threadMode = mode;
-        // A temporary slowdown must not permanently replace a verified single-thread pick.
+        // Scale CPU threads dynamically when thermal throttling or OS contention slows a calibrated CPU pool.
         adaptive = mode == SingBackendPolicy.ADAPTIVE
-                || (mode == SingBackendPolicy.AUTOMATIC && activeBackend == Backend.CPU_SINGLE)
+                || (mode == SingBackendPolicy.AUTOMATIC && !activeBackend.isHardwareAccelerator())
                 ? new SingBackendPolicy.AdaptiveThreads() : null;
         Log.i(TAG, "Vocal separation thread mode=" + mode + ", backend=" + activeBackend.id());
     }
@@ -284,7 +284,7 @@ final class SingInference implements AutoCloseable {
 
     synchronized void recordWindowTime(long elapsedMs) {
         if (closed || adaptive == null) return;
-        int limit = threadMode == SingBackendPolicy.AUTOMATIC ? Math.min(2, availableProcessors) : availableProcessors;
+        int limit = Math.min(4, availableProcessors);
         Backend next = adaptive.next(activeBackend, limit, elapsedMs);
         if (next == activeBackend) return;
         try {

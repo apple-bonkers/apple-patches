@@ -899,7 +899,12 @@ private fun BytecodePatchContext.patchPlayerActionRow(
     // 2. Discover translations menu click handler (Z.onClick) and redirect PopupWindow placement upward.
     val menuTypes = mutableListOf<String>()
     classDefForEach { classDef ->
-        if (classDef.fields.none { it.type == LYRICS_FRAGMENT }) return@classDefForEach
+        if (!DexIndex.mayContainType(classDef, LYRICS_FRAGMENT) ||
+            !DexIndex.mayContainType(classDef, POPUP_WINDOW) ||
+            !DexIndex.mayContainString(classDef, "matchToSystemLyricsScript") ||
+            !DexIndex.mayContainString(classDef, "hasTranslation") ||
+            classDef.fields.none { it.type == LYRICS_FRAGMENT }
+        ) return@classDefForEach
         val matches = classDef.methods.any { method ->
             method.name == "onClick" &&
                 method.parameterTypes == listOf(VIEW) &&
@@ -909,6 +914,12 @@ private fun BytecodePatchContext.patchPlayerActionRow(
                     var hasTrans = false
                     var hasShow = false
                     for (insn in insns) {
+                        val op = insn.opcode
+                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                            op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE &&
+                            op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
+                            op != Opcode.INVOKE_DIRECT && op != Opcode.INVOKE_DIRECT_RANGE
+                        ) continue
                         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                         if (ref.name == "matchToSystemLyricsScript") hasPron = true
                         if (ref.name == "hasTranslation") hasTrans = true
@@ -1029,8 +1040,17 @@ private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
     var patched = 0
     var toggleHooks = 0
     classDefForEach { classDef ->
+        if (!DexIndex.mayContainType(classDef, LYRICS_VM) ||
+            !DexIndex.mayContainAnyString(
+                classDef,
+                "getPronunciationSelectedLiveResult",
+                "getTranslationSelectedLiveResult",
+            )
+        ) return@classDefForEach
         val candidateMethods = classDef.methods.filter { method ->
             method.name != "applepatchesNotifyTranslationsUpdated" && method.implementation?.instructions?.any { insn ->
+                val op = insn.opcode
+                if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == LYRICS_VM && ref.name in getters
             } == true
@@ -1165,11 +1185,21 @@ internal fun BytecodePatchContext.useOriginalForMissingPronunciation() {
     val holderType = lyricsViewHolderType()
     var patchedBinders = 0
     classDefForEach { clazz ->
-        if (clazz.superclass != base) return@classDefForEach
-        val bind = mutableClassDefBy(clazz.type).methods.singleOrNull { method ->
+        if (base == null || clazz.superclass != base || !DexIndex.mayContainType(clazz, base)) return@classDefForEach
+        val candidate = clazz.methods.singleOrNull { method ->
             method.parameterTypes == listOf(holderType, "I") &&
-                method.instructions.any { ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements }
+                method.implementation?.instructions?.any {
+                    val op = it.opcode
+                    if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                        op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+                    ) return@any false
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements
+                } == true
         } ?: return@classDefForEach
+        val bind = mutableClassDefBy(clazz.type).methods.single {
+            it.name == candidate.name && it.parameterTypes == candidate.parameterTypes &&
+                it.returnType == candidate.returnType
+        }
         for ((index, insn) in bind.instructions.withIndex()) {
             val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
             val replacement = replacements[ref] ?: continue

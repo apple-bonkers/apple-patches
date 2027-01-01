@@ -12,12 +12,13 @@ private const val GESTURES = "Lapp/applepatches/extension/applemusic/gestures/No
 @Suppress("unused")
 val nowPlayingGesturesPatch = bytecodePatch(
     name = "Now Playing swipe gestures",
-    description = "Adds left/right swipe to change tracks and upward swipe to open lyrics or playback queue on Now Playing.",
+    description = "Swipe left or right to change tracks on Now Playing, the mini-player, or the track header in Lyrics and Queue. Swipe up on Now Playing to open Lyrics or Queue.",
     default = false,
 ) {
+    category("Player & Interface")
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
-    dependsOn(appleMusicSettingsPatch, playerTouchDispatch)
+    dependsOn(appleMusicSettingsPatch, playerTouchDispatch, miniPlayerTransport)
 
     execute {
         enableSettingsEntry("nowPlayingGestures")

@@ -167,6 +167,7 @@ val androidAutoFullLibraryPatch = bytecodePatch(
     description = "Adds Songs to the Android Auto library and shows complete song, album, artist, and playlist lists.",
     default = false,
 ) {
+    category("Integrations & Auto")
     compatibleWith(appleMusicCompatibility)
     dependsOn(androidAutoTrackSelectionPatch)
     execute {

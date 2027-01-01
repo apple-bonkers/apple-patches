@@ -104,6 +104,10 @@ final class AudioQualitySheet {
     private final LinearLayout btPermCard;
     private final LinearLayout eightDAudioCard;
     private final TextView eightDAudioSubtitle;
+    private final LinearLayout equalizerCard;
+    private final TextView equalizerSubtitle;
+    private final LinearLayout speedPitchCard;
+    private final TextView speedPitchSubtitle;
     private final LinearLayout infoBox;
     private final TextView infoBody;
     private final ScrollView scroll;
@@ -583,6 +587,68 @@ final class AudioQualitySheet {
         eightDCardParams.topMargin = dp(10);
         body.addView(eightDAudioCard, eightDCardParams);
 
+        // 4c. Optional 10-band Equalizer quick-access card
+        equalizerCard = new LinearLayout(activity);
+        equalizerCard.setOrientation(LinearLayout.HORIZONTAL);
+        equalizerCard.setGravity(Gravity.CENTER_VERTICAL);
+        equalizerCard.setBackground(ripple(flatRounded(SURFACE_CARD, STROKE_HAIRLINE, 16), 16));
+        equalizerCard.setPadding(dp(16), dp(12), dp(14), dp(12));
+        equalizerCard.setClickable(true);
+        equalizerCard.setFocusable(true);
+        equalizerCard.setVisibility(AudioQualityFeatures.equalizer() ? View.VISIBLE : View.GONE);
+        equalizerCard.setOnClickListener(v -> EqualizerSettings.open(activity, this::refresh));
+
+        LinearLayout eqTextCol = new LinearLayout(activity);
+        eqTextCol.setOrientation(LinearLayout.VERTICAL);
+        eqTextCol.addView(label(EqualizerSettings.title(activity), 13.5f, fontSemibold, TEXT_PRIMARY));
+        equalizerSubtitle = label("", 12, fontRegular, TEXT_SECONDARY);
+        equalizerSubtitle.setLineSpacing(dp(2), 1f);
+        equalizerSubtitle.setPadding(0, dp(3), 0, 0);
+        eqTextCol.addView(equalizerSubtitle);
+
+        LinearLayout.LayoutParams eqTextParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        eqTextParams.setMarginEnd(dp(10));
+        equalizerCard.addView(eqTextCol, eqTextParams);
+
+        ImageView eqChevron = new ImageView(activity);
+        eqChevron.setImageDrawable(AudioQualityIcons.create(AudioQualityIcons.Glyph.CHEVRON_RIGHT, TEXT_TERTIARY, dp(15)));
+        equalizerCard.addView(eqChevron, new LinearLayout.LayoutParams(dp(15), dp(15)));
+
+        LinearLayout.LayoutParams eqCardParams = new LinearLayout.LayoutParams(-1, -2);
+        eqCardParams.topMargin = dp(10);
+        body.addView(equalizerCard, eqCardParams);
+
+        // 4d. Optional Speed & Pitch quick-access card
+        speedPitchCard = new LinearLayout(activity);
+        speedPitchCard.setOrientation(LinearLayout.HORIZONTAL);
+        speedPitchCard.setGravity(Gravity.CENTER_VERTICAL);
+        speedPitchCard.setBackground(ripple(flatRounded(SURFACE_CARD, STROKE_HAIRLINE, 16), 16));
+        speedPitchCard.setPadding(dp(16), dp(12), dp(14), dp(12));
+        speedPitchCard.setClickable(true);
+        speedPitchCard.setFocusable(true);
+        speedPitchCard.setVisibility(AudioQualityFeatures.speedPitch() ? View.VISIBLE : View.GONE);
+        speedPitchCard.setOnClickListener(v -> SpeedPitchSettings.open(activity, this::refresh));
+
+        LinearLayout spTextCol = new LinearLayout(activity);
+        spTextCol.setOrientation(LinearLayout.VERTICAL);
+        spTextCol.addView(label(SpeedPitchSettings.title(activity), 13.5f, fontSemibold, TEXT_PRIMARY));
+        speedPitchSubtitle = label("", 12, fontRegular, TEXT_SECONDARY);
+        speedPitchSubtitle.setLineSpacing(dp(2), 1f);
+        speedPitchSubtitle.setPadding(0, dp(3), 0, 0);
+        spTextCol.addView(speedPitchSubtitle);
+
+        LinearLayout.LayoutParams spTextParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        spTextParams.setMarginEnd(dp(10));
+        speedPitchCard.addView(spTextCol, spTextParams);
+
+        ImageView spChevron = new ImageView(activity);
+        spChevron.setImageDrawable(AudioQualityIcons.create(AudioQualityIcons.Glyph.CHEVRON_RIGHT, TEXT_TERTIARY, dp(15)));
+        speedPitchCard.addView(spChevron, new LinearLayout.LayoutParams(dp(15), dp(15)));
+
+        LinearLayout.LayoutParams spCardParams = new LinearLayout.LayoutParams(-1, -2);
+        spCardParams.topMargin = dp(10);
+        body.addView(speedPitchCard, spCardParams);
+
         // 5. Expandable Info Card (toggled by header info button)
         infoBox = new LinearLayout(activity);
         infoBox.setOrientation(LinearLayout.VERTICAL);
@@ -991,6 +1057,26 @@ final class AudioQualitySheet {
             }
         } else {
             eightDAudioCard.setVisibility(View.GONE);
+        }
+        if (AudioQualityFeatures.equalizer()) {
+            equalizerCard.setVisibility(View.VISIBLE);
+            equalizerSubtitle.setText(EqualizerSettings.statusLine(activity));
+            String eqLine = EqualizerSettings.formatSheetStatus(activity);
+            if (!eqLine.isEmpty()) {
+                explanation += "\n\n" + eqLine;
+            }
+        } else {
+            equalizerCard.setVisibility(View.GONE);
+        }
+        if (AudioQualityFeatures.speedPitch()) {
+            speedPitchCard.setVisibility(View.VISIBLE);
+            speedPitchSubtitle.setText(SpeedPitchSettings.statusLine(activity));
+            String spLine = SpeedPitchSettings.formatSheetStatus(activity);
+            if (!spLine.isEmpty()) {
+                explanation += "\n\n" + spLine;
+            }
+        } else {
+            speedPitchCard.setVisibility(View.GONE);
         }
         infoBody.setText(explanation);
     }

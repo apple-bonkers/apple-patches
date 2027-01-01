@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_sp_title">Speed &amp; pitch</string>
+    <string name="applepatches_sp_back">Back</string>
+    <string name="applepatches_sp_enabled">Enable speed &amp; pitch</string>
+    <string name="applepatches_sp_off">Off</string>
+    <string name="applepatches_sp_sheet_header">Speed &amp; pitch</string>
+    <string name="applepatches_sp_status_off">Off</string>
+    <string name="applepatches_sp_status_active">%1$s (%2$s, %3$s, reverb %4$d%%)</string>
+    <string name="applepatches_sp_status_bypass_bit_perfect">Bypassed (USB bit-perfect)</string>
+    <string name="applepatches_sp_section_presets">Presets</string>
+    <string name="applepatches_sp_preset_normal">Normal</string>
+    <string name="applepatches_sp_preset_normal_desc">1.00x speed, original pitch, no reverb</string>
+    <string name="applepatches_sp_preset_nightcore">Nightcore</string>
+    <string name="applepatches_sp_preset_nightcore_desc">1.25x faster with linked higher pitch</string>
+    <string name="applepatches_sp_preset_slowed_reverb">Slowed + Reverb</string>
+    <string name="applepatches_sp_preset_slowed_reverb_desc">0.85x slower, deeper pitch, lush hall reverb</string>
+    <string name="applepatches_sp_preset_daycore">Daycore</string>
+    <string name="applepatches_sp_preset_daycore_desc">0.82x slower, lowered pitch, subtle space</string>
+    <string name="applepatches_sp_preset_custom">Custom</string>
+    <string name="applepatches_sp_preset_custom_desc">Use custom speed, pitch, and reverb sliders</string>
+    <string name="applepatches_sp_section_tuning">Tuning</string>
+    <string name="applepatches_sp_link_speed_pitch">Link speed &amp; pitch</string>
+    <string name="applepatches_sp_link_speed_pitch_desc">Shift pitch naturally like tape/vinyl when speed changes</string>
+    <string name="applepatches_sp_speed">Speed</string>
+    <string name="applepatches_sp_pitch">Pitch</string>
+    <string name="applepatches_sp_reverb">Reverb mix</string>
+    <string name="applepatches_sp_reset">Reset to normal</string>
+</resources>

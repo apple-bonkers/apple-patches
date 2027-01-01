@@ -373,4 +373,28 @@ public final class LyricsScrollSyncPolicyTest {
         host.activeEnd = -1;
         assertEquals(5, policy.resolveSyncTarget(host));
     }
+
+    @Test
+    public void playingLyricsRenderAndSpeedChangeImmediatelyKickTimer() {
+        FakeScheduler scheduler = new FakeScheduler();
+        LyricsScrollSyncPolicy policy = new LyricsScrollSyncPolicy(scheduler, scheduler);
+        FakeHost host = new FakeHost();
+        host.playing = true;
+        host.activeStart = -1;
+        host.activeEnd = -1;
+        host.playbackLineIndex = 12;
+        host.firstVisible = 0;
+        host.lastVisible = 5;
+
+        policy.onLyricsRendered(host, true);
+        assertEquals(1, host.ensureTimerCount);
+        assertEquals(1, host.snapCount);
+        assertEquals(12, host.lastSnapPos);
+        assertTrue(host.forceSync);
+
+        host.forceSync = false;
+        policy.onSpeedChanged(host);
+        assertEquals(2, host.ensureTimerCount);
+        assertTrue(host.forceSync);
+    }
 }

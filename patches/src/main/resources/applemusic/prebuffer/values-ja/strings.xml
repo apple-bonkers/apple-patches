@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_prebuf_title">プリバッファ調整</string>
+    <string name="applepatches_prebuf_back">戻る</string>
+    <string name="applepatches_prebuf_section_profiles">メモリ内バッファプロファイル</string>
+    <string name="applepatches_prebuf_profile_normal">標準</string>
+    <string name="applepatches_prebuf_profile_normal_desc">Apple Music 標準のバッファ設定</string>
+    <string name="applepatches_prebuf_profile_balanced">バランス</string>
+    <string name="applepatches_prebuf_profile_balanced_desc">最小 30秒 / 最大 90秒 · 開始 1.5秒 / 再バッファ 3.0秒</string>
+    <string name="applepatches_prebuf_profile_high">高</string>
+    <string name="applepatches_prebuf_profile_high_desc">最小 45秒 / 最大 150秒 · 開始 2.5秒 / 再バッファ 4.0秒</string>
+    <string name="applepatches_prebuf_profile_lossless_max">ロスレス最大</string>
+    <string name="applepatches_prebuf_profile_lossless_max_desc">最小 60秒 / 最大 240秒 · 開始 3.5秒 / 再バッファ 5.0秒</string>
+    <string name="applepatches_prebuf_restart_note">設定はアプリ再起動後に反映されます。ディスクキャッシュは変更しません。</string>
+</resources>

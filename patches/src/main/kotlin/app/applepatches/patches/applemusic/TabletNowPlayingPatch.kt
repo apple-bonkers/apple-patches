@@ -564,6 +564,7 @@ private fun Element.compactMiniPlayer() {
 }
 
 private val tabletNowPlayingResources = resourcePatch {
+    dependsOn(batchedResourcesFinalizer)
     execute {
         fun variant(source: String, destination: String, transform: Element.() -> Unit) {
             val path = "res/$destination.xml"
@@ -677,12 +678,11 @@ private val tabletNowPlayingResources = resourcePatch {
             "values" to "Landscape lyric size",
             "values-ja" to "横向きの歌詞サイズ",
         )) {
-            document("res/$directory/strings.xml").use { strings ->
-                val label = strings.createElement("string")
-                label.setAttribute("name", "applepatches_tablet_lyric_size")
-                label.textContent = title
-                strings.documentElement.appendChild(label)
-            }
+            ResourceBatcher.enqueueStrings(
+                packageMetadata,
+                "res/$directory/strings.xml",
+                listOf("applepatches_tablet_lyric_size" to title),
+            )
         }
         val phoneText = get("res/values-w480dp-land/dimens.xml", false)
         phoneText.parentFile.mkdirs()
@@ -773,6 +773,7 @@ private val tabletNowPlayingResources = resourcePatch {
         moveLayout("mini_player", "w830dp", "w675dp-land")
         get("res/layout-w675dp-land/mini_player.xml").copyTo(get("res/layout-land/mini_player.xml", false))
         document("res/layout-land/mini_player.xml").use { it.documentElement.compactMiniPlayer() }
+        val movedToLandDimens = mutableListOf<org.w3c.dom.Element>()
         for (width in listOf("w600dp", "w675dp", "w735dp")) {
             // Reserve the stock 90dp margins for windows that fit the full row.
             val target = if (width == "w600dp") "w830dp" else width
@@ -786,9 +787,7 @@ private val tabletNowPlayingResources = resourcePatch {
                         val name = dimen.getAttribute("name")
                         // The bottom tabs disappear in every landscape layout, even below 830dp.
                         if (name == "miniplayer_to_navtabs_spacing") {
-                            document("res/values-land/dimens.xml").use { values ->
-                                values.documentElement.appendChild(values.importNode(dimen, true))
-                            }
+                            movedToLandDimens.add(dimen.cloneNode(true) as org.w3c.dom.Element)
                             source.documentElement.removeChild(dimen)
                         } else if (name.startsWith("mini_player_") || name == "miniplayer_height") {
                             if (width != "w600dp" || name != "mini_player_max_width") {
@@ -797,6 +796,13 @@ private val tabletNowPlayingResources = resourcePatch {
                             source.documentElement.removeChild(dimen)
                         }
                     }
+                }
+            }
+        }
+        if (movedToLandDimens.isNotEmpty()) {
+            document("res/values-land/dimens.xml").use { values ->
+                for (dimen in movedToLandDimens) {
+                    values.documentElement.appendChild(values.importNode(dimen, true))
                 }
             }
         }
@@ -837,8 +843,14 @@ private fun BytecodePatchContext.keepTopNavActions() {
 
     val readers = mutableListOf<String>()
     classDefForEach { owner ->
+        if (!DexIndex.mayContainType(owner, navModel) ||
+            !DexIndex.mayContainString(owner, "getTopNavTabsCoordinates")
+        ) return@classDefForEach
         if (owner.fields.any { it.type == navModel } && owner.methods.any { method ->
-                method.isLambda(2) && method.implementation?.instructions?.any { it.call() == getter } == true
+                method.isLambda(2) && method.implementation?.instructions?.any { insn ->
+                    val op = insn.opcode
+                    (op == Opcode.INVOKE_VIRTUAL || op == Opcode.INVOKE_VIRTUAL_RANGE) && insn.call() == getter
+                } == true
             }) readers += owner.type
     }
     val reader = mutableClassDefBy(readers.single()).methods.single { it.isLambda(2) }
@@ -906,6 +918,7 @@ val tabletNowPlayingPatch = bytecodePatch(
     name = "Tablet split-view Now Playing",
     description = "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
 ) {
+    category("Player & Interface")
     dependsOn(tabletNowPlayingResources, lyricsSettingsPatch)
     compatibleWith(appleMusicCompatibility)
     execute {

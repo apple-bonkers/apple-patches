@@ -28,6 +28,7 @@ final class AutoMixPrefs {
     private static final String KEY_AM_DISABLE_SHORT = "am_disable_short";
     private static final String KEY_AM_DISABLE_LARGE_BPM = "am_disable_large_bpm";
     private static final String KEY_AUTOMIX_MODEL_PROMPT_SHOWN = "automix_model_prompt_shown";
+    private static final String KEY_MIX_STYLE = "mix_style";
 
     // Apple Music native Crossfade SharedPreferences keys (MediaPlaybackPreferences)
     // crossFadeState: 0 = Automatic / Seamless (AutoMix), 1 = Fixed duration, 2 = Off
@@ -128,8 +129,7 @@ final class AutoMixPrefs {
     static int getAppleCrossfadeState(Context ctx) {
         if (ctx == null) return AM_STATE_OFF;
         boolean cfOn = isCrossfadeEnabled(ctx);
-        boolean amOn = isEnabled(ctx);
-        if (amOn || (cfOn && isCrossfadeAutomatic(ctx))) return AM_STATE_AUTO;
+        if (cfOn && isCrossfadeAutomatic(ctx)) return AM_STATE_AUTO;
         return cfOn ? AM_STATE_MANUAL : AM_STATE_OFF;
     }
 
@@ -294,20 +294,14 @@ final class AutoMixPrefs {
 
     static String formatStatusSubtitle(Context ctx) {
         boolean cf = isCrossfadeEnabled(ctx);
-        boolean am = isEnabled(ctx);
         int dur = getCrossfadeDurationSec(ctx);
-        String cfPart;
         if (!cf) {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_off");
+            return AutoMixStrings.text(ctx, "status_crossfade_off");
         } else if (isCrossfadeAutomatic(ctx)) {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_auto");
+            return AutoMixStrings.text(ctx, "status_crossfade_auto");
         } else {
-            cfPart = AutoMixStrings.text(ctx, "status_crossfade_on", dur);
+            return AutoMixStrings.text(ctx, "status_crossfade_on", dur);
         }
-        String amPart = am
-                ? AutoMixStrings.text(ctx, "status_automix_on")
-                : AutoMixStrings.text(ctx, "status_automix_off");
-        return cfPart + " · " + amPart;
     }
 
     private static int clamp(int value, int min, int max) {

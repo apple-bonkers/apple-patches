@@ -27,7 +27,10 @@ import app.applepatches.extension.applemusic.playback.BackgroundPlayback;
 import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
 import app.applepatches.extension.applemusic.quality.EightDAudioSettings;
+import app.applepatches.extension.applemusic.quality.PreBufferSettings;
+import app.applepatches.extension.applemusic.quality.SilenceTrimmerSettings;
 import app.applepatches.extension.applemusic.quality.SpatialSettings;
+import app.applepatches.extension.applemusic.quality.SpeedPitchSettings;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -127,8 +130,9 @@ public final class PatchSettings {
 
     private static boolean hasAudio() {
         return autoMix() || BinauralSettings.available() || SpatialSettings.available()
-                || EightDAudioSettings.available() || sing() || backgroundPlayback()
-                || disableAudioDucking();
+                || EightDAudioSettings.available()
+                || SpeedPitchSettings.available() || SilenceTrimmerSettings.available()
+                || sing() || backgroundPlayback() || disableAudioDucking();
     }
 
     private static boolean hasLibrary() {
@@ -153,7 +157,9 @@ public final class PatchSettings {
             LinearLayout body = createScrollBody();
             LinearLayout tracks = card();
             body.addView(tracks, cardParams());
-            addSwitchRow(tracks, label(activity, SWIPE_TRACKS), null, preferences.getBoolean(SWIPE_TRACKS, true),
+            addSwitchRow(tracks, label(activity, SWIPE_TRACKS),
+                    label(activity, "now_playing_swipe_tracks_summary"),
+                    preferences.getBoolean(SWIPE_TRACKS, true),
                     enabled -> preferences.edit().putBoolean(SWIPE_TRACKS, enabled).apply());
             body.addView(sectionHeader(label(activity, SWIPE_UP)));
             choices = card();
@@ -204,6 +210,33 @@ public final class PatchSettings {
                 if (EightDAudioSettings.available()) {
                     addActionRow(audio, EightDAudioSettings.title(activity), EightDAudioSettings.summary(activity),
                             () -> EightDAudioSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (SpeedPitchSettings.available()) {
+                    addActionRow(audio, SpeedPitchSettings.title(activity), SpeedPitchSettings.summary(activity),
+                            () -> SpeedPitchSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (SilenceTrimmerSettings.available()) {
+                    addActionRow(audio, SilenceTrimmerSettings.title(activity), SilenceTrimmerSettings.summary(activity),
+                            () -> SilenceTrimmerSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (PreBufferSettings.available()) {
+                    addActionRow(audio, PreBufferSettings.title(activity), PreBufferSettings.summary(activity),
+                            () -> PreBufferSettings.open(activity, () -> {
                                 if (dialog.isShowing()) {
                                     dialog.dismiss();
                                     new Page(activity, lyricsTitle, licenses);

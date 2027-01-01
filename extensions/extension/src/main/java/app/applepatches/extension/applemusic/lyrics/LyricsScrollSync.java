@@ -8,8 +8,11 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.LinkedList;
+
+import app.applepatches.extension.applemusic.quality.SpeedPitchController;
 
 /**
  * Android runtime hooks wired by {@code LyricsScrollSyncPatch}.
@@ -17,6 +20,7 @@ import java.util.LinkedList;
 public final class LyricsScrollSync {
     private static final String TAG = "AppleMusicLrclib";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile WeakReference<LyricsScrollHost> activeHostRef = new WeakReference<>(null);
     private static final LyricsScrollSyncPolicy POLICY = new LyricsScrollSyncPolicy(
             new LyricsScrollSyncPolicy.Scheduler() {
                 @Override
@@ -35,6 +39,22 @@ public final class LyricsScrollSync {
             },
             SystemClock::uptimeMillis
     );
+
+    static {
+        try {
+            SpeedPitchController.setLyricsResyncListener(() -> MAIN.post(() -> {
+                LyricsScrollHost host = activeHostRef.get();
+                if (host != null) {
+                    try {
+                        POLICY.onSpeedChanged(host);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "onSpeedChanged failed", t);
+                    }
+                }
+            }));
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static volatile Method songPtrGet;
     private static volatile Method songGetSections;
@@ -206,6 +226,7 @@ public final class LyricsScrollSync {
 
     public static void onBecameVisible(Object fragment) {
         if (!(fragment instanceof LyricsScrollHost host)) return;
+        activeHostRef = new WeakReference<>(host);
         try {
             POLICY.onBecameVisible(host);
         } catch (Throwable t) {
@@ -215,6 +236,9 @@ public final class LyricsScrollSync {
 
     public static void onBecameHidden(Object fragment) {
         if (!(fragment instanceof LyricsScrollHost host)) return;
+        if (activeHostRef.get() == host) {
+            activeHostRef.clear();
+        }
         try {
             POLICY.onBecameHidden(host);
         } catch (Throwable t) {
@@ -224,6 +248,9 @@ public final class LyricsScrollSync {
 
     public static void onDestroyView(Object fragment) {
         if (!(fragment instanceof LyricsScrollHost host)) return;
+        if (activeHostRef.get() == host) {
+            activeHostRef.clear();
+        }
         try {
             POLICY.onDestroyView(host);
         } catch (Throwable t) {
@@ -242,6 +269,9 @@ public final class LyricsScrollSync {
 
     public static void onLyricsRendered(Object fragment, Object songInfoPtr) {
         if (!(fragment instanceof LyricsScrollHost host)) return;
+        if (host.applepatchesIsUiActive()) {
+            activeHostRef = new WeakReference<>(host);
+        }
         try {
             POLICY.onLyricsRendered(host, songInfoPtr != null);
         } catch (Throwable t) {

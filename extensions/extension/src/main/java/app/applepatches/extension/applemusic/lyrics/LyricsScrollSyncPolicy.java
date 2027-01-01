@@ -400,14 +400,30 @@ final class LyricsScrollSyncPolicy {
         }
         clearLeakedShareLock(host, s);
         if (host.applepatchesIsPlaying()) {
-            if (host.applepatchesActiveLineStart() < 0) {
-                host.applepatchesSetForceSync(true);
+            host.applepatchesSetForceSync(true);
+            if (host.applepatchesScrollState() == SCROLL_STATE_IDLE) {
+                int target = resolveSyncTarget(host);
+                if (target >= 0 && (host.applepatchesActiveLineStart() < 0 || !isTargetVisible(host, target))) {
+                    int activeEnd = host.applepatchesActiveLineEnd();
+                    host.applepatchesSnapToSyncedPosition(target, activeEnd >= 0 ? activeEnd : target, true);
+                }
             }
+            host.applepatchesEnsureLyricsTimerRunning();
         } else if (host.applepatchesScrollState() == SCROLL_STATE_IDLE) {
             int target = resolveSyncTarget(host);
             if (target > 0) {
                 host.applepatchesSnapToSyncedPosition(target, target, false);
             }
+        }
+    }
+
+    void onSpeedChanged(LyricsScrollHost host) {
+        if (host == null || !host.applepatchesIsSyncedLyrics()) {
+            return;
+        }
+        if (host.applepatchesIsPlaying() && host.applepatchesIsUiActive()) {
+            host.applepatchesSetForceSync(true);
+            host.applepatchesEnsureLyricsTimerRunning();
         }
     }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_trim_title">Silence trimmer</string>
+    <string name="applepatches_trim_back">Back</string>
+    <string name="applepatches_trim_enabled">Enable silence trimmer</string>
+    <string name="applepatches_trim_off">Off</string>
+    <string name="applepatches_trim_summary_active">%1$d dB · %2$d ms</string>
+    <string name="applepatches_trim_edges_only">Leading silence only</string>
+    <string name="applepatches_trim_edges_only_desc">Skip dead air before audio starts while keeping dramatic mid-track pauses</string>
+    <string name="applepatches_trim_section_tuning">Detection</string>
+    <string name="applepatches_trim_threshold">Silence threshold</string>
+    <string name="applepatches_trim_min_silence">Minimum silence duration</string>
+</resources>

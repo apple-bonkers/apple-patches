@@ -32,6 +32,7 @@ val lyricsControlsPatch = bytecodePatch(
     description = "Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default.",
     default = false,
 ) {
+    category("Lyrics")
     compatibleWith(appleMusicCompatibility)
     dependsOn(lyricsSettingsPatch)
 

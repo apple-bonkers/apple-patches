@@ -1,6 +1,7 @@
 package app.applepatches.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -96,14 +97,34 @@ private object DropdownMenuCompose : Fingerprint(
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        methodCall(definingClass = "Lcom/apple/android/music/utils/ExtensionsKt;"),
+    ),
     custom = { method, _ ->
-        val body = method.implementation?.instructions ?: emptyList()
-        body.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == BLUR_TARGET } &&
-            body.any {
-                val call = (it as? ReferenceInstruction)?.reference as? MethodReference
-                call?.definingClass == "Lcom/apple/android/music/utils/ExtensionsKt;" &&
-                    call.parameterTypes.size == 3 && call.parameterTypes[1] == "F" && call.parameterTypes[0] == call.returnType
+        val body = method.implementation?.instructions
+        var hasBlurCast = false
+        var hasExtCall = false
+        if (body != null) {
+            for (insn in body) {
+                val op = insn.opcode
+                if (!hasBlurCast && op == Opcode.CHECK_CAST &&
+                    ((insn as ReferenceInstruction).reference as TypeReference).type == BLUR_TARGET
+                ) {
+                    hasBlurCast = true
+                    if (hasExtCall) break
+                } else if (!hasExtCall && (op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE)) {
+                    val call = (insn as ReferenceInstruction).reference as MethodReference
+                    if (call.definingClass == "Lcom/apple/android/music/utils/ExtensionsKt;" &&
+                        call.parameterTypes.size == 3 && call.parameterTypes[1] == "F" &&
+                        call.parameterTypes[0] == call.returnType
+                    ) {
+                        hasExtCall = true
+                        if (hasBlurCast) break
+                    }
+                }
             }
+        }
+        hasBlurCast && hasExtCall
     },
 )
 
@@ -214,6 +235,7 @@ val liquidGlassBottomBarPatch = bytecodePatch(
     name = "Liquid Glass bottom bar",
     description = "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation, floating buttons, playlist actions and search bar, with an animated selection lens and a glass transition between the mini-player and Now Playing. Android 13 or newer is required for refraction and for adjusting blur and opacity in settings.",
 ) {
+    category("Player & Interface")
     dependsOn(tabletDrawerResources, playerTouchDispatch, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
 
@@ -538,7 +560,11 @@ private fun BytecodePatchContext.patchTabletTopNav(): MaterialComposeRefs {
     var nodeFieldRef: FieldReference? = null
     classDefForEach { cls ->
         if (nodeCoordType != null) return@classDefForEach
-        if (!AccessFlags.ABSTRACT.isSet(cls.accessFlags) || !cls.interfaces.contains(layoutCoordsType)) return@classDefForEach
+        if (!AccessFlags.ABSTRACT.isSet(cls.accessFlags) ||
+            !DexIndex.mayContainType(cls, layoutCoordsType) ||
+            !DexIndex.mayContainType(cls, layoutNodeType) ||
+            !cls.interfaces.contains(layoutCoordsType)
+        ) return@classDefForEach
         val field = cls.instanceFields.singleOrNull {
             it.type == layoutNodeType && AccessFlags.FINAL.isSet(it.accessFlags)
         } ?: return@classDefForEach
@@ -675,15 +701,27 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
     val dropdownType = dropdown.definingClass
     val owners = mutableListOf<String>()
     classDefForEach { cls ->
+        if (!DexIndex.mayContainType(cls, dropdownType)) return@classDefForEach
         if (cls.methods.any { method -> method.implementation?.instructions?.any {
                 it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == dropdownType
             } == true }) owners += cls.type
     }
-    val optMethod = owners.flatMap { mutableClassDefBy(it).methods }.single { method ->
+    val optCandidate = owners.flatMap { classDefBy(it).methods }.single { method ->
         val calls = method.implementation?.instructions?.mapNotNull {
-            (it as? ReferenceInstruction)?.reference as? MethodReference
+            val op = it.opcode
+            if (op == Opcode.INVOKE_VIRTUAL || op == Opcode.INVOKE_VIRTUAL_RANGE ||
+                op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE ||
+                op == Opcode.INVOKE_DIRECT || op == Opcode.INVOKE_DIRECT_RANGE ||
+                op == Opcode.INVOKE_INTERFACE || op == Opcode.INVOKE_INTERFACE_RANGE
+            ) {
+                (it as ReferenceInstruction).reference as? MethodReference
+            } else null
         }.orEmpty()
         calls.containsAll(listOf(androidViewRef, refs.shadowRef, refs.bgRef, refs.borderRef))
+    }
+    val optMethod = mutableClassDefBy(optCandidate.definingClass).methods.single {
+        it.name == optCandidate.name && it.parameterTypes == optCandidate.parameterTypes &&
+            it.returnType == optCandidate.returnType
     }
     val optInsns = optMethod.instructions.toList()
     val optAndroidViewIdx = optInsns.indexOfFirst { (it as? ReferenceInstruction)?.reference == androidViewRef }
@@ -729,9 +767,15 @@ private fun BytecodePatchContext.patchSearchMaterial(haze: MethodReference) {
     val modifier = haze.returnType
     val search = mutableListOf<MethodReference>()
     classDefForEach { owner ->
+        if (!DexIndex.mayContainType(owner, modifier)) return@classDefForEach
         owner.methods.filterTo(search) { method ->
             method.parameterTypes.size == 12 && method.parameterTypes.slice(1..3) == listOf("Ljava/lang/String;", "Z", "Z") &&
                 method.implementation?.instructions?.any {
+                    val op = it.opcode
+                    if (op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
+                        op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                        op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+                    ) return@any false
                     val call = (it as? ReferenceInstruction)?.reference as? MethodReference
                     call?.returnType == modifier && call.parameterTypes.take(3) == haze.parameterTypes
                 } == true

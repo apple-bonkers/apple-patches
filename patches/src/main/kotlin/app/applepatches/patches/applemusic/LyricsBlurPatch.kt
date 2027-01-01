@@ -38,6 +38,7 @@ val lyricsBlurPatch = bytecodePatch(
     description = "Blurs unfocused synced lyrics during playback. Can be turned off in Lyrics settings. Requires Android 12 or later.",
     default = false,
 ) {
+    category("Lyrics")
     compatibleWith(appleMusicCompatibility)
     dependsOn(lyricsSettingsPatch)
 
@@ -80,9 +81,15 @@ val lyricsBlurPatch = bytecodePatch(
 
         val timedAdapters = mutableListOf<String>()
         classDefForEach { clazz ->
-            if (clazz.superclass == timedBase.type && clazz.methods.any { method ->
+            if (clazz.superclass != timedBase.type ||
+                !DexIndex.mayContainType(clazz, LINE) ||
+                !DexIndex.mayContainString(clazz, "getLineId")
+            ) return@classDefForEach
+            if (clazz.methods.any { method ->
                 method.parameterTypes == listOf("I") && method.returnType == "J" &&
                     method.implementation?.instructions?.any {
+                        val op = it.opcode
+                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
                         val call = (it as? ReferenceInstruction)?.reference as? MethodReference
                         call?.definingClass == LINE && call.name == "getLineId"
                     } == true

@@ -185,6 +185,7 @@ val musicRecommendationsPatch = bytecodePatch(
     description = "Adds a Library section with Apple Music songs picked from listening history, favorite genres and related artists.",
     default = false,
 ) {
+    category("Library & Playlists")
     dependsOn(libraryRowsPatch, libraryPlaybackStrings, settingsStrings("recommendations", "strings"))
     compatibleWith(appleMusicCompatibility)
 }
@@ -195,6 +196,7 @@ val playbackHistoryPatch = bytecodePatch(
     description = "Adds a Library section for browsing and playing recently played Apple Music tracks.",
     default = false,
 ) {
+    category("Library & Playlists")
     dependsOn(libraryRowsPatch, libraryPlaybackStrings, settingsStrings("history", "strings"))
     compatibleWith(appleMusicCompatibility)
 }

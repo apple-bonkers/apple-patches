@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_sp_title">速度とピッチ</string>
+    <string name="applepatches_sp_back">戻る</string>
+    <string name="applepatches_sp_enabled">速度とピッチを有効にする</string>
+    <string name="applepatches_sp_off">オフ</string>
+    <string name="applepatches_sp_sheet_header">速度とピッチ</string>
+    <string name="applepatches_sp_status_off">オフ</string>
+    <string name="applepatches_sp_status_active">%1$s (%2$s, %3$s, リバーブ %4$d%%)</string>
+    <string name="applepatches_sp_status_bypass_bit_perfect">バイパス中 (USB ビットパーフェクト)</string>
+    <string name="applepatches_sp_section_presets">プリセット</string>
+    <string name="applepatches_sp_preset_normal">標準</string>
+    <string name="applepatches_sp_preset_normal_desc">1.00x 速度・原曲ピッチ・リバーブなし</string>
+    <string name="applepatches_sp_preset_nightcore">Nightcore</string>
+    <string name="applepatches_sp_preset_nightcore_desc">1.25x 高速化・ピッチ連動アップ</string>
+    <string name="applepatches_sp_preset_slowed_reverb">Slowed + Reverb</string>
+    <string name="applepatches_sp_preset_slowed_reverb_desc">0.85x 低速化・低ピッチ・リバーブ追加</string>
+    <string name="applepatches_sp_preset_daycore">Daycore</string>
+    <string name="applepatches_sp_preset_daycore_desc">0.82x 低速化・低ピッチ・軽い残響</string>
+    <string name="applepatches_sp_preset_custom">カスタム</string>
+    <string name="applepatches_sp_preset_custom_desc">速度・ピッチ・リバーブを手動調整</string>
+    <string name="applepatches_sp_section_tuning">調整</string>
+    <string name="applepatches_sp_link_speed_pitch">速度とピッチを連動</string>
+    <string name="applepatches_sp_link_speed_pitch_desc">速度変更に合わせて自然にピッチを変化させます</string>
+    <string name="applepatches_sp_speed">速度</string>
+    <string name="applepatches_sp_pitch">ピッチ</string>
+    <string name="applepatches_sp_reverb">リバーブ量</string>
+    <string name="applepatches_sp_reset">標準にリセット</string>
+</resources>

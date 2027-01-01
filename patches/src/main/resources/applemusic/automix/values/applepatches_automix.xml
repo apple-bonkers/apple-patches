@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="applepatches_automix_entry_title">Mixing settings</string>
-    <string name="applepatches_automix_dialog_title">Mixing settings</string>
+    <string name="applepatches_automix_entry_title">Crossfade</string>
+    <string name="applepatches_automix_dialog_title">Crossfade settings</string>
     <string name="applepatches_automix_status_crossfade_on">Crossfade: On (%1$ds)</string>
     <string name="applepatches_automix_status_crossfade_auto">Crossfade: Auto</string>
     <string name="applepatches_automix_status_crossfade_off">Crossfade: Off</string>
@@ -57,4 +57,9 @@
     <string name="applepatches_automix_model_download_complete">Model installed and ready for AutoMix and Automatic crossfade.</string>
     <string name="applepatches_automix_model_download_failed">Could not download the model. Check your internet connection and try again.</string>
     <string name="applepatches_automix_model_download_retry">Retry</string>
+    <string name="applepatches_automix_mix_style_title">Mix style</string>
+    <string name="applepatches_automix_mix_style_auto">Auto (Recommended)</string>
+    <string name="applepatches_automix_mix_style_bass_swap">Club Bass-Swap</string>
+    <string name="applepatches_automix_mix_style_filter_sweep">Filter Sweep</string>
+    <string name="applepatches_automix_mix_style_echo_out">Echo-Out &amp; Cut</string>
 </resources>

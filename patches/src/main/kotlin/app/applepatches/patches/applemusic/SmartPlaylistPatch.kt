@@ -438,6 +438,7 @@ val localSmartPlaylistsPatch = bytecodePatch(
     description = "Builds local smart playlists from grouped playlist and song rules, with optional limits, sorting, and live updates.",
     default = false,
 ) {
+    category("Library & Playlists")
     dependsOn(appleMusicLibraryBindings, libraryPlaybackStrings, settingsStrings("smartplaylists", "strings"))
     compatibleWith(appleMusicCompatibility)
 

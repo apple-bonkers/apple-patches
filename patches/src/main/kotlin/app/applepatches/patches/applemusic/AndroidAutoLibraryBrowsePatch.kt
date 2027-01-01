@@ -308,6 +308,7 @@ val androidAutoLibraryBrowsePatch = bytecodePatch(
     description = "Browse a library album or artist in Android Auto and play its songs in order starting at the selected track.",
     default = false,
 ) {
+    category("Integrations & Auto")
     compatibleWith(appleMusicCompatibility)
     dependsOn(androidAutoTrackSelectionPatch)
     execute {

@@ -21,6 +21,7 @@ val disableAudioDuckingPatch = bytecodePatch(
     description = "Prevents notifications and navigation prompts from lowering music volume. Can be turned off in settings.",
     default = false,
 ) {
+    category("Audio & Playback")
     dependsOn(appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")

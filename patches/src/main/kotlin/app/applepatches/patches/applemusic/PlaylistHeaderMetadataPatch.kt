@@ -34,6 +34,7 @@ val playlistHeaderMetadataPatch = bytecodePatch(
     description = "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
     default = false,
 ) {
+    category("Fixes")
     compatibleWith(appleMusic710Compatibility)
 
     execute {

@@ -1,3 +1,113 @@
+## [1.17.0-dev.15](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.14...v1.17.0-dev.15) (2027-01-01)
+
+### ✨ New Features
+
+* group patches into categories in the patch selector ([543e44b](https://github.com/apple-bonkers/apple-patches/commit/543e44b98a42fb0117c693e95b6dbbd5bccc3618))
+
+## [1.17.0-dev.14](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* resolve Kotlin nullability and lambda label errors in patch pre-filters ([6852676](https://github.com/apple-bonkers/apple-patches/commit/6852676b9d89ed48dbbb6950eb5b5e9bbc98bcdb))
+* speed up APK patching via DEX section pre-filtering and batched XML merges ([162330a](https://github.com/apple-bonkers/apple-patches/commit/162330a147afc30d8fbc7414a0126ada5aa809cd))
+
+## [1.17.0-dev.13](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* resync lyrics immediately on render/speed change and smooth word-sync clock ([5787436](https://github.com/apple-bonkers/apple-patches/commit/57874360fd1aefac986ac7d50cfb20d7b3a79962))
+
+## [1.17.0-dev.12](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* wrap DefaultAudioSink.getCurrentPositionUs to fix VerifyError launch crash ([8c8ccb4](https://github.com/apple-bonkers/apple-patches/commit/8c8ccb487cc487e77075d7043930c6053a1c593f))
+
+## [1.17.0-dev.11](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* sync DefaultAudioSink playback clock and lyrics timer with Speed and pitch presets ([640244b](https://github.com/apple-bonkers/apple-patches/commit/640244b7ba9754ecbec248f08907cb2ebcc6d338))
+
+## [1.17.0-dev.10](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* track resampled frames and scale lyric timer delays for speed sync ([a9e198a](https://github.com/apple-bonkers/apple-patches/commit/a9e198af073c8602031bab9d6f0a00db5ff3b780))
+
+## [1.17.0-dev.9](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* sync lyrics playback position with Speed and pitch presets ([c84a892](https://github.com/apple-bonkers/apple-patches/commit/c84a8929afcbbb8ab297bf80c30cc525b8d69115))
+
+## [1.17.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* replace SVAudioRendererV2 setPlaybackParameters with float resampler to fix speed static ([e300d44](https://github.com/apple-bonkers/apple-patches/commit/e300d44b26da530239dc5533959da10d3b64f35d))
+
+## [1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* make SettingsDialog frosted glass and move 10-band EQ to main Equalizer row ([2d8bcc1](https://github.com/apple-bonkers/apple-patches/commit/2d8bcc118003cf752b60d1ce8650d5f6cb2040ee))
+
+## [1.17.0-dev.6](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)
+
+### ✨ New Features
+
+* replace AutoMix with Crossfade, add AutoEq database browser, and restyle popups ([cc64372](https://github.com/apple-bonkers/apple-patches/commit/cc643723371526e5e5f24f693bebff940b7cc505))
+
+## [1.17.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)
+
+### ✨ New Features
+
+* add AutoEq .txt file import to 10-band equalizer ([7865e39](https://github.com/apple-bonkers/apple-patches/commit/7865e39cc312d94bc8bcd66662b470c64a915ac2))
+
+## [1.17.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2027-01-01)
+
+### ✨ New Features
+
+* port upstream patches through 15dfb01 ([1b6b48b](https://github.com/apple-bonkers/apple-patches/commit/1b6b48b9fac2748508b166b1abae12738c83db13))
+
+## [1.17.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* prevent DefaultLoadControl crash in Pre-buffer patch ([3bc8d0f](https://github.com/apple-bonkers/apple-patches/commit/3bc8d0f98fe1c160952e799d71a74d8c4363fbba))
+
+## [1.17.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* add Pre-buffer tuning and Pure Black (AMOLED) theme patches ([cd2079f](https://github.com/apple-bonkers/apple-patches/commit/cd2079f943552070ac91e9b5356debabffb62aa7))
+
+## [1.17.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.3...v1.17.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* add 10-band EQ with AutoEq, Speed & Pitch presets, and Silence Trimmer ([80783f5](https://github.com/apple-bonkers/apple-patches/commit/80783f50497ca2fdeba1ff50b3721190d5599baa))
+
+## [1.16.1-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.2...v1.16.1-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* eliminate AutoMix crossover phase snaps, filter zippering, and Echo-Out static ([fffeb8e](https://github.com/apple-bonkers/apple-patches/commit/fffeb8e8e4e7396cd4efeaaada8845cc30806354))
+
+## [1.16.1-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.1...v1.16.1-dev.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* avoid ByteBuffer.limit covariance error in AutoMixSpectralDsp ([3fa35d4](https://github.com/apple-bonkers/apple-patches/commit/3fa35d40390007847d1b40d8edd61ff31cfe2925))
+* upgrade AutoMix with MaterialTidal Smart DJ DSP engine ([563296b](https://github.com/apple-bonkers/apple-patches/commit/563296bdf76965744deb2a91ff193a8c1f7df9eb))
+
+## [1.16.1-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0...v1.16.1-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* unify AutoMix on shared pipeline hook and harden vocal separation ([519d5b4](https://github.com/apple-bonkers/apple-patches/commit/519d5b404b7033b4e7bb537d852055e5ef04d337))
+
 ## [1.16.0](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0) (2027-01-01)
 
 ### ✨ New Features

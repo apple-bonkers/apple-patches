@@ -355,6 +355,7 @@ val albumArtistNavigationPatch = bytecodePatch(
     description = "Recovers the artist ID for album headers when Apple Music returns incomplete artist relationships, so tapping the artist name consistently opens the artist profile.",
     default = true,
 ) {
+    category("Fixes")
     compatibleWith(appleMusicCompatibility)
     execute { patchAlbumArtistNavigation() }
 }
