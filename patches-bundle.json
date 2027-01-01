@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T20:09:18",
-  "description": "## [1.18.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0...v1.18.0-dev.1) (2027-01-01)\n\n### ✨ New Features\n\n* add ListenBrainz scrobbling patch ([029ff0f](https://github.com/apple-bonkers/apple-patches/commit/029ff0f2da2d8fa1e86f20302012191b839a70d1))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.1/patches-1.18.0-dev.1.mpp",
+  "created_at": "2027-01-01T20:26:53",
+  "description": "## [1.18.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.1...v1.18.0-dev.2) (2027-01-01)\n\n### ✨ New Features\n\n* add Amazon Shopping patches (dark mode, hide Rufus, ads, price history, screenshot) ([45c1def](https://github.com/apple-bonkers/apple-patches/commit/45c1def53758c39c80138658483049a95d4fae8c))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.2/patches-1.18.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.18.0-dev.1"
+  "version": "1.18.0-dev.2"
 }

@@ -1,3 +1,9 @@
+## [1.18.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.1...v1.18.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* add Amazon Shopping patches (dark mode, hide Rufus, ads, price history, screenshot) ([45c1def](https://github.com/apple-bonkers/apple-patches/commit/45c1def53758c39c80138658483049a95d4fae8c))
+
 ## [1.18.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0...v1.18.0-dev.1) (2027-01-01)
 
 ### ✨ New Features

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.0-dev.1",
+  "version": "1.18.0-dev.2",
   "patches": [
     {
       "name": "10-band equalizer",
@@ -1310,6 +1310,33 @@
       ]
     },
     {
+      "name": "Dark mode",
+      "description": "Forces Amazon Shopping's built-in dark mode experience and enables WebView algorithmic darkening.",
+      "default": true,
+      "category": "Amazon Shopping",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.21.0.100",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable audio ducking",
       "description": "Prevents notifications and navigation prompts from lowering music volume. Can be turned off in settings.",
       "default": false,
@@ -1392,6 +1419,33 @@
                 "X86_64": 1614,
                 "X86": 1614
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable screenshot detection",
+      "description": "Disables Amazon Shopping's screenshot share-sheet detection and screen capture blocking.",
+      "default": true,
+      "category": "Amazon Shopping",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.21.0.100",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1950,6 +2004,33 @@
                 "X86_64": 1635,
                 "X86": 1635
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Alexa AI / Rufus tab",
+      "description": "Removes the Rufus / Alexa AI tab from the bottom navigation bar.",
+      "default": true,
+      "category": "Amazon Shopping",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.21.0.100",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4032,6 +4113,33 @@
       "options": []
     },
     {
+      "name": "Price history chart",
+      "description": "Adds a floating Price History button on Amazon product pages showing an embedded CamelCamelCamel price chart with 1M/3M/6M/1Y/All views and Keepa link.",
+      "default": true,
+      "category": "Amazon Shopping",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.21.0.100",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Pure Black (AMOLED) theme",
       "description": "Overrides dark-mode window and surface backgrounds to pure #000000 with an optional subtle #0A0A0A card lift, preserving Material You accents, Liquid Glass, and Now Playing artwork backgrounds.",
       "default": false,
@@ -4135,6 +4243,33 @@
           }
         }
       ]
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks Amazon ad/tracking requests and hides sponsored results in product and search pages.",
+      "default": true,
+      "category": "Amazon Shopping",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.21.0.100",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Repair Japanese library metadata",
