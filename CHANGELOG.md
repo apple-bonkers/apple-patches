@@ -1,3 +1,9 @@
+## [1.17.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* prevent DefaultLoadControl crash in Pre-buffer patch ([3bc8d0f](https://github.com/apple-bonkers/apple-patches/commit/3bc8d0f98fe1c160952e799d71a74d8c4363fbba))
+
 ## [1.17.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2027-01-01)
 
 ### ✨ New Features
