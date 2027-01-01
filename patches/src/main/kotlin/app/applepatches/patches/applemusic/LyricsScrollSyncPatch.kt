@@ -367,6 +367,8 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
                 if-eqz v0, :none
                 ${invokeVirtualOrInterface(getCurrentPositionMethod)} {v0}, $getCurrentPositionMethod
                 move-result-wide v0
+                invoke-static/range {v0 .. v1}, Lapp/applepatches/extension/applemusic/quality/SpeedPitchController;->adjustLyricsPositionMs(J)J
+                move-result-wide v0
                 return-wide v0
                 :none
                 const-wide/16 v0, -0x1

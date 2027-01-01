@@ -131,25 +131,70 @@ public class SpeedPitchDspTest {
     }
 
     @Test
-    public void lyricsClockScalesWithSpeedAndReanchorsOnSeek() {
+    public void lyricsClockTracksCheckpointsAcrossLongSleepsAndMidSongSwitches() {
+        Object proc = new Object();
         SpeedPitchController.resetLyricsClockForTest();
         try {
-            // 1.25x Nightcore: 1000ms raw -> 1250ms virtual
-            assertEquals(10_000L, SpeedPitchController.adjustLyricsPositionMs(10_000L, 1.25f));
-            assertEquals(11_250L, SpeedPitchController.adjustLyricsPositionMs(11_000L, 1.25f));
+            // Simulate 40s of real output at 1.25x Nightcore -> 50s of song input (1s steps).
+            for (int i = 0; i < 40; i++) {
+                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            }
+            // User starts at t=0; long inter-line sleeps (4s, 8s, 20s) must NOT reset anchor.
+            SpeedPitchController.resetLyricsClockForTest();
+            assertEquals(0L, SpeedPitchController.adjustLyricsPositionMs(0L, 1.25f));
+            for (int i = 0; i < 40; i++) {
+                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            }
+            assertEquals(5_000L, SpeedPitchController.adjustLyricsPositionMs(4_000L, 1.25f));
+            assertEquals(15_000L, SpeedPitchController.adjustLyricsPositionMs(12_000L, 1.25f));
+            assertEquals(40_000L, SpeedPitchController.adjustLyricsPositionMs(32_000L, 1.25f));
+            assertEquals(50_000L, SpeedPitchController.adjustLyricsPositionMs(40_000L, 1.25f));
 
-            // Mid-song switch to 0.85x Slowed + Reverb keeps continuity
-            assertEquals(12_500L, SpeedPitchController.adjustLyricsPositionMs(12_000L, 0.85f));
-            assertEquals(13_350L, SpeedPitchController.adjustLyricsPositionMs(13_000L, 0.85f));
+            // Mid-song switch to 0.85x Slowed + Reverb for 20s real -> +17s song (67s total).
+            for (int i = 0; i < 20; i++) {
+                SpeedPitchController.recordProcessedFrames(proc, 40_800, 48_000, SR);
+            }
+            assertEquals(67_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 0.85f));
 
-            // Forward seek (>1500ms jump) re-anchors to raw position
-            assertEquals(60_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 0.85f));
-            assertEquals(60_850L, SpeedPitchController.adjustLyricsPositionMs(61_000L, 0.85f));
+            // Switch back to 1.0x Normal mid-song: preserves +7s cumulative lead (67s -> 72s at raw 65s).
+            assertEquals(72_000L, SpeedPitchController.adjustLyricsPositionMs(65_000L, 1.0f));
 
-            // Back to Normal (1.0x) keeps continuity on the switch tick
-            assertEquals(61_700L, SpeedPitchController.adjustLyricsPositionMs(62_000L, 1.0f));
+            // Seek / flush to 90s with 2s buffered ahead at 1.25x: anchor stays at 90s (zero buffer lead error).
+            SpeedPitchController.flush(proc);
+            for (int i = 0; i < 2; i++) {
+                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            }
+            assertEquals(90_000L, SpeedPitchController.adjustLyricsPositionMs(90_000L, 1.25f));
+            assertEquals(91_250L, SpeedPitchController.adjustLyricsPositionMs(91_000L, 1.25f));
         } finally {
             SpeedPitchController.resetLyricsClockForTest();
         }
+    }
+
+    @Test
+    public void lyricsClockHandlesLateOpenMidSong() {
+        Object proc = new Object();
+        SpeedPitchController.resetLyricsClockForTest();
+        try {
+            // Song plays 60s at 1.25x before user ever opens Lyrics.
+            for (int i = 0; i < 60; i++) {
+                SpeedPitchController.recordProcessedFrames(proc, 60_000, 48_000, SR);
+            }
+            // Opening Lyrics at raw=60s snaps straight to 75s instead of lagging 15s behind.
+            assertEquals(75_000L, SpeedPitchController.adjustLyricsPositionMs(60_000L, 1.25f));
+        } finally {
+            SpeedPitchController.resetLyricsClockForTest();
+        }
+    }
+
+    @Test
+    public void lyricsTimerDelayScalesByInverseSpeedAndLeavesSentinels() {
+        assertEquals(1_600L, SpeedPitchController.scaleLyricsDelayMs(2_000L, 1.25f));
+        assertEquals(2_353L, SpeedPitchController.scaleLyricsDelayMs(2_000L, 0.85f));
+        assertEquals(2_000L, SpeedPitchController.scaleLyricsDelayMs(2_000L, 1.0f));
+        assertEquals(0L, SpeedPitchController.scaleLyricsDelayMs(0L, 1.25f));
+        assertEquals(-1L, SpeedPitchController.scaleLyricsDelayMs(-1L, 1.25f));
+        assertEquals(120_000L, SpeedPitchController.scaleLyricsDelayMs(120_000L, 1.25f));
+        assertEquals(16L, SpeedPitchController.scaleLyricsDelayMs(10L, 2.0f));
     }
 }

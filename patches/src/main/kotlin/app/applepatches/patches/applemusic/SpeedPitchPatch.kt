@@ -12,8 +12,10 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -62,6 +64,28 @@ private fun BytecodePatchContext.wrapLyricsPositionReads() {
         for (method in mutableClass.methods) {
             val impl = method.implementation ?: continue
             val insns = impl.instructions
+            // 1. Scale Handler.postDelayed(Runnable, J)Z so lyric timers wake up on the beat.
+            for (i in insns.indices) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass != "Landroid/os/Handler;" ||
+                    ref.name != "postDelayed" ||
+                    ref.parameterTypes != listOf("Ljava/lang/Runnable;", "J") ||
+                    ref.returnType != "Z"
+                ) continue
+                val replacement = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction) {
+                    val start = insn.startRegister
+                    val end = start + insn.registerCount - 1
+                    "invoke-static/range {v$start .. v$end}, $SP_CONTROLLER->postDelayedScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
+                } else if (insn is FiveRegisterInstruction) {
+                    "invoke-static {v${insn.registerC}, v${insn.registerD}, v${insn.registerE}, v${insn.registerF}}, $SP_CONTROLLER->postDelayedScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
+                } else {
+                    continue
+                }
+                method.replaceInstruction(i, replacement)
+            }
+            // 2. Map raw AudioTrack getCurrentPosition()J onto the resampled song timeline.
             val hits = mutableListOf<Pair<Int, Int>>()
             for (i in 0 until insns.size - 1) {
                 val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue

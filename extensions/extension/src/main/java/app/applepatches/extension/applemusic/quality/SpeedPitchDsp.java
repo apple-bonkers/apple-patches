@@ -196,6 +196,17 @@ public final class SpeedPitchDsp {
     private int psWrite = 0;
     private double psPhase = 0.0;
 
+    private int lastInputFrames = 0;
+    private int lastOutputFrames = 0;
+
+    public int lastInputFrames() {
+        return lastInputFrames;
+    }
+
+    public int lastOutputFrames() {
+        return lastOutputFrames;
+    }
+
     public static float speedToSemitones(float speed) {
         return clampPitch((float) (12.0 * Math.log(Math.max(0.1, speed)) / Math.log(2.0)));
     }
@@ -438,6 +449,8 @@ public final class SpeedPitchDsp {
         }
 
         smoothWet = targetWet;
+        lastInputFrames = frameCount;
+        lastOutputFrames = outFrames;
         int consumedBytes = frameCount * frameSize;
         int writtenBytes = outFrames * frameSize;
         input.position(input.position() + consumedBytes);
