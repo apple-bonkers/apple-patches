@@ -1,3 +1,9 @@
+## [1.17.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* replace SVAudioRendererV2 setPlaybackParameters with float resampler to fix speed static ([e300d44](https://github.com/apple-bonkers/apple-patches/commit/e300d44b26da530239dc5533959da10d3b64f35d))
+
 ## [1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)
 
 ### 🐛 Bug Fixes

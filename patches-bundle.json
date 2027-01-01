@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T18:09:23",
-  "description": "## [1.17.0-dev.7](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* make SettingsDialog frosted glass and move 10-band EQ to main Equalizer row ([2d8bcc1](https://github.com/apple-bonkers/apple-patches/commit/2d8bcc118003cf752b60d1ce8650d5f6cb2040ee))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.7/patches-1.17.0-dev.7.mpp",
+  "created_at": "2027-01-01T18:20:43",
+  "description": "## [1.17.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* replace SVAudioRendererV2 setPlaybackParameters with float resampler to fix speed static ([e300d44](https://github.com/apple-bonkers/apple-patches/commit/e300d44b26da530239dc5533959da10d3b64f35d))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.8/patches-1.17.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.7"
+  "version": "1.17.0-dev.8"
 }
