@@ -1,3 +1,9 @@
+## [1.17.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)
+
+### ✨ New Features
+
+* add AutoEq .txt file import to 10-band equalizer ([7865e39](https://github.com/apple-bonkers/apple-patches/commit/7865e39cc312d94bc8bcd66662b470c64a915ac2))
+
 ## [1.17.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2027-01-01)
 
 ### ✨ New Features
