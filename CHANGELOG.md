@@ -1,3 +1,9 @@
+## [1.17.0-dev.9](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* sync lyrics playback position with Speed and pitch presets ([c84a892](https://github.com/apple-bonkers/apple-patches/commit/c84a8929afcbbb8ab297bf80c30cc525b8d69115))
+
 ## [1.17.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)
 
 ### 🐛 Bug Fixes

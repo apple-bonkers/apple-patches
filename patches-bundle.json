@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T18:20:43",
-  "description": "## [1.17.0-dev.8](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* replace SVAudioRendererV2 setPlaybackParameters with float resampler to fix speed static ([e300d44](https://github.com/apple-bonkers/apple-patches/commit/e300d44b26da530239dc5533959da10d3b64f35d))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.8/patches-1.17.0-dev.8.mpp",
+  "created_at": "2027-01-01T18:31:03",
+  "description": "## [1.17.0-dev.9](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* sync lyrics playback position with Speed and pitch presets ([c84a892](https://github.com/apple-bonkers/apple-patches/commit/c84a8929afcbbb8ab297bf80c30cc525b8d69115))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.9/patches-1.17.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.8"
+  "version": "1.17.0-dev.9"
 }
