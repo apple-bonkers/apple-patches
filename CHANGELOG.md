@@ -1,3 +1,10 @@
+## [1.16.1-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.1...v1.16.1-dev.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* avoid ByteBuffer.limit covariance error in AutoMixSpectralDsp ([3fa35d4](https://github.com/apple-bonkers/apple-patches/commit/3fa35d40390007847d1b40d8edd61ff31cfe2925))
+* upgrade AutoMix with MaterialTidal Smart DJ DSP engine ([563296b](https://github.com/apple-bonkers/apple-patches/commit/563296bdf76965744deb2a91ff193a8c1f7df9eb))
+
 ## [1.16.1-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0...v1.16.1-dev.1) (2027-01-01)
 
 ### 🐛 Bug Fixes
