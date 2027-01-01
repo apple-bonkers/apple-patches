@@ -55,7 +55,7 @@ val discordPresencePatch = resourcePatch(
     default = false,
 ) {
     compatibleWith(appleMusicCompatibility)
-    dependsOn(discordPresenceHooks)
+    dependsOn(discordPresenceHooks, batchedResourcesFinalizer)
     val applicationId by stringOption(
         key = "applicationId",
         default = "1578746577605103749",
@@ -98,64 +98,63 @@ val discordPresencePatch = resourcePatch(
                 })
             })
         }
+        val labels = mapOf(
+            "hide_paused" to ("一時停止中は非表示" to "Hide when paused"),
+            "display_text" to ("再生状況の表示テキスト" to "Playback text"),
+            "playback_label" to ("見出し（〜を再生中）" to "Heading (Listening to …)"),
+            "details_format" to ("1行目（曲名）" to "First line (song title)"),
+            "state_format" to ("2行目（アーティスト名）" to "Second line (artist)"),
+            "large_text_format" to ("ジャケットの説明（アルバム名）" to "Artwork text (album)"),
+            "small_text_format" to ("小アイコンの説明（再生状態）" to "Icon text (playback status)"),
+            "insert_fields" to ("タップして挿入" to "Tap to insert"),
+            "token_title" to ("曲名" to "Song title"),
+            "token_artist" to ("アーティスト名" to "Artist"),
+            "token_album" to ("アルバム名" to "Album"),
+            "token_applemusic" to ("曲のリンク" to "Song link"),
+            "token_duration" to ("曲の長さ" to "Track length"),
+            "token_status" to ("再生状態" to "Playback status"),
+            "reset_line" to ("この項目を初期値に戻す" to "Reset this field"),
+            "hidden" to ("非表示" to "Hidden"),
+            "format_hint" to ("見出しを空にすると Apple Music に戻ります。ほかの項目は空欄で非表示になります。" to "An empty heading uses Apple Music. Leave other fields empty to hide their text."),
+            "format_too_long" to ("128文字以内で入力してください。" to "Enter up to 128 characters."),
+            "listen" to ("Apple Musicで聴く" to "Listen on Apple Music"),
+            "listen_toggle" to ("「Apple Musicで聴く」ボタンを表示" to "Show Listen on Apple Music button"),
+            "project_toggle" to ("「Apple Patches」ボタンを表示" to "Show Apple Patches button"),
+            "use_oauth" to ("OAuth を使用" to "Use OAuth"),
+            "link" to ("Discord アカウントを連携" to "Link Discord account"),
+            "unlink" to ("Discord アカウントの連携を解除" to "Unlink Discord account"),
+            "connected" to ("連携済み" to "Account linked"),
+            "access_denied" to ("Discord でアクセスが許可されませんでした（access_denied）。" to "Discord did not grant access (access_denied)."),
+            "invalid_scope" to ("Discord が再生状況の権限を認めませんでした（invalid_scope）。Developer Portal で Discord Social SDK の設定を確認してください。" to "Discord rejected the requested permissions (invalid_scope). Check Discord Social SDK in the Developer Portal."),
+            "invalid_request" to ("Discord が認可リクエストを受け付けませんでした（invalid_request）。" to "Discord rejected the authorization request (invalid_request)."),
+            "unauthorized_client" to ("このアプリは Discord の認可を利用できません（unauthorized_client）。" to "Discord has not authorized this application to use this flow (unauthorized_client)."),
+            "invalid_client" to ("Discord がアプリを認識できませんでした（invalid_client）。アプリケーション ID を確認してください。" to "Discord did not recognize the application (invalid_client). Check the application ID."),
+            "authorization_unavailable" to ("Discord で認可を処理できませんでした。時間をおいて再試行してください。" to "Discord could not process authorization. Try again later."),
+            "missing_code" to ("Discord から認可コードが返りませんでした。もう一度連携してください。" to "Discord returned no authorization code. Link your account again."),
+            "not_authorized" to ("Discord の認可が完了しませんでした。" to "Discord authorization did not complete."),
+            "link_failed" to ("連携できませんでした。Discord アプリのリダイレクト URI と Public Client 設定を確認してください。" to "Could not link. Check the redirect URI and Public Client settings in the Discord Developer Portal."),
+            "relink" to ("認可の期限が切れました。再度連携してください。" to "Authorization expired. Link your account again."),
+            "scope_error" to ("Discord が共有を許可しませんでした。アプリの Social SDK の設定を確認してください。" to "Discord denied presence access. Check the Social SDK settings for this application."),
+            "publish_failed" to ("Discord の再生状況を更新できませんでした。" to "Could not update playback on Discord."),
+            "publish_invalid_data" to ("Discord の再生状況のデータを処理できませんでした。" to "Could not process Discord playback data."),
+            "unlink_failed" to ("共有を解除できませんでした。接続を確認して再試行してください。" to "Could not end the session. Check your connection and try again."),
+            "browser_needed" to ("変更した ID で連携するには認証タブ対応のブラウザーが必要です。" to "Linking a custom ID requires a browser that supports Android Auth Tab."),
+        )
         for (directory in listOf("values", "values-ja")) {
             val japanese = directory == "values-ja"
-            document("res/$directory/strings.xml").use { strings ->
-                fun appendString(name: String, value: String) {
-                    strings.documentElement.appendChild(strings.createElement("string").apply {
-                        setAttribute("name", name)
-                        textContent = value
-                    })
-                }
-                appendString("applepatches_discord_share", if (japanese) "Discord に再生状況を共有" else "Share playback on Discord")
-                appendString("applepatches_discord_id_title", if (japanese) "アプリケーション ID" else "Application ID")
-                appendString("applepatches_discord_id_hint", if (japanese) "空欄で保存すると既定の ID に戻ります。" else "Leave blank to use the default ID.")
-                appendString("applepatches_discord_invalid_id", if (japanese) "有効な Discord アプリケーション ID を入力してください。" else "Enter a valid Discord application ID.")
-                val labels = mapOf(
-                    "hide_paused" to ("一時停止中は非表示" to "Hide when paused"),
-                    "display_text" to ("再生状況の表示テキスト" to "Playback text"),
-                    "playback_label" to ("見出し（〜を再生中）" to "Heading (Listening to …)"),
-                    "details_format" to ("1行目（曲名）" to "First line (song title)"),
-                    "state_format" to ("2行目（アーティスト名）" to "Second line (artist)"),
-                    "large_text_format" to ("ジャケットの説明（アルバム名）" to "Artwork text (album)"),
-                    "small_text_format" to ("小アイコンの説明（再生状態）" to "Icon text (playback status)"),
-                    "insert_fields" to ("タップして挿入" to "Tap to insert"),
-                    "token_title" to ("曲名" to "Song title"),
-                    "token_artist" to ("アーティスト名" to "Artist"),
-                    "token_album" to ("アルバム名" to "Album"),
-                    "token_applemusic" to ("曲のリンク" to "Song link"),
-                    "token_duration" to ("曲の長さ" to "Track length"),
-                    "token_status" to ("再生状態" to "Playback status"),
-                    "reset_line" to ("この項目を初期値に戻す" to "Reset this field"),
-                    "hidden" to ("非表示" to "Hidden"),
-                    "format_hint" to ("見出しを空にすると Apple Music に戻ります。ほかの項目は空欄で非表示になります。" to "An empty heading uses Apple Music. Leave other fields empty to hide their text."),
-                    "format_too_long" to ("128文字以内で入力してください。" to "Enter up to 128 characters."),
-                    "listen" to ("Apple Musicで聴く" to "Listen on Apple Music"),
-                    "listen_toggle" to ("「Apple Musicで聴く」ボタンを表示" to "Show Listen on Apple Music button"),
-                    "project_toggle" to ("「Apple Patches」ボタンを表示" to "Show Apple Patches button"),
-                    "use_oauth" to ("OAuth を使用" to "Use OAuth"),
-                    "link" to ("Discord アカウントを連携" to "Link Discord account"),
-                    "unlink" to ("Discord アカウントの連携を解除" to "Unlink Discord account"),
-                    "connected" to ("連携済み" to "Account linked"),
-                    "access_denied" to ("Discord でアクセスが許可されませんでした（access_denied）。" to "Discord did not grant access (access_denied)."),
-                    "invalid_scope" to ("Discord が再生状況の権限を認めませんでした（invalid_scope）。Developer Portal で Discord Social SDK の設定を確認してください。" to "Discord rejected the requested permissions (invalid_scope). Check Discord Social SDK in the Developer Portal."),
-                    "invalid_request" to ("Discord が認可リクエストを受け付けませんでした（invalid_request）。" to "Discord rejected the authorization request (invalid_request)."),
-                    "unauthorized_client" to ("このアプリは Discord の認可を利用できません（unauthorized_client）。" to "Discord has not authorized this application to use this flow (unauthorized_client)."),
-                    "invalid_client" to ("Discord がアプリを認識できませんでした（invalid_client）。アプリケーション ID を確認してください。" to "Discord did not recognize the application (invalid_client). Check the application ID."),
-                    "authorization_unavailable" to ("Discord で認可を処理できませんでした。時間をおいて再試行してください。" to "Discord could not process authorization. Try again later."),
-                    "missing_code" to ("Discord から認可コードが返りませんでした。もう一度連携してください。" to "Discord returned no authorization code. Link your account again."),
-                    "not_authorized" to ("Discord の認可が完了しませんでした。" to "Discord authorization did not complete."),
-                    "link_failed" to ("連携できませんでした。Discord アプリのリダイレクト URI と Public Client 設定を確認してください。" to "Could not link. Check the redirect URI and Public Client settings in the Discord Developer Portal."),
-                    "relink" to ("認可の期限が切れました。再度連携してください。" to "Authorization expired. Link your account again."),
-                    "scope_error" to ("Discord が共有を許可しませんでした。アプリの Social SDK の設定を確認してください。" to "Discord denied presence access. Check the Social SDK settings for this application."),
-                    "publish_failed" to ("Discord の再生状況を更新できませんでした。" to "Could not update playback on Discord."),
-                    "publish_invalid_data" to ("Discord の再生状況のデータを処理できませんでした。" to "Could not process Discord playback data."),
-                    "unlink_failed" to ("共有を解除できませんでした。接続を確認して再試行してください。" to "Could not end the session. Check your connection and try again."),
-                    "browser_needed" to ("変更した ID で連携するには認証タブ対応のブラウザーが必要です。" to "Linking a custom ID requires a browser that supports Android Auth Tab."),
-                )
-                for ((key, label) in labels) appendString("applepatches_discord_$key", if (japanese) label.first else label.second)
-                if (directory == "values") appendString("applepatches_discord_application_id", checkNotNull(applicationId))
+            val items = mutableListOf(
+                "applepatches_discord_share" to if (japanese) "Discord に再生状況を共有" else "Share playback on Discord",
+                "applepatches_discord_id_title" to if (japanese) "アプリケーション ID" else "Application ID",
+                "applepatches_discord_id_hint" to if (japanese) "空欄で保存すると既定の ID に戻ります。" else "Leave blank to use the default ID.",
+                "applepatches_discord_invalid_id" to if (japanese) "有効な Discord アプリケーション ID を入力してください。" else "Enter a valid Discord application ID.",
+            )
+            for ((key, label) in labels) {
+                items.add("applepatches_discord_$key" to if (japanese) label.first else label.second)
             }
+            if (directory == "values") {
+                items.add("applepatches_discord_application_id" to checkNotNull(applicationId))
+            }
+            ResourceBatcher.enqueueStrings(packageMetadata, "res/$directory/strings.xml", items)
         }
     }
 }

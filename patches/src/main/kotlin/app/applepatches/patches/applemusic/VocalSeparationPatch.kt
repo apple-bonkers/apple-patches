@@ -36,21 +36,14 @@ private const val LYRICS = "Lcom/apple/android/music/player/fragment/PlayerLyric
 private val viewCreatedParameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;")
 
 private val singStrings = resourcePatch {
+    dependsOn(batchedResourcesFinalizer)
     execute {
         listOf("values", "values-ja").forEach { directory ->
-            val source = "/applemusic/sing/$directory/applepatches_sing.xml"
-            checkNotNull(VocalSeparationPatchAnchor::class.java.getResourceAsStream(source)).use { input ->
-                document(input).use { translations ->
-                    document("res/$directory/strings.xml").use { destination ->
-                        val entries = translations.getElementsByTagName("string")
-                        for (index in 0 until entries.length) {
-                            destination.documentElement.appendChild(
-                                destination.importNode(entries.item(index), true),
-                            )
-                        }
-                    }
-                }
-            }
+            ResourceBatcher.enqueueXml(
+                packageMetadata,
+                "res/$directory/strings.xml",
+                "/applemusic/sing/$directory/applepatches_sing.xml",
+            )
         }
         val slotLayout = "layout/applepatches_sing_slot.xml"
         checkNotNull(VocalSeparationPatchAnchor::class.java.getResourceAsStream("/applemusic/sing/$slotLayout")).use { input ->
@@ -100,12 +93,19 @@ val vocalSeparationPatch = bytecodePatch(
         val timerPrefix = parent.removeSuffix(";") + "\$"
         val timerTypes = mutableListOf<String>()
         classDefForEach { clazz ->
-            if (!clazz.type.startsWith(timerPrefix) || !clazz.interfaces.contains("Ljava/lang/Runnable;")) {
+            if (!clazz.type.startsWith(timerPrefix) || !clazz.interfaces.contains("Ljava/lang/Runnable;") ||
+                !DexIndex.mayContainType(clazz, parent) ||
+                !DexIndex.mayContainString(clazz, setControlsVisibility.name)
+            ) {
                 return@classDefForEach
             }
             val runsHide = clazz.methods.any { method ->
                 method.name == "run" && method.parameterTypes.isEmpty() && method.returnType == "V" &&
                     method.implementation?.instructions?.any { instruction ->
+                        val op = instruction.opcode
+                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                            op != Opcode.INVOKE_DIRECT && op != Opcode.INVOKE_DIRECT_RANGE
+                        ) return@any false
                         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                         ref?.definingClass == parent && ref.name == setControlsVisibility.name &&
                             ref.parameterTypes == setControlsVisibility.parameterTypes &&

@@ -84,6 +84,7 @@ internal fun MutableClass.addQualityHelperMethod(
 }
 
 internal val audioQualityBaseResources = resourcePatch {
+    dependsOn(batchedResourcesFinalizer)
     execute {
         document("AndroidManifest.xml").use { manifest ->
             val root = manifest.documentElement
@@ -109,19 +110,11 @@ internal val audioQualityBaseResources = resourcePatch {
         }
 
         listOf("values", "values-ja").forEach { directory ->
-            val source = "/applemusic/quality/$directory/applepatches_audio_quality.xml"
-            checkNotNull(PlayerProgressSeekBarClick::class.java.getResourceAsStream(source)).use { input ->
-                document(input).use { translations ->
-                    document("res/$directory/strings.xml").use { destination ->
-                        val entries = translations.getElementsByTagName("string")
-                        for (index in 0 until entries.length) {
-                            destination.documentElement.appendChild(
-                                destination.importNode(entries.item(index), true),
-                            )
-                        }
-                    }
-                }
-            }
+            ResourceBatcher.enqueueXml(
+                packageMetadata,
+                "res/$directory/strings.xml",
+                "/applemusic/quality/$directory/applepatches_audio_quality.xml",
+            )
         }
     }
 }

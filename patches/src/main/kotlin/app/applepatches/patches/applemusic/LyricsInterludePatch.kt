@@ -87,7 +87,9 @@ internal val lyricsInterludePatch = bytecodePatch {
         }
         val adapterUpdateMethods = mutableListOf<MutableMethod>()
         classDefForEach { clazz ->
-            if (clazz.superclass != adapterBaseType) return@classDefForEach
+            if (clazz.superclass != adapterBaseType || !DexIndex.mayContainType(clazz, adapterBaseType)) {
+                return@classDefForEach
+            }
             val matching = clazz.methods.singleOrNull { method ->
                 method.returnType == "V" &&
                     method.parameterTypes == listOf("Ljava/util/List;", "I", "[Landroid/util/Pair;") &&

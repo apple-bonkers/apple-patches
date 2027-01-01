@@ -7,23 +7,13 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 
 private val libraryToolsResources = resourcePatch {
+    dependsOn(batchedResourcesFinalizer)
     execute {
         listOf("values", "values-ja").forEach { directory ->
-            val source = checkNotNull(LibraryPrepareMenu::class.java.getResourceAsStream(
-                "/applemusic/library/$directory/applepatches_library_tools.xml",
-            ))
-            source.use { input ->
-                document(input).use { translations ->
-                    // ARSCLib resolves values by file type: strings.xml and plurals.xml.
-                    mapOf("string" to "strings", "plurals" to "plurals").forEach { (tag, file) ->
-                        document("res/$directory/$file.xml").use { destination ->
-                            val entries = translations.getElementsByTagName(tag)
-                            for (index in 0 until entries.length) {
-                                destination.documentElement.appendChild(destination.importNode(entries.item(index), true))
-                            }
-                        }
-                    }
-                }
+            val source = "/applemusic/library/$directory/applepatches_library_tools.xml"
+            // ARSCLib resolves values by file type: strings.xml and plurals.xml.
+            mapOf("string" to "strings", "plurals" to "plurals").forEach { (tag, file) ->
+                ResourceBatcher.enqueueXml(packageMetadata, "res/$directory/$file.xml", source, tag)
             }
         }
         val path = "layout/applepatches_library_progress.xml"

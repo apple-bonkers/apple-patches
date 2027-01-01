@@ -168,10 +168,16 @@ internal val lyricsLineEditPatch = bytecodePatch {
 
         val timedHolderFactories = mutableListOf<Method>()
         classDefForEach { clazz ->
-            if (clazz.superclass != adapterType) return@classDefForEach
+            if (clazz.superclass != adapterType || !DexIndex.mayContainString(clazz, "getLyricsShareSignaturePrefix")) {
+                return@classDefForEach
+            }
             clazz.methods.singleOrNull {
                 it.returnType == holderType && it.parameterTypes == listOf("Landroid/view/ViewGroup;", "I") &&
                     it.implementation?.instructions?.any { instruction ->
+                        val op = instruction.opcode
+                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                            op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE
+                        ) return@any false
                         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getLyricsShareSignaturePrefix"
                     } == true
             }?.let(timedHolderFactories::add)

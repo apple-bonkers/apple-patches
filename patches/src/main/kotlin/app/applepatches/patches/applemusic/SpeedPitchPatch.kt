@@ -194,7 +194,10 @@ private fun BytecodePatchContext.hookAudioSinkClock() {
 private fun BytecodePatchContext.scaleLyricsTimers() {
     val targetTypes = linkedSetOf(SpeedPitchLyricsTimerTick.classDef.type)
     classDefForEach { classDef ->
-        if (classDef.type == SP_LYRICS_FRAGMENT || classDef.type.startsWith(SP_LYRICS_FRAGMENT_PREFIX)) {
+        if ((classDef.type == SP_LYRICS_FRAGMENT || classDef.type.startsWith(SP_LYRICS_FRAGMENT_PREFIX)) &&
+            DexIndex.mayContainAnyType(classDef, "Landroid/os/Handler;", "Landroid/view/View;") &&
+            classDef.methods.any { methodHasTimerCall(it) }
+        ) {
             targetTypes.add(classDef.type)
         }
     }
@@ -206,6 +209,23 @@ private fun BytecodePatchContext.scaleLyricsTimers() {
     }
     // Ensure processEvents itself is covered even if matched via subclass/owner.
     rewriteTimerCalls(SpeedPitchLyricsProcessEvents.method)
+}
+
+private fun methodHasTimerCall(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
+    val impl = method.implementation ?: return false
+    for (insn in impl.instructions) {
+        val op = insn.opcode
+        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        val dc = ref.definingClass
+        if (dc == "Landroid/os/Handler;" || dc == "Landroid/view/View;") {
+            val name = ref.name
+            if (name == "postDelayed" || name == "postAtTime" ||
+                name == "sendMessageDelayed" || name == "sendEmptyMessageDelayed"
+            ) return true
+        }
+    }
+    return false
 }
 
 private fun rewriteTimerCalls(method: MutableMethod) {
@@ -268,6 +288,9 @@ private fun BytecodePatchContext.scalePlaybackStateSpeed() {
     val targetTypes = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/applepatches/")) return@classDefForEach
+        if (!DexIndex.mayContainType(classDef, SP_PLAYBACK_STATE_BUILDER) ||
+            !DexIndex.mayContainString(classDef, "setState")
+        ) return@classDefForEach
         val hasSetState = classDef.methods.any { method ->
             method.implementation?.instructions?.any { insn ->
                 (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
