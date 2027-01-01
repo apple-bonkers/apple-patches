@@ -102,6 +102,8 @@ final class AudioQualitySheet {
     private final TextView usbToggleSubtitle;
     private final AppleSwitchView usbToggleSwitch;
     private final LinearLayout btPermCard;
+    private final LinearLayout eightDAudioCard;
+    private final TextView eightDAudioSubtitle;
     private final LinearLayout infoBox;
     private final TextView infoBody;
     private final ScrollView scroll;
@@ -550,6 +552,37 @@ final class AudioQualitySheet {
         btPermParams.topMargin = dp(10);
         body.addView(btPermCard, btPermParams);
 
+        // 4b. Optional 8D Audio quick-access card
+        eightDAudioCard = new LinearLayout(activity);
+        eightDAudioCard.setOrientation(LinearLayout.HORIZONTAL);
+        eightDAudioCard.setGravity(Gravity.CENTER_VERTICAL);
+        eightDAudioCard.setBackground(ripple(flatRounded(SURFACE_CARD, STROKE_HAIRLINE, 16), 16));
+        eightDAudioCard.setPadding(dp(16), dp(12), dp(14), dp(12));
+        eightDAudioCard.setClickable(true);
+        eightDAudioCard.setFocusable(true);
+        eightDAudioCard.setVisibility(AudioQualityFeatures.eightDAudio() ? View.VISIBLE : View.GONE);
+        eightDAudioCard.setOnClickListener(v -> EightDAudioSettings.open(activity, this::refresh));
+
+        LinearLayout eightDTextCol = new LinearLayout(activity);
+        eightDTextCol.setOrientation(LinearLayout.VERTICAL);
+        eightDTextCol.addView(label(EightDAudioSettings.title(activity), 13.5f, fontSemibold, TEXT_PRIMARY));
+        eightDAudioSubtitle = label("", 12, fontRegular, TEXT_SECONDARY);
+        eightDAudioSubtitle.setLineSpacing(dp(2), 1f);
+        eightDAudioSubtitle.setPadding(0, dp(3), 0, 0);
+        eightDTextCol.addView(eightDAudioSubtitle);
+
+        LinearLayout.LayoutParams eightDTextParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        eightDTextParams.setMarginEnd(dp(10));
+        eightDAudioCard.addView(eightDTextCol, eightDTextParams);
+
+        ImageView eightDChevron = new ImageView(activity);
+        eightDChevron.setImageDrawable(AudioQualityIcons.create(AudioQualityIcons.Glyph.CHEVRON_RIGHT, TEXT_TERTIARY, dp(15)));
+        eightDAudioCard.addView(eightDChevron, new LinearLayout.LayoutParams(dp(15), dp(15)));
+
+        LinearLayout.LayoutParams eightDCardParams = new LinearLayout.LayoutParams(-1, -2);
+        eightDCardParams.topMargin = dp(10);
+        body.addView(eightDAudioCard, eightDCardParams);
+
         // 5. Expandable Info Card (toggled by header info button)
         infoBox = new LinearLayout(activity);
         infoBox.setOrientation(LinearLayout.VERTICAL);
@@ -948,6 +981,16 @@ final class AudioQualitySheet {
             if (!spatialLine.isEmpty()) {
                 explanation += "\n\n" + spatialLine;
             }
+        }
+        if (AudioQualityFeatures.eightDAudio()) {
+            eightDAudioCard.setVisibility(View.VISIBLE);
+            eightDAudioSubtitle.setText(EightDAudioSettings.statusLine(activity));
+            String eightDLine = EightDAudioSettings.formatSheetStatus(activity);
+            if (!eightDLine.isEmpty()) {
+                explanation += "\n\n" + eightDLine;
+            }
+        } else {
+            eightDAudioCard.setVisibility(View.GONE);
         }
         infoBody.setText(explanation);
     }

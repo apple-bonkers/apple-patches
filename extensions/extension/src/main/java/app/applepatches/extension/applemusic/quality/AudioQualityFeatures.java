@@ -22,4 +22,8 @@ public final class AudioQualityFeatures {
     public static boolean spatialAudio() {
         return false;
     }
+
+    public static boolean eightDAudio() {
+        return false;
+    }
 }
