@@ -1,3 +1,9 @@
+## [1.16.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* prevent vocal separation stalls and premature drain bursts ([2e50ff9](https://github.com/apple-bonkers/apple-patches/commit/2e50ff9fba76db2f20ce39bec308a52c90a22705))
+
 ## [1.16.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0-dev.1) (2027-01-01)
 
 ### ✨ New Features
