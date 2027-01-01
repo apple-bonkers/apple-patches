@@ -1,3 +1,9 @@
+## [1.18.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0...v1.18.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* add ListenBrainz scrobbling patch ([029ff0f](https://github.com/apple-bonkers/apple-patches/commit/029ff0f2da2d8fa1e86f20302012191b839a70d1))
+
 ## [1.17.0](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0...v1.17.0) (2027-01-01)
 
 ### ✨ New Features
