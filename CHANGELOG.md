@@ -1,3 +1,9 @@
+## [1.17.0-dev.13](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* resync lyrics immediately on render/speed change and smooth word-sync clock ([5787436](https://github.com/apple-bonkers/apple-patches/commit/57874360fd1aefac986ac7d50cfb20d7b3a79962))
+
 ## [1.17.0-dev.12](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)
 
 ### 🐛 Bug Fixes
