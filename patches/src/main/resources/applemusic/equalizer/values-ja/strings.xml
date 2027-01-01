@@ -26,6 +26,12 @@
     <string name="applepatches_eq_preset_custom">カスタム</string>
     <string name="applepatches_eq_import_autoeq">AutoEq テキストを読み込む</string>
     <string name="applepatches_eq_import_autoeq_desc">ParametricEQ または GraphicEQ を貼り付け</string>
+    <string name="applepatches_eq_import_autoeq_file">AutoEq .txt ファイルを読み込む</string>
+    <string name="applepatches_eq_import_autoeq_file_desc">ParametricEQ または GraphicEQ の .txt ファイルを選択</string>
+    <string name="applepatches_eq_import_autoeq_choose_file">.txt を選択</string>
+    <string name="applepatches_eq_import_autoeq_file_ok">%1$s から AutoEq プロファイルを適用しました</string>
+    <string name="applepatches_eq_import_autoeq_file_error">選択したファイルを読み込めませんでした</string>
+    <string name="applepatches_eq_import_autoeq_picker_unavailable">ファイルピッカーを利用できません</string>
     <string name="applepatches_eq_import_autoeq_hint">Preamp: -6.0 dB&#10;Filter 1: ON PK Fc 105 Hz Gain 3.5 dB Q 0.70</string>
     <string name="applepatches_eq_import_autoeq_ok">AutoEq プロファイルを適用しました</string>
     <string name="applepatches_eq_import_autoeq_failed">有効な EQ フィルターが見つかりませんでした</string>

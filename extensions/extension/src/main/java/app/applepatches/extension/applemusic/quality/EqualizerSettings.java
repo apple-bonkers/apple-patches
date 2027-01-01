@@ -161,6 +161,8 @@ public final class EqualizerSettings {
             LinearLayout actions = card();
             addActionRow(actions, str(activity, "preset"), presetName(activity, draft.preset), this::openPresetPicker);
             actions.addView(separator(), sepParams());
+            addActionRow(actions, str(activity, "import_autoeq_file"), str(activity, "import_autoeq_file_desc"), this::pickAutoEqFile);
+            actions.addView(separator(), sepParams());
             addActionRow(actions, str(activity, "import_autoeq"), str(activity, "import_autoeq_desc"), this::openAutoEqDialog);
             actions.addView(separator(), sepParams());
             addActionRow(actions, str(activity, "reset"), null, () -> {
@@ -232,6 +234,17 @@ public final class EqualizerSettings {
                     .show();
         }
 
+        private void pickAutoEqFile() {
+            AutoEqPickerFragment.pick(activity, editingRoute, (route, profile, fileName) -> {
+                if (route == editingRoute) {
+                    draft = profile;
+                }
+                if (dialog.isShowing()) {
+                    render();
+                }
+            });
+        }
+
         private void openAutoEqDialog() {
             EditText input = new EditText(activity);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -256,6 +269,7 @@ public final class EqualizerSettings {
                         Toast.makeText(activity, str(activity, "import_autoeq_ok"), Toast.LENGTH_SHORT).show();
                         render();
                     })
+                    .setNeutralButton(str(activity, "import_autoeq_choose_file"), (d, w) -> pickAutoEqFile())
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
         }

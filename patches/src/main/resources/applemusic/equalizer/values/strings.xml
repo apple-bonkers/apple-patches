@@ -26,6 +26,12 @@
     <string name="applepatches_eq_preset_custom">Custom</string>
     <string name="applepatches_eq_import_autoeq">Import AutoEq text</string>
     <string name="applepatches_eq_import_autoeq_desc">Paste ParametricEQ or GraphicEQ profile</string>
+    <string name="applepatches_eq_import_autoeq_file">Import AutoEq .txt file</string>
+    <string name="applepatches_eq_import_autoeq_file_desc">Select a ParametricEQ or GraphicEQ .txt file</string>
+    <string name="applepatches_eq_import_autoeq_choose_file">Choose .txt file</string>
+    <string name="applepatches_eq_import_autoeq_file_ok">Applied AutoEq profile from %1$s</string>
+    <string name="applepatches_eq_import_autoeq_file_error">Could not read the selected file</string>
+    <string name="applepatches_eq_import_autoeq_picker_unavailable">File picker is not available</string>
     <string name="applepatches_eq_import_autoeq_hint">Preamp: -6.0 dB&#10;Filter 1: ON PK Fc 105 Hz Gain 3.5 dB Q 0.70</string>
     <string name="applepatches_eq_import_autoeq_ok">AutoEq profile applied</string>
     <string name="applepatches_eq_import_autoeq_failed">No valid EQ filters found</string>
