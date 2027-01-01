@@ -1,6 +1,5 @@
 package app.applepatches.patches.applemusic
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -19,13 +18,6 @@ private const val SP_CONTROLLER = "Lapp/applepatches/extension/applemusic/qualit
 private const val SP_BUFFER = "Ljava/nio/ByteBuffer;"
 
 private val speedPitchStrings = settingsStrings("speedpitch", "strings")
-
-private object SpeedPitchSvProcessors : Fingerprint(
-    definingClass = PIPELINE_RENDERER,
-    name = "createAudioProcessors",
-    parameters = emptyList(),
-    returnType = PIPELINE_AUDIO_PROCESSORS,
-)
 
 @Suppress("unused")
 val speedPitchPatch = bytecodePatch(
@@ -46,12 +38,6 @@ val speedPitchPatch = bytecodePatch(
         appOnCreate.addInstruction(
             superOnCreateIdx + 1,
             "invoke-static/range {p0 .. p0}, $SP_CONTROLLER->initialize(Landroid/content/Context;)V",
-        )
-
-        // Track active SVAudioRendererV2 instances so PlaybackParameters(speed, pitch) updates live.
-        SpeedPitchSvProcessors.method.addInstruction(
-            0,
-            "invoke-static/range {p0 .. p0}, $SP_CONTROLLER->registerRenderer(Ljava/lang/Object;)V",
         )
 
         mutableClassDefBy(SP_PROCESSOR).bindSpeedPitchProcessor()
@@ -109,10 +95,18 @@ private fun MutableClass.bindSpeedPitchProcessor() {
             iget v9, v1, $PIPELINE_AUDIO_FORMAT->sampleRate:I
             iget v10, v1, $PIPELINE_AUDIO_FORMAT->channelCount:I
             iget v11, v1, $PIPELINE_AUDIO_FORMAT->encoding:I
-            invoke-static {p0, v9, v10, v11}, $SP_CONTROLLER->shouldProcess(Ljava/lang/Object;III)Z
+            move-object/from16 v6, p0
+            move v7, v0
+            move v8, v9
+            move v9, v10
+            move v10, v11
+            invoke-static/range {v6 .. v10}, $SP_CONTROLLER->estimateOutputBytes(Ljava/lang/Object;IIII)I
             move-result v3
-            if-eqz v3, :passthrough
-            invoke-virtual {p0, v0}, $PIPELINE_BASE_PROCESSOR->replaceOutputBuffer(I)$SP_BUFFER
+            if-lez v3, :passthrough
+            iget v9, v1, $PIPELINE_AUDIO_FORMAT->sampleRate:I
+            iget v10, v1, $PIPELINE_AUDIO_FORMAT->channelCount:I
+            iget v11, v1, $PIPELINE_AUDIO_FORMAT->encoding:I
+            invoke-virtual {p0, v3}, $PIPELINE_BASE_PROCESSOR->replaceOutputBuffer(I)$SP_BUFFER
             move-result-object v8
             invoke-virtual {p1}, Ljava/nio/Buffer;->position()I
             move-result v4
