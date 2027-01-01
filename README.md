@@ -37,9 +37,9 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.16.1-dev.3](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.16.1-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
+> **[v1.17.0-dev.1](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.17.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;53 patches total
 <details open>
-<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;50 patches</summary>
+<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;53 patches</summary>
 <br>
 
 **Package name:** `com.apple.android.music`
@@ -51,6 +51,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [10-band equalizer](#10-band-equalizer) | Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq text import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). |  |
 | [8D audio](#8d-audio) | Adds a pure-Java rotating 8D audio effect with Classic Orbit, Wide Hall, and Gentle Sway presets plus speed, width, reverb, and direction controls under Apple Patches > Audio and the Now Playing audio quality sheet. |  |
 | [Add a song to multiple playlists](#add-a-song-to-multiple-playlists) | Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order. |  |
 | [Android Auto album and artist browsing](#android-auto-album-and-artist-browsing) | Browse a library album or artist in Android Auto and play its songs in order starting at the selected track. |  |
@@ -96,8 +97,10 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 | [Repair Japanese library metadata](#repair-japanese-library-metadata) | Finds romanized library metadata and repairs selected songs using Japanese catalog data, preserving library entries and syncing changes to the account. |  |
 | [Repair unavailable library tracks](#repair-unavailable-library-tracks) | Detects unavailable tracks in the library and playlists, compares playable album replacements using Apple Music equivalents, ISRC and catalog search, and repairs selected tracks while preserving playlist positions. |  |
 | [Samsung Modes and Routines support](#samsung-modes-and-routines-support) | Adds Apple Music to Samsung Modes and Routines' Play music action so a routine can resume the current playback queue. |  |
+| [Silence trimmer](#silence-trimmer) | Automatically trims leading or sustained dead air below a configurable dB threshold and minimum silence duration under Apple Patches > Audio. |  |
 | [Song tempo and key](#song-tempo-and-key) | Shows the tempo and key of the current song below the audio quality badge on Now Playing. |  |
 | [Spatial Audio Engine](#spatial-audio-engine) | Adds Android 13+ Spatializer & Sony head-tracking integration (Pixel), double-spatialization protection for Pixel and Samsung, universal pure-Java DSP modes (Sennheiser-friendly crossfeed, 360° stereo upmix, and Dolby Atmos PCM binaural rendering), and per-device profiles under Apple Patches > Audio. |  |
+| [Speed and pitch presets](#speed-and-pitch-presets) | Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet. Pauses AutoMix tempo-ramping while active. |  |
 | [Tablet split-view Now Playing](#tablet-split-view-now-playing) | Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout. |  |
 | [USB DAC bit-perfect output](#usb-dac-bit-perfect-output) | Adds bit-perfect USB DAC output to bypass Android resampling and mixing via Android 14+ USB exclusive/native-rate mixer modes or an experimental userspace USB Direct driver with DAC hardware volume. Configured from the Now Playing audio quality sheet. |  |
 | [lrc.red lyrics](#lrc-red-lyrics) | Loads synced word/line TTML, Lyricsfile, and LRC lyrics from lrc.red alongside local LRC files, pasted lyrics, per-song overrides, timing offsets, LRC export, and a source indicator. |  |

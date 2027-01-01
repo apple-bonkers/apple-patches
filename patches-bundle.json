@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T11:30:38",
-  "description": "## [1.16.1-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.2...v1.16.1-dev.3) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* eliminate AutoMix crossover phase snaps, filter zippering, and Echo-Out static ([fffeb8e](https://github.com/apple-bonkers/apple-patches/commit/fffeb8e8e4e7396cd4efeaaada8845cc30806354))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.16.1-dev.3/patches-1.16.1-dev.3.mpp",
+  "created_at": "2027-01-01T11:58:54",
+  "description": "## [1.17.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.3...v1.17.0-dev.1) (2027-01-01)\n\n### ✨ New Features\n\n* add 10-band EQ with AutoEq, Speed & Pitch presets, and Silence Trimmer ([80783f5](https://github.com/apple-bonkers/apple-patches/commit/80783f50497ca2fdeba1ff50b3721190d5599baa))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.1/patches-1.17.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.16.1-dev.3"
+  "version": "1.17.0-dev.1"
 }

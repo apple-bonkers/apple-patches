@@ -1,3 +1,9 @@
+## [1.17.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.3...v1.17.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* add 10-band EQ with AutoEq, Speed & Pitch presets, and Silence Trimmer ([80783f5](https://github.com/apple-bonkers/apple-patches/commit/80783f50497ca2fdeba1ff50b3721190d5599baa))
+
 ## [1.16.1-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.16.1-dev.2...v1.16.1-dev.3) (2027-01-01)
 
 ### 🐛 Bug Fixes
