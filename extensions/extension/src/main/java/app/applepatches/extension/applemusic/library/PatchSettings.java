@@ -28,6 +28,7 @@ import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
 import app.applepatches.extension.applemusic.quality.EightDAudioSettings;
 import app.applepatches.extension.applemusic.quality.EqualizerSettings;
+import app.applepatches.extension.applemusic.quality.PreBufferSettings;
 import app.applepatches.extension.applemusic.quality.SilenceTrimmerSettings;
 import app.applepatches.extension.applemusic.quality.SpatialSettings;
 import app.applepatches.extension.applemusic.quality.SpeedPitchSettings;
@@ -235,6 +236,15 @@ public final class PatchSettings {
                 if (SilenceTrimmerSettings.available()) {
                     addActionRow(audio, SilenceTrimmerSettings.title(activity), SilenceTrimmerSettings.summary(activity),
                             () -> SilenceTrimmerSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (PreBufferSettings.available()) {
+                    addActionRow(audio, PreBufferSettings.title(activity), PreBufferSettings.summary(activity),
+                            () -> PreBufferSettings.open(activity, () -> {
                                 if (dialog.isShowing()) {
                                     dialog.dismiss();
                                     new Page(activity, lyricsTitle, licenses);

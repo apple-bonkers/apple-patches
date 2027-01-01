@@ -38,4 +38,8 @@ public final class AudioQualityFeatures {
     public static boolean silenceTrimmer() {
         return false;
     }
+
+    public static boolean preBuffer() {
+        return false;
+    }
 }
