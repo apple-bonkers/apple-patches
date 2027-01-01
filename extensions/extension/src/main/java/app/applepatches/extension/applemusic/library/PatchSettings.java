@@ -64,6 +64,7 @@ public final class PatchSettings {
     static boolean metadataRepair() { return false; }
     static boolean unavailableRepair() { return false; }
     static boolean discord() { return false; }
+    static boolean listenBrainz() { return false; }
     static boolean autoMix() { return false; }
 
     public static void attach(Object fragment) {
@@ -84,7 +85,7 @@ public final class PatchSettings {
             List<LicenseDocument> licenses = LicenseDocument.forPatches(
                     LyricsFeatures.pronunciation(), AudioQualityFeatures.usbDacOutput(), sing());
             if (!hasAppearance(activity) && lyricsTitle == null && !hasAudio()
-                    && !hasLibrary() && !discord() && licenses.isEmpty()) return items;
+                    && !hasLibrary() && !discord() && !listenBrainz() && licenses.isEmpty()) return items;
 
             Object action = MusicReflection.action(() -> {
                 Activity current = reference.get();
@@ -267,8 +268,15 @@ public final class PatchSettings {
                 if (unavailableRepair()) entry(library, UnavailableStrings.text(activity, "scan_action"),
                         () -> UnavailableRepair.open(activity));
             }
-            if (discord()) {
-                entry(section("services"), "Discord Rich Presence", () -> DiscordSettings.open(activity));
+            if (discord() || listenBrainz()) {
+                LinearLayout services = section("services");
+                if (discord()) {
+                    entry(services, "Discord Rich Presence", () -> DiscordSettings.open(activity));
+                }
+                if (listenBrainz()) {
+                    separateRows(services);
+                    entry(services, "ListenBrainz", () -> ListenBrainzSettings.open(activity));
+                }
             }
             LinearLayout about = section("about");
             app.applepatches.extension.applemusic.diagnostics.DiagnosticsPage.populateAbout(

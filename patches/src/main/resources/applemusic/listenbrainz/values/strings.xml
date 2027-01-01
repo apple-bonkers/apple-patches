@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_listenbrainz_enable">Scrobble to ListenBrainz</string>
+    <string name="applepatches_listenbrainz_enable_summary">Submit played tracks automatically</string>
+    <string name="applepatches_listenbrainz_now_playing">Send Now Playing updates</string>
+    <string name="applepatches_listenbrainz_account">Account</string>
+    <string name="applepatches_listenbrainz_token_title">User token</string>
+    <string name="applepatches_listenbrainz_token_missing">Not set — tap to paste token</string>
+    <string name="applepatches_listenbrainz_token_hint">Paste your ListenBrainz user token</string>
+    <string name="applepatches_listenbrainz_test_connection">Test connection</string>
+    <string name="applepatches_listenbrainz_testing">Testing connection…</string>
+    <string name="applepatches_listenbrainz_connected">Connected</string>
+    <string name="applepatches_listenbrainz_connection_failed">Connection failed</string>
+    <string name="applepatches_listenbrainz_get_token">Get user token</string>
+    <string name="applepatches_listenbrainz_server_url">Server URL</string>
+    <string name="applepatches_listenbrainz_status">Status</string>
+    <string name="applepatches_listenbrainz_idle">No scrobbles yet</string>
+    <string name="applepatches_listenbrainz_scrobble_count">Scrobbled</string>
+    <string name="applepatches_listenbrainz_queued">Queued</string>
+</resources>
