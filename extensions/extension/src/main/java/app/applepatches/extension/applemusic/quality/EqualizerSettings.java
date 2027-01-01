@@ -16,10 +16,13 @@ import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Log;
 
 import app.applepatches.extension.applemusic.appearance.SettingsDialog;
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
+import app.applepatches.extension.applemusic.library.MusicReflection;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -82,6 +85,92 @@ public final class EqualizerSettings {
             case EqualizerDsp.PRESET_CUSTOM: return str(activity, "preset_custom");
             default: return str(activity, "preset_flat");
         }
+    }
+
+    private static final String TAG = "ApplePatchesEq";
+    private static WeakReference<Activity> owner = new WeakReference<>(null);
+
+    public static void attach(Activity activity) {
+        if (activity != null) {
+            EqualizerController.initialize(activity);
+            owner = new WeakReference<>(activity);
+        }
+    }
+
+    public static List<?> withPreference(List<?> items) {
+        Activity activity = owner.get();
+        if (activity == null || activity.isFinishing() || items == null) return items;
+        EqualizerController.initialize(activity);
+        try {
+            String rowTitle = resolveNativeEqualizerTitle(activity);
+            String rowSummary = summary(activity);
+            Object action = MusicReflection.action(() -> {
+                Activity current = owner.get();
+                if (current != null && !current.isFinishing()) {
+                    open(current, null);
+                }
+            });
+            Object eqRow = MusicReflection.create(
+                    "com.apple.android.music.settings2.model.b$b$b",
+                    rowTitle, rowSummary, false, null, null, action,
+                    rowSummary == null ? 382 : 378);
+
+            List<Object> result = new ArrayList<>(items.size() + 1);
+            boolean replaced = false;
+            for (Object item : items) {
+                if (!replaced && isEqualizerPreference(item, rowTitle)) {
+                    result.add(eqRow);
+                    replaced = true;
+                } else {
+                    result.add(item);
+                }
+            }
+            if (!replaced) {
+                int insertAt = Math.min(2, result.size());
+                result.add(insertAt, eqRow);
+            }
+            return result;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "Could not replace Equalizer settings row", e);
+            return items;
+        }
+    }
+
+    private static String resolveNativeEqualizerTitle(Activity activity) {
+        String[] candidates = {
+                "setting_equalizer_title",
+                "settings_equalizer_title",
+                "equalizer_title",
+                "equalizer"
+        };
+        for (String name : candidates) {
+            try {
+                int id = activity.getResources().getIdentifier(name, "string", activity.getPackageName());
+                if (id != 0) {
+                    String value = activity.getString(id);
+                    if (value != null && !value.isEmpty()) return value;
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return "Equalizer";
+    }
+
+    private static boolean isEqualizerPreference(Object item, String nativeTitle) {
+        if (item == null) return false;
+        try {
+            Object label = item.getClass().getMethod("a").invoke(item);
+            if (label instanceof String text) {
+                if (text.equalsIgnoreCase(nativeTitle)
+                        || text.equalsIgnoreCase("Equalizer")
+                        || text.equals("イコライザ")
+                        || text.equals("イコライザー")) {
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+        return false;
     }
 
     public static void open(Activity activity, Runnable onChanged) {

@@ -24,12 +24,14 @@ import java.util.List;
 import java.util.function.IntConsumer;
 
 /**
- * Clean, Apple Music–styled modal dialog matching {@link SettingsPage}'s palette, typography,
- * rounded card surface, and subtle dividers so popup menus blend seamlessly into the app.
+ * Clean, Apple Music–styled frosted-glass modal dialog matching {@link SettingsPage}'s palette,
+ * typography, rounded card surface, and subtle dividers so popup menus blend seamlessly into the app
+ * while staying crisp and legible.
  */
 public final class SettingsDialog {
     public final Activity activity;
     public final Dialog dialog;
+    public final boolean dark;
     public final int surface;
     public final int fieldFill;
     public final int primary;
@@ -48,12 +50,21 @@ public final class SettingsDialog {
 
     public SettingsDialog(Activity activity, String title) {
         this.activity = activity;
-        this.surface = resolveColor("tertiary_fill_color", resolveColor("background_color", 0xFF1C1C1E));
-        this.fieldFill = resolveColor("quaternary_fill_color", 0x268E8E93);
-        this.primary = resolveColor("label_color", Color.WHITE);
-        this.secondary = resolveColor("secondary_label_color", 0xFFAEAEB2);
+        int baseBg = resolveColor("background_color", 0xFF1C1C1E);
+        // Never use tertiary_fill_color directly as a modal background (it is very transparent in Apple Music).
+        this.dark = Color.luminance(baseBg) < 0.5;
+        boolean blurSupported = isCrossWindowBlurEnabled(activity);
+
+        // High-opacity frosted tint over the opaque base color so text never bleeds through.
+        int rgbBase = dark ? 0x222225 : 0xF7F7FA;
+        int alpha = blurSupported ? (dark ? 0xDA : 0xDC) : (dark ? 0xF5 : 0xF8);
+        this.surface = (alpha << 24) | rgbBase;
+        this.fieldFill = dark ? 0x29FFFFFF : 0x14000000;
+        this.primary = resolveColor("label_color", dark ? Color.WHITE : 0xFF000000);
+        this.secondary = resolveColor("secondary_label_color", dark ? 0xFFB0B0B6 : 0xFF636366);
         this.accent = resolveColor("key_color", 0xFFFA2D48);
-        this.separator = resolveColor("separator_color", 0x338E8E93);
+        this.separator = dark ? 0x2EFFFFFF : 0x1F000000;
+        int rimBorder = dark ? 0x42FFFFFF : 0x26000000;
         this.regular = resolveFont("regular", Typeface.DEFAULT);
         this.semibold = resolveFont("semibold", Typeface.DEFAULT_BOLD);
 
@@ -64,8 +75,8 @@ public final class SettingsDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(surface);
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(Math.max(1, dp(1) / 2), separator);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(Math.max(1, dp(1)), rimBorder);
         card.setBackground(bg);
         card.setClipToOutline(true);
         if (Build.VERSION.SDK_INT >= 29) card.setForceDarkAllowed(false);
@@ -103,10 +114,26 @@ public final class SettingsDialog {
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setDimAmount(0.45f);
+            window.setDimAmount(dark ? 0.55f : 0.35f);
+            if (Build.VERSION.SDK_INT >= 31 && blurSupported) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                WindowManager.LayoutParams lp = window.getAttributes();
+                lp.setBlurBehindRadius(dp(28));
+                window.setAttributes(lp);
+            }
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
             int maxWidth = Math.min(dm.widthPixels - dp(48), dp(420));
             window.setLayout(maxWidth, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private static boolean isCrossWindowBlurEnabled(Activity activity) {
+        if (Build.VERSION.SDK_INT < 31 || activity == null) return false;
+        try {
+            WindowManager wm = activity.getWindowManager();
+            return wm != null && wm.isCrossWindowBlurEnabled();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -220,6 +247,7 @@ public final class SettingsDialog {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(fieldFill);
         gd.setCornerRadius(dp(10));
+        gd.setStroke(Math.max(1, dp(1) / 2), separator);
         return gd;
     }
 

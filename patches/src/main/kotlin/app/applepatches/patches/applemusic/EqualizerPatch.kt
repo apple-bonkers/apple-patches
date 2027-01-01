@@ -1,6 +1,8 @@
 package app.applepatches.patches.applemusic
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -10,22 +12,39 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val EQ_PROCESSOR = "Lapp/applepatches/extension/applemusic/quality/EqualizerAudioProcessor;"
 private const val EQ_CONTROLLER = "Lapp/applepatches/extension/applemusic/quality/EqualizerController;"
+private const val EQ_SETTINGS = "Lapp/applepatches/extension/applemusic/quality/EqualizerSettings;"
 private const val EQ_BUFFER = "Ljava/nio/ByteBuffer;"
+
+private object EqualizerSettingsCreated : Fingerprint(
+    definingClass = "Lcom/apple/android/music/settings2/fragment/SettingsFragment;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
+private object EqualizerAudioSettings : Fingerprint(
+    definingClass = "Lcom/apple/android/music/settings2/model/SettingsViewModel;",
+    name = "getAudioCategory",
+    returnType = "Lcom/apple/android/music/settings2/model/b\$a;",
+)
 
 private val equalizerStrings = settingsStrings("equalizer", "strings")
 
 @Suppress("unused")
 val equalizerPatch = bytecodePatch(
     name = "10-band equalizer",
-    description = "Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq text import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB).",
+    description = "Adds a 10-band peaking EQ with preamp, bass/treble shelves, built-in presets, AutoEq database browser/import, and per-output-device profiles (Speaker, Bluetooth, Wired/USB). Replaces the native Equalizer button under Settings > Audio.",
     default = false,
 ) {
-    dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicSettingsPatch, equalizerStrings)
+    dependsOn(audioQualityBasePatch, audioPipelineHookPatch, appleMusicLibraryBindings, appleMusicSettingsPatch, equalizerStrings)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
 
@@ -38,6 +57,35 @@ val equalizerPatch = bytecodePatch(
         appOnCreate.addInstruction(
             superOnCreateIdx + 1,
             "invoke-static/range {p0 .. p0}, $EQ_CONTROLLER->initialize(Landroid/content/Context;)V",
+        )
+
+        val getActivity = mutableClassDefBy("Lcom/apple/android/music/common/BaseActivityFragment;").methods.single {
+            it.name == "getActivity" && it.parameterTypes.isEmpty() && it.returnType == "Landroid/app/Activity;"
+        }
+        val created = EqualizerSettingsCreated.method
+        check(created.implementation!!.registerCount > created.parameterTypes.size + 1)
+        created.addInstructions(
+            0,
+            """
+                invoke-virtual/range {p0 .. p0}, $getActivity
+                move-result-object v0
+                invoke-static {v0}, $EQ_SETTINGS->attach(Landroid/app/Activity;)V
+            """,
+        )
+
+        val audio = EqualizerAudioSettings.method
+        val category = audio.instructions.indices.single { i ->
+            val call = (audio.instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
+            call?.definingClass == audio.returnType && call.name == "<init>" &&
+                call.parameterTypes == listOf("Ljava/lang/String;", "Ljava/util/List;", "Ljava/lang/CharSequence;", "I")
+        }
+        val rows = (audio.instructions[category] as FiveRegisterInstruction).registerE
+        audio.addInstructions(
+            category,
+            """
+                invoke-static/range {v$rows .. v$rows}, $EQ_SETTINGS->withPreference(Ljava/util/List;)Ljava/util/List;
+                move-result-object v$rows
+            """,
         )
 
         mutableClassDefBy(EQ_PROCESSOR).bindEqualizerProcessor()

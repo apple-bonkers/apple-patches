@@ -27,7 +27,6 @@ import app.applepatches.extension.applemusic.playback.BackgroundPlayback;
 import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
 import app.applepatches.extension.applemusic.quality.EightDAudioSettings;
-import app.applepatches.extension.applemusic.quality.EqualizerSettings;
 import app.applepatches.extension.applemusic.quality.PreBufferSettings;
 import app.applepatches.extension.applemusic.quality.SilenceTrimmerSettings;
 import app.applepatches.extension.applemusic.quality.SpatialSettings;
@@ -131,7 +130,7 @@ public final class PatchSettings {
 
     private static boolean hasAudio() {
         return autoMix() || BinauralSettings.available() || SpatialSettings.available()
-                || EightDAudioSettings.available() || EqualizerSettings.available()
+                || EightDAudioSettings.available()
                 || SpeedPitchSettings.available() || SilenceTrimmerSettings.available()
                 || sing() || backgroundPlayback() || disableAudioDucking();
     }
@@ -211,15 +210,6 @@ public final class PatchSettings {
                 if (EightDAudioSettings.available()) {
                     addActionRow(audio, EightDAudioSettings.title(activity), EightDAudioSettings.summary(activity),
                             () -> EightDAudioSettings.open(activity, () -> {
-                                if (dialog.isShowing()) {
-                                    dialog.dismiss();
-                                    new Page(activity, lyricsTitle, licenses);
-                                }
-                            }));
-                }
-                if (EqualizerSettings.available()) {
-                    addActionRow(audio, EqualizerSettings.title(activity), EqualizerSettings.summary(activity),
-                            () -> EqualizerSettings.open(activity, () -> {
                                 if (dialog.isShowing()) {
                                     dialog.dismiss();
                                     new Page(activity, lyricsTitle, licenses);
