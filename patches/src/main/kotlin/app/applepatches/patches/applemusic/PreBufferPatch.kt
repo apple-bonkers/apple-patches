@@ -2,7 +2,6 @@ package app.applepatches.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,22 +42,16 @@ val preBufferPatch = bytecodePatch(
         )
 
         val init = DefaultLoadControlInit.method
-        val regCount = checkNotNull(init.implementation).registerCount
-        check(regCount >= 6) { "Unexpected register count in DefaultLoadControl.<init>: $regCount" }
-        // In ExoPlayer 2 DefaultLoadControl.<init>(allocator, minBufferMs, maxBufferMs,
-        // bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs, ...), args map to p2..p5.
-        init.addInstructions(
-            0,
-            """
-                invoke-static/range {p2 .. p2}, $PREBUFFER_CONTROLLER->resolveMinBufferMs(I)I
-                move-result p2
-                invoke-static/range {p3 .. p3}, $PREBUFFER_CONTROLLER->resolveMaxBufferMs(I)I
-                move-result p3
-                invoke-static/range {p4 .. p4}, $PREBUFFER_CONTROLLER->resolvePlaybackBufferMs(I)I
-                move-result p4
-                invoke-static/range {p5 .. p5}, $PREBUFFER_CONTROLLER->resolveRebufferMs(I)I
-                move-result p5
-            """,
+        val impl = checkNotNull(init.implementation)
+        val lastIdx = impl.instructions.lastIndex
+        check(lastIdx >= 0 && impl.instructions[lastIdx].opcode == Opcode.RETURN_VOID) {
+            "Expected return-void at end of DefaultLoadControl.<init>."
+        }
+        // Apply buffer durations after DefaultLoadControl finishes initializing and validating
+        // Apple Music's customized minBufferAudioMs/minBufferVideoMs/maxBufferMs fields.
+        init.addInstruction(
+            lastIdx,
+            "invoke-static/range {p0 .. p0}, $PREBUFFER_CONTROLLER->applyToLoadControl(Ljava/lang/Object;)V",
         )
     }
 }
