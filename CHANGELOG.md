@@ -1,3 +1,9 @@
+## [1.16.1-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.16.0...v1.16.1-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* unify AutoMix on shared pipeline hook and harden vocal separation ([519d5b4](https://github.com/apple-bonkers/apple-patches/commit/519d5b404b7033b4e7bb537d852055e5ef04d337))
+
 ## [1.16.0](https://github.com/apple-bonkers/apple-patches/compare/v1.15.0...v1.16.0) (2027-01-01)
 
 ### ✨ New Features
