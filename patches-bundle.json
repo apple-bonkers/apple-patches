@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T18:31:03",
-  "description": "## [1.17.0-dev.9](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* sync lyrics playback position with Speed and pitch presets ([c84a892](https://github.com/apple-bonkers/apple-patches/commit/c84a8929afcbbb8ab297bf80c30cc525b8d69115))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.9/patches-1.17.0-dev.9.mpp",
+  "created_at": "2027-01-01T18:43:09",
+  "description": "## [1.17.0-dev.10](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* track resampled frames and scale lyric timer delays for speed sync ([a9e198a](https://github.com/apple-bonkers/apple-patches/commit/a9e198af073c8602031bab9d6f0a00db5ff3b780))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.17.0-dev.10/patches-1.17.0-dev.10.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.9"
+  "version": "1.17.0-dev.10"
 }

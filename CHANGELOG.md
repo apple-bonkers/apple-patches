@@ -1,3 +1,9 @@
+## [1.17.0-dev.10](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* track resampled frames and scale lyric timer delays for speed sync ([a9e198a](https://github.com/apple-bonkers/apple-patches/commit/a9e198af073c8602031bab9d6f0a00db5ff3b780))
+
 ## [1.17.0-dev.9](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)
 
 ### 🐛 Bug Fixes
