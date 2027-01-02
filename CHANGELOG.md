@@ -1,3 +1,9 @@
+## [1.19.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Apple Music:** drop 7.1.0-beta target and match upstream README button ([7404b60](https://github.com/apple-bonkers/apple-patches/commit/7404b60d12555bec4639540d9dbde74222d04543))
+
 ## [1.19.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2027-01-02)
 
 ### 🐛 Bug Fixes
