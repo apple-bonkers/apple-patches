@@ -155,7 +155,6 @@ private val libraryRowsPatch = bytecodePatch {
         // Apple uses a separate LazyColumn when a subscription is unavailable.
         val guest = when {
             packageMetadata.versionName == APPLE_MUSIC_710 -> "Lvlb;"
-            packageMetadata.versionName == APPLE_MUSIC_710_BETA -> "Lklb;"
             uses701LibraryBindings(packageMetadata.versionName) -> "${LIBRARY}g1;"
             else -> "${LIBRARY}Z0;"
         }

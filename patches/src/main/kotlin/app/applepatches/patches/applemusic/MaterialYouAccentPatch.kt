@@ -245,7 +245,7 @@ val materialYouAccentPatch = bytecodePatch(
         val colors = AppleColors.classDef
         val customColor = accent()
         val version = packageMetadata.versionName
-        val use710Palette = version == APPLE_MUSIC_710_BETA || version == APPLE_MUSIC_710
+        val use710Palette = version == APPLE_MUSIC_710
         colors.addAccentCopy(customColor, if (use710Palette) 57 else 56)
         AnthemTheme.method.applyMaterialYouAccent(colors.type, if (use710Palette) "v6" else "v5")
         val buttons = LibraryButtonColors.matchAll().toList()

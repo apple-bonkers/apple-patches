@@ -10,7 +10,7 @@
   <a href="https://github.com/apple-bonkers/morphe-patches/actions"><img src="https://img.shields.io/github/actions/workflow/status/apple-bonkers/morphe-patches/release.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/apple-bonkers/morphe-patches?style=flat-square" alt="License"></a>
   <a href="https://morphe.software"><img src="https://img.shields.io/badge/Morphe-compatible-00D26A?style=flat-square" alt="Morphe Compatibility"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.apple.android.music"><img src="https://img.shields.io/badge/Apple%20Music-v7.0.0--7.0.3-FA243C?logo=apple-music&logoColor=white&style=flat-square" alt="Apple Music 7.0.0-7.0.3"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.apple.android.music"><img src="https://img.shields.io/badge/Apple%20Music-v7.0.0--7.1.0-FA243C?logo=apple-music&logoColor=white&style=flat-square" alt="Apple Music 7.0.0-7.1.0"></a>
 </p>
 
 <p align="center">
@@ -23,14 +23,11 @@
 
 ## Using the patches
 
-<p>
-  <a href="https://morphe.software/add-source?github=apple-bonkers/apple-patches&amp;name=Apple%20Patches">
-    <img src="assets/add-to-morphe.svg" alt="Add to Morphe" height="40">
-  </a>
-</p>
+Add the source to Morphe Manager with the button below, or enter `https://github.com/apple-bonkers/apple-patches` manually.
 
-Or add this source manually in Morphe Manager:
-<https://github.com/apple-bonkers/apple-patches>.
+<a href="https://morphe.software/add-source?github=apple-bonkers/apple-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
 
 Enable pre-releases for development builds from `dev`.
 
