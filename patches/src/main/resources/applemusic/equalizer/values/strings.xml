@@ -30,8 +30,11 @@
     <string name="applepatches_eq_save_profile_empty">Enter a profile name</string>
     <string name="applepatches_eq_save_profile_ok">Saved profile %1$s</string>
     <string name="applepatches_eq_manage_saved_profiles">Saved profiles</string>
-    <string name="applepatches_eq_manage_saved_profiles_count">%1$d saved · tap to apply or delete</string>
+    <string name="applepatches_eq_manage_saved_profiles_count">%1$d saved · tap to apply, rename, or delete</string>
     <string name="applepatches_eq_apply_profile">Apply</string>
+    <string name="applepatches_eq_rename_profile">Rename</string>
+    <string name="applepatches_eq_rename_profile_exists">A profile named %1$s already exists</string>
+    <string name="applepatches_eq_rename_profile_ok">Renamed profile to %1$s</string>
     <string name="applepatches_eq_delete_profile">Delete</string>
     <string name="applepatches_eq_delete_profile_ok">Deleted profile %1$s</string>
     <string name="applepatches_eq_browse_autoeq">Browse AutoEq database</string>

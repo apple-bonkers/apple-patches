@@ -413,22 +413,67 @@ public final class EqualizerSettings {
             new SettingsDialog(activity, str(activity, "manage_saved_profiles"))
                     .setSingleChoiceItems(labels, -1, true, which -> {
                         EqualizerController.SavedProfile target = saved.get(which);
+                        String[] actions = {
+                                str(activity, "apply_profile"),
+                                str(activity, "rename_profile"),
+                                str(activity, "delete_profile")
+                        };
                         new SettingsDialog(activity, target.name)
-                                .addActionButton(str(activity, "delete_profile"), false, true, () -> {
-                                    EqualizerController.deleteSavedProfile(activity, target.name);
-                                    Toast.makeText(activity, str(activity, "delete_profile_ok", target.name), Toast.LENGTH_SHORT).show();
-                                    render();
+                                .setSingleChoiceItems(actions, -1, true, action -> {
+                                    if (action == 0) {
+                                        draft = target.profile;
+                                        EqualizerController.saveProfile(activity, editingRoute, draft, target.name);
+                                        render();
+                                    } else if (action == 1) {
+                                        openRenameProfileDialog(target);
+                                    } else if (action == 2) {
+                                        EqualizerController.deleteSavedProfile(activity, target.name);
+                                        Toast.makeText(activity, str(activity, "delete_profile_ok", target.name), Toast.LENGTH_SHORT).show();
+                                        render();
+                                    }
                                 })
-                                .addSpacer()
                                 .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
-                                .addActionButton(str(activity, "apply_profile"), true, true, () -> {
-                                    draft = target.profile;
-                                    EqualizerController.saveProfile(activity, editingRoute, draft, target.name);
-                                    render();
-                                })
                                 .show();
                     })
                     .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
+                    .show();
+        }
+
+        private void openRenameProfileDialog(EqualizerController.SavedProfile target) {
+            SettingsDialog modal = new SettingsDialog(activity, str(activity, "rename_profile"));
+
+            LinearLayout container = new LinearLayout(activity);
+            container.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(16);
+            container.setPadding(pad, dp(12), pad, dp(14));
+
+            EditText input = new EditText(activity);
+            input.setSingleLine(true);
+            input.setHint(str(activity, "save_profile_hint"));
+            input.setText(target.name);
+            input.setSelection(target.name.length());
+            input.setTextColor(modal.primary);
+            input.setHintTextColor(modal.secondary);
+            input.setTextSize(15f);
+            input.setBackground(modal.roundedField());
+            input.setPadding(dp(14), dp(10), dp(14), dp(10));
+            container.addView(input, new LinearLayout.LayoutParams(-1, -2));
+
+            modal.setBody(container)
+                    .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
+                    .addActionButton(activity.getString(android.R.string.ok), true, true, () -> {
+                        String newName = input.getText().toString().trim();
+                        if (newName.isEmpty()) {
+                            Toast.makeText(activity, str(activity, "save_profile_empty"), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (!EqualizerController.renameSavedProfile(activity, target.name, newName)) {
+                            Toast.makeText(activity, str(activity, "rename_profile_exists", newName), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        Toast.makeText(activity, str(activity, "rename_profile_ok", newName), Toast.LENGTH_SHORT).show();
+                        render();
+                    })
                     .show();
         }
 

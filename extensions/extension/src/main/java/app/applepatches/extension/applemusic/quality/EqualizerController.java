@@ -235,6 +235,34 @@ public final class EqualizerController {
         persistSavedProfiles(context, list);
     }
 
+    public static boolean renameSavedProfile(Context context, String oldName, String newName) {
+        if (context == null || oldName == null || newName == null) return false;
+        String trimmedOld = oldName.trim();
+        String trimmedNew = newName.trim();
+        if (trimmedOld.isEmpty() || trimmedNew.isEmpty()) return false;
+        List<SavedProfile> list = loadSavedProfiles(context);
+        int targetIndex = -1;
+        for (int i = 0; i < list.size(); i++) {
+            String current = list.get(i).name;
+            if (current.equalsIgnoreCase(trimmedOld)) {
+                targetIndex = i;
+            } else if (current.equalsIgnoreCase(trimmedNew)) {
+                return false;
+            }
+        }
+        if (targetIndex < 0) return false;
+        SavedProfile oldEntry = list.get(targetIndex);
+        list.set(targetIndex, new SavedProfile(trimmedNew, oldEntry.profile));
+        persistSavedProfiles(context, list);
+        for (int r = 0; r < 3; r++) {
+            String active = getActiveSavedName(context, r);
+            if (active != null && active.equalsIgnoreCase(trimmedOld)) {
+                setActiveSavedName(context, r, trimmedNew);
+            }
+        }
+        return true;
+    }
+
     public static boolean deleteSavedProfile(Context context, String name) {
         if (context == null || name == null) return false;
         String trimmed = name.trim();
