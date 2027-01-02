@@ -1,9 +1,9 @@
 ---
-name: nich87-patches-dev
-description: Develop and validate patches in Nich87/nich87-patches, including its Morphe build environment, fingerprints, extensions and existing release workflow. Use only for this repository.
+name: apple-patches-dev
+description: Develop and validate patches in Apple Patches, including its Morphe build environment, fingerprints, extensions and existing release workflow. Use only for this repository.
 ---
 
-# Nich87 Patches development
+# Apple Patches development
 
 Read the repository's `AGENTS.md` first and use `DEVELOPMENT.md` for setup
 details and authoritative upstream references. This skill supports this
@@ -27,7 +27,9 @@ and reads credentials from GitHub CLI unless explicitly supplied in the
 environment. The separate Gradle cache isolates credentials between projects.
 
 If Packages returns 401/403, check the credential source and `read:packages`
-scope without printing a token. Use GitHub's browser authentication flow;
+scope without printing a token (e.g. `gh auth status`; note that a missing
+`read:packages` scope can also report `Plugin [id: 'app.morphe.patches'] was not found`).
+Use GitHub's browser authentication flow (`gh auth refresh --hostname github.com --scopes read:packages`);
 never ask for a PAT in chat. If a custom Gradle user home contains `gpr.*`
 properties, those properties take precedence in the upstream plugin.
 
@@ -48,7 +50,10 @@ different method is a failure even when it compiles. Declare exact versions
 that were tested and the actual APK/APKM/XAPK format. Treat unrestricted
 future versions as unverified unless there is evidence for that declaration.
 
-Build and load the `.mpp` with a compatible official Morphe Desktop release.
+Build and load the `.mpp` with a compatible official Morphe Desktop release
+(check if `morphe` is already installed on `PATH`, e.g. via Homebrew, before
+downloading a jar to `.local/tools/`). Note that Homebrew/SDK paths and
+`~/Downloads` may be hidden inside the default sandbox.
 For behavior changes, apply it to the original target APK and verify the
 result through the appropriate app/device surface. Report build, loading,
 patching, installation and runtime evidence separately. Successful compilation

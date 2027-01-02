@@ -1,6 +1,6 @@
 # Apple Patches
 
-Read `.agents/skills/morphe-patches-dev/SKILL.md` for development, build,
+Read `.agents/skills/apple-patches-dev/SKILL.md` for development, build,
 compatibility or release work in this repository. Read `DEVELOPMENT.md` for
 environment setup and authoritative upstream links.
 
@@ -22,7 +22,8 @@ environment setup and authoritative upstream links.
   `fix:` trigger releases on the release branches (`dev` prereleases and
   `main` stable releases) and appear in the generated release notes; `chore:`
   does not. Always use `feat:` or `fix:` when adding or porting features and
-  bug fixes so a new `dev` build is released.
+  bug fixes so a new `dev` build is released. Always commit and push together
+  to the active branch (e.g. `git push origin dev`).
 - When porting upstream features/fixes, use `app.applepatches` for namespaces
   and `applepatches` for resource/prefs/native prefixes.
 - Stable releases merge `dev` into `main` with a merge commit. Do not squash

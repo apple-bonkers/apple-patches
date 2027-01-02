@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apple Patches Development"
+  short_description: "Build and develop Apple Patches' Morphe-compatible patches"
+  default_prompt: "Use $apple-patches-dev to develop and validate a patch in apple-bonkers/apple-patches."
