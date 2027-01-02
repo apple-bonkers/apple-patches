@@ -1,3 +1,17 @@
+## [1.19.0](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0...v1.19.0) (2027-01-02)
+
+### ✨ New Features
+
+* **Amazon Shopping:** add clean share links, upsell filter, external browser, telemetry block, and video autoplay patches ([998f694](https://github.com/apple-bonkers/apple-patches/commit/998f694035d9d90092edbab6151d9478bafcb827))
+* **Apple Music:** add sleep timer, volume fade, and default startup tab patches ([fb24ef2](https://github.com/apple-bonkers/apple-patches/commit/fb24ef2284c46cfd57c047998549f32ec7b990c2))
+
+### 🐛 Bug Fixes
+
+* **Apple Music:** drop 7.1.0-beta target and match upstream README button ([7404b60](https://github.com/apple-bonkers/apple-patches/commit/7404b60d12555bec4639540d9dbde74222d04543))
+* **Apple Music:** list 7.1.0 target before 7.1.0-beta ([e433973](https://github.com/apple-bonkers/apple-patches/commit/e433973e69aa2babff3a0e26d577af56d815cb25))
+* **Apple Music:** override last-seen tab identifier for default startup tab ([7c9f7e7](https://github.com/apple-bonkers/apple-patches/commit/7c9f7e703f3f0c8ee65c27d3cfaa9f7fb60dede1))
+* **Apple Music:** use negotiated Bluetooth A2DP codec rate for sample rate cap ([3a4f80c](https://github.com/apple-bonkers/apple-patches/commit/3a4f80c921634df87fb63d7b6d259208aa7e6478))
+
 ## [1.19.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2027-01-02)
 
 ### 🐛 Bug Fixes
