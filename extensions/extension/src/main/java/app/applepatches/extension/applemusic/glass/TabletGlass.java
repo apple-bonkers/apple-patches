@@ -10,7 +10,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 
-import app.applepatches.extension.applemusic.library.PatchSettings;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
 
 public final class TabletGlass implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener {

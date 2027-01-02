@@ -7,8 +7,6 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 
-import app.applepatches.extension.applemusic.library.DiscordSettings;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;

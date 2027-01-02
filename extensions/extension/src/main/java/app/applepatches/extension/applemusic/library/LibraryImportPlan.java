@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-final class LibraryImportPlan {
+public final class LibraryImportPlan {
     final List<LibraryBackup.Track> additions = new ArrayList<>();
     final List<LibraryBackup.Playlist> playlists = new ArrayList<>();
     int unresolvedLibraryTracks;

@@ -878,11 +878,8 @@ public final class AudioQualityMonitor {
         if ((OUTPUT_RATE.get() != null) == enabled) return;
         OUTPUT_RATE.set(enabled ? new OutputRate(-1, -1, 0) : null);
         if (!LIVE_LISTENERS.isEmpty()) return;
-        if (enabled) {
-            if (app != null) startHardwareSubscriptions(app);
-        } else {
-            stopHardwareSubscriptions();
-        }
+        if (enabled) startHardwareSubscriptions(app);
+        else stopHardwareSubscriptions();
     }
 
     static synchronized void addLiveListener(Context context, Runnable listener) {
@@ -890,8 +887,7 @@ public final class AudioQualityMonitor {
         boolean wasEmpty = LIVE_LISTENERS.isEmpty();
         LIVE_LISTENERS.add(listener);
         if (wasEmpty && OUTPUT_RATE.get() == null && context != null) {
-            Context app = context.getApplicationContext();
-            startHardwareSubscriptions(app != null ? app : context);
+            startHardwareSubscriptions(context.getApplicationContext());
         }
     }
 
@@ -903,20 +899,11 @@ public final class AudioQualityMonitor {
         }
     }
 
-    static AudioTrack getActiveAudioTrack() {
-        AudioTrack track = activeTrackRef.get();
-        return (track != null && isTrackAlive(track)) ? track : null;
-    }
-
     private static void startHardwareSubscriptions(Context appContext) {
-        if (appContext == null) return;
         if (AudioQualityFeatures.usbDacOutput()) {
             AudioQualityBitPerfect.initialize(appContext);
             UsbDirectAudioEngine.initialize(appContext);
             ensureGlobalUsbDeviceObserverRegistered(appContext);
-        }
-        if (AudioQualityFeatures.spatialAudio()) {
-            SpatializerBridge.startListening(appContext, AudioQualityMonitor::notifyListeners);
         }
         ensureBluetoothCodecReceiverRegistered(appContext);
         try {
@@ -985,9 +972,6 @@ public final class AudioQualityMonitor {
         }
         subscribedAudioManager = null;
         activeDeviceCallback = null;
-        if (AudioQualityFeatures.spatialAudio()) {
-            SpatializerBridge.stopListening();
-        }
 
         if (!AudioQualityFeatures.usbDacOutput()) {
             try {
@@ -1373,9 +1357,6 @@ public final class AudioQualityMonitor {
     private static void outputRouteChanged() {
         invalidateOutputRate();
         invalidateCrossFadeRoute();
-        if (AudioQualityFeatures.spatialAudio()) {
-            SpatialAudioController.reloadActiveParams();
-        }
         if (OUTPUT_RATE.get() == null) return;
         // Device, routing and USB callbacks often describe the same switch.
         MAIN.removeCallbacks(REFRESH_ROUTE);
@@ -1411,20 +1392,9 @@ public final class AudioQualityMonitor {
                 UsbDirectAudioEngine.StatusSnapshot direct = UsbDirectAudioEngine.captureStatus(context);
                 if (direct.streamActive && direct.maxSampleRateHz > 0) max = direct.maxSampleRateHz;
             }
-            if (device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
-                String address = "";
-                try {
-                    String addr = device.getAddress();
-                    if (addr != null) address = addr.trim();
-                } catch (Throwable ignored) {
-                }
-                String productName = "";
-                try {
-                    CharSequence pn = device.getProductName();
-                    if (pn != null) productName = pn.toString().trim();
-                } catch (Throwable ignored) {
-                }
-                BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, address, productName);
+            if (max == 0 && device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, device.getAddress(),
+                        String.valueOf(device.getProductName()));
                 if (codec.sampleRateHz > 0) max = codec.sampleRateHz;
             }
             if (OUTPUT_RATE.compareAndSet(cached, new OutputRate(deviceId, type, max))) return max;

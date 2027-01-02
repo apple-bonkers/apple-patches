@@ -20,10 +20,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import app.applepatches.extension.applemusic.library.UnavailableCatalog;
+import app.applepatches.extension.applemusic.shared.AmpCatalog;
+import app.applepatches.extension.applemusic.shared.PublicCatalogHttp;
 
 public final class AppleMusicSearch {
-    static final int CANDIDATE_LIMIT = 25;
+    static final int CANDIDATE_LIMIT = PublicCatalogHttp.CANDIDATE_LIMIT;
     private static final String ITUNES = "https://itunes.apple.com/";
     private static final Pattern ID = Pattern.compile("[1-9][0-9]{0,17}");
     private static final Pattern EDITION = Pattern.compile(
@@ -135,7 +136,7 @@ public final class AppleMusicSearch {
         String artist = text(item, "artistName");
         String title = text(item, "trackName");
         if (!ID.matcher(id).matches() || artist.isEmpty() || title.isEmpty()) return null;
-        String art = UnavailableCatalog.normalizeArtworkUrl(text(item, "artworkUrl100"), 300);
+        String art = AmpCatalog.normalizeArtworkUrl(text(item, "artworkUrl100"), 300);
         return new Song(id, title, artist, text(item, "primaryGenreName"), text(item, "collectionName"),
                 art, songUrl(id));
     }

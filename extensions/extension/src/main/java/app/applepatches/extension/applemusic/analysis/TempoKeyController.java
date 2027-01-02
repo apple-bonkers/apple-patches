@@ -18,8 +18,8 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
-import app.applepatches.extension.applemusic.library.AppleAudioAnalysis;
-import app.applepatches.extension.applemusic.library.PatchSettings;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -76,6 +76,12 @@ public final class TempoKeyController implements Application.ActivityLifecycleCa
         PatchSettings.appearancePreferences(context).edit().putBoolean(SHOW, on).apply();
         SELF.updateTrack();
         SELF.updateWindow();
+    }
+
+    public static void contributeSettings(SettingsSection section) {
+        section.addSwitch(PatchSettings.label(section.activity, "tempo_key"),
+                PatchSettings.label(section.activity, "tempo_key_description"),
+                enabled(section.activity), checked -> setEnabled(section.activity, checked));
     }
 
     public static void observe(Context context, MediaSession session) {

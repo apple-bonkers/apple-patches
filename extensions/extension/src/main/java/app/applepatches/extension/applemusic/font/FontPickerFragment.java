@@ -2,19 +2,18 @@ package app.applepatches.extension.applemusic.font;
 
 import android.app.Activity;
 import android.app.Fragment;
-import android.app.FragmentManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 @SuppressWarnings("deprecation")
 public final class FontPickerFragment extends Fragment {
@@ -31,12 +30,12 @@ public final class FontPickerFragment extends Fragment {
     private Callback pendingCallback;
 
     static void pick(Activity activity, FontPrefs.FontSlot slot, Callback callback) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        FragmentManager fm = activity.getFragmentManager();
-        FontPickerFragment frag = (FontPickerFragment) fm.findFragmentByTag(TAG);
+        if (activity == null || activity.isFinishing()) return;
+        FontPickerFragment frag = (FontPickerFragment) activity.getFragmentManager().findFragmentByTag(TAG);
         if (frag == null) {
             frag = new FontPickerFragment();
-            if (!attachFragment(fm, frag)) return;
+            activity.getFragmentManager().beginTransaction().add(frag, TAG).commit();
+            activity.getFragmentManager().executePendingTransactions();
         }
         frag.pendingSlot = slot;
         frag.pendingCallback = callback;
@@ -49,24 +48,6 @@ public final class FontPickerFragment extends Fragment {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(activity, FontStrings.text(activity, "picker_unavailable"), Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private static boolean attachFragment(FragmentManager fm, Fragment frag) {
-        try {
-            fm.beginTransaction().add(frag, TAG).commit();
-        } catch (IllegalStateException e) {
-            try {
-                fm.beginTransaction().add(frag, TAG).commitAllowingStateLoss();
-            } catch (IllegalStateException ignored) {
-                return false;
-            }
-        }
-        try {
-            fm.executePendingTransactions();
-        } catch (IllegalStateException ignored) {
-            return frag.isAdded();
-        }
-        return true;
     }
 
     @Override
@@ -113,30 +94,15 @@ public final class FontPickerFragment extends Fragment {
                 return;
             }
 
+            if (target.exists()) target.delete();
             if (!tmp.renameTo(target)) {
-                File backup = null;
-                boolean hadBackup = false;
-                if (target.exists()) {
-                    backup = new File(target.getParentFile(), target.getName() + ".bak");
-                    if (backup.exists()) backup.delete();
-                    hadBackup = target.renameTo(backup);
-                }
-                if (!tmp.renameTo(target)) {
-                    try (InputStream copyIn = new java.io.FileInputStream(tmp);
-                         FileOutputStream copyOut = new FileOutputStream(target)) {
-                        byte[] buf = new byte[16384];
-                        int n;
-                        while ((n = copyIn.read(buf)) != -1) copyOut.write(buf, 0, n);
-                    } catch (IOException | RuntimeException e) {
-                        if (hadBackup && backup != null) {
-                            target.delete();
-                            backup.renameTo(target);
-                        }
-                        throw e;
-                    }
+                try (InputStream copyIn = new java.io.FileInputStream(tmp);
+                     FileOutputStream copyOut = new FileOutputStream(target)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = copyIn.read(buf)) != -1) copyOut.write(buf, 0, n);
                 }
                 tmp.delete();
-                if (hadBackup && backup != null) backup.delete();
             }
 
             String displayName = info.displayName;
@@ -149,7 +115,7 @@ public final class FontPickerFragment extends Fragment {
             if (cb != null) cb.onFontImported(slot, info);
         } catch (IOException | RuntimeException e) {
             tmp.delete();
-            Log.w(LOG_TAG, "Failed importing custom font", e);
+            PatchLog.w(LOG_TAG, "Failed importing custom font", e);
             Toast.makeText(act, FontStrings.text(act, "import_error"), Toast.LENGTH_LONG).show();
         }
     }

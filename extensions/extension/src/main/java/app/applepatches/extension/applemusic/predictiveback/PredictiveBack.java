@@ -39,17 +39,32 @@ import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
+import app.applepatches.extension.applemusic.shared.DialogBack;
 
 /** Only the selected patch injects init into AppleMusicApplication. */
 public final class PredictiveBack implements Application.ActivityLifecycleCallbacks {
     private static volatile boolean initialized;
-    private static final WeakHashMap<Dialog, WeakReference<DialogBack>> dialogs = new WeakHashMap<>();
+    private static final WeakHashMap<Dialog, WeakReference<PredictiveDialogBack>> dialogs = new WeakHashMap<>();
     private static final WeakHashMap<Window, WeakReference<ActivityBack>> windows = new WeakHashMap<>();
     private static final WeakHashMap<Window, History> histories = new WeakHashMap<>();
 
     public static void init(Application application) {
         if (initialized) return;
         initialized = true;
+        DialogBack.register(new DialogBack.Hooks() {
+            @Override public boolean enabled() { return PredictiveBack.enabled(); }
+            @Override public void prepare(Dialog dialog) { PredictiveBack.prepare(dialog); }
+            @Override public void attach(Dialog dialog, View content) { PredictiveBack.attach(dialog, content); }
+            @Override public void attach(Dialog dialog, View content, BooleanSupplier canClose) { PredictiveBack.attach(dialog, content, canClose); }
+            @Override public void attachSheet(Dialog dialog, View sheet) { PredictiveBack.attachSheet(dialog, sheet); }
+            @Override public void attachSheet(Dialog dialog, View sheet, BooleanSupplier canClose) { PredictiveBack.attachSheet(dialog, sheet, canClose); }
+            @Override public void attachSheet(Dialog dialog, View sheet, BooleanSupplier canClose, Runnable dismiss) {
+                PredictiveBack.attachSheet(dialog, sheet, canClose, dismiss);
+            }
+            @Override public void cancel(Dialog dialog) { PredictiveBack.cancel(dialog); }
+            @Override public void onBack(Dialog dialog, Runnable action) { PredictiveBack.onBack(dialog, action); }
+            @Override public void close(Dialog dialog, Runnable action) { PredictiveBack.close(dialog, action); }
+        });
         if (enabled()) application.registerActivityLifecycleCallbacks(new PredictiveBack());
     }
 
@@ -75,7 +90,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
 
     public static void attach(Dialog dialog, View content, BooleanSupplier canClose) {
         if (!enabled() || dialog.getWindow() == null) return;
-        new DialogBack(dialog, content, canClose, null).register();
+        new PredictiveDialogBack(dialog, content, canClose, null).register();
     }
 
     public static void attachSheet(Dialog dialog, View sheet) {
@@ -88,7 +103,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
 
     public static void attachSheet(Dialog dialog, View sheet, BooleanSupplier canClose, Runnable dismiss) {
         if (!initialized) return;
-        if (enabled()) new DialogBack(dialog, sheet, canClose, dismiss).register();
+        if (enabled()) new PredictiveDialogBack(dialog, sheet, canClose, dismiss).register();
         else onBack(dialog, () -> {
             if (canClose.getAsBoolean()) dismiss.run();
         });
@@ -97,8 +112,8 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
     /** Hand off the current translation to the sheet's own exit animator. */
     public static void cancel(Dialog dialog) {
         if (!enabled()) return;
-        WeakReference<DialogBack> ref = dialogs.get(dialog);
-        DialogBack back = ref == null ? null : ref.get();
+        WeakReference<PredictiveDialogBack> ref = dialogs.get(dialog);
+        PredictiveDialogBack back = ref == null ? null : ref.get();
         if (back != null) {
             back.tracking = false;
             back.stop();
@@ -124,8 +139,8 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
             action.run();
             return;
         }
-        WeakReference<DialogBack> ref = dialogs.get(dialog);
-        DialogBack back = ref == null ? null : ref.get();
+        WeakReference<PredictiveDialogBack> ref = dialogs.get(dialog);
+        PredictiveDialogBack back = ref == null ? null : ref.get();
         // Busy repair pages use their toolbar action to request a stop.
         if (back == null || !back.canClose.getAsBoolean()) action.run();
         else back.close(action, direction(back.view, BackPolicy.EDGE_NONE));
@@ -174,7 +189,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
         }
     }
 
-    private static final class DialogBack extends Motion {
+    private static final class PredictiveDialogBack extends Motion {
         private final Dialog dialog;
         private final View view;
         private final BooleanSupplier canClose;
@@ -184,7 +199,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
         private boolean tracking;
         private int direction;
 
-        DialogBack(Dialog dialog, View view, BooleanSupplier canClose, Runnable dismissSheet) {
+        PredictiveDialogBack(Dialog dialog, View view, BooleanSupplier canClose, Runnable dismissSheet) {
             this.dialog = dialog;
             this.view = view;
             this.canClose = canClose;

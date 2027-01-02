@@ -1,5 +1,7 @@
 package app.applepatches.extension.applemusic.menus;
 
+import app.applepatches.extension.applemusic.shared.NavigationTabHelper;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -10,6 +12,7 @@ public final class MenuVisibility {
 
     public static void initialize(Context context) {
         preferences = context.getSharedPreferences("applepatches_menu_visibility", Context.MODE_PRIVATE);
+        NavigationTabHelper.initialize(context);
     }
 
     public static boolean hidden(String key) {

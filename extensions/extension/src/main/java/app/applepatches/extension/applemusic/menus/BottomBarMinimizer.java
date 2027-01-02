@@ -11,13 +11,28 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.PathInterpolator;
 
-import app.applepatches.extension.applemusic.glass.CompactBottomBar;
-import app.applepatches.extension.applemusic.glass.GlassPlayerSheet;
-import app.applepatches.extension.applemusic.library.PatchSettings;
+import app.applepatches.extension.applemusic.shared.CompactBottomBarRow;
+import app.applepatches.extension.applemusic.shared.MusicReflection;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 public final class BottomBarMinimizer implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener,
         SharedPreferences.OnSharedPreferenceChangeListener {
+    public static void contributeSettings(SettingsSection section) {
+        SharedPreferences preferences = PatchSettings.appearancePreferences(section.activity);
+        section.addSwitch(
+                PatchSettings.label(section.activity, "minimize_bottom_bar"),
+                PatchSettings.label(section.activity, "minimize_bottom_bar_summary"),
+                preferences.getBoolean(PatchSettings.MINIMIZE_BOTTOM_BAR, true),
+                checked -> {
+                    preferences.edit().putBoolean(PatchSettings.MINIMIZE_BOTTOM_BAR, checked).apply();
+                    section.refresh.run();
+                });
+        if (preferences.getBoolean(PatchSettings.MINIMIZE_BOTTOM_BAR, true)) {
+            MenuSettings.addMinimizedLeftTabRow(section.page, section.group, section.refresh);
+        }
+    }
     private static int tagKey = View.NO_ID;
     private final BottomBarMinimizePolicy<View> policy;
     private final Rect hit = new Rect();
@@ -27,7 +42,7 @@ public final class BottomBarMinimizer implements View.OnAttachStateChangeListene
     private final ViewGroup navigation;
     private final SharedPreferences preferences;
     private final BottomBarScrollListener scrollListener;
-    private final CompactBottomBar row;
+    private final CompactBottomBarRow row;
     private final int searchId;
     private final int contentId;
     private final int backgroundId;
@@ -58,8 +73,7 @@ public final class BottomBarMinimizer implements View.OnAttachStateChangeListene
         contentId = id(root, "mini_player_content");
         backgroundId = id(root, "background_layers");
         scrollListener = new BottomBarScrollListener(this, host);
-        row = new CompactBottomBar(root, navigation, coordinator,
-                () -> openTab(policy.leftTab()), () -> openTab(policy.rightTab()));
+        row = createRow(root, navigation, coordinator);
     }
 
     private static int id(View root, String name) {
@@ -100,15 +114,15 @@ public final class BottomBarMinimizer implements View.OnAttachStateChangeListene
 
     public static void onSheetState(View sheet, int state) {
         if (tagKey == View.NO_ID || !(sheet.getTag(tagKey) instanceof BottomBarMinimizer controller)) return;
-        if (state == GlassPlayerSheet.COLLAPSED) {
+        if (state == 4) {
             if (controller.policy.setSheetCollapsed(true)) {
                 controller.row.slide(0f);
                 if (controller.row.active()) controller.animate();
             }
         } else {
             controller.suspend();
-            if (state == GlassPlayerSheet.EXPANDED) controller.row.slide(1f);
-            else if (state == GlassPlayerSheet.HIDDEN) controller.reset();
+            if (state == 3) controller.row.slide(1f);
+            else if (state == 5) controller.reset();
         }
     }
 
@@ -343,5 +357,13 @@ public final class BottomBarMinimizer implements View.OnAttachStateChangeListene
         progress = value;
         if (value == 0f && policy.state() == BottomBarMinimizePolicy.State.EXPANDED) row.restore();
         else row.layout(value);
+    }
+
+    private CompactBottomBarRow createRow(ViewGroup root, View navigation, View coordinator) {
+        try {
+            return (CompactBottomBarRow) MusicReflection.create(
+                    "app.applepatches.extension.applemusic.glass.CompactBottomBar", root, navigation, coordinator,
+                    (Runnable) () -> openTab(policy.leftTab()), (Runnable) () -> openTab(policy.rightTab()));
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
     }
 }

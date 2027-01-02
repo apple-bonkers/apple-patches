@@ -1,6 +1,5 @@
 package app.applepatches.extension.applemusic.glass;
 
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.ViewGroup;
@@ -8,8 +7,9 @@ import android.widget.FrameLayout;
 import android.widget.PopupMenu;
 
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
-import app.applepatches.extension.applemusic.menus.BottomBarWidth;
-import app.applepatches.extension.applemusic.menus.MenuVisibility;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.NavigationTabHelper;
+
 
 final class GlassPreviewNavigation {
     private GlassPreviewNavigation() {}
@@ -23,7 +23,7 @@ final class GlassPreviewNavigation {
         preview.addView(navigation, params);
         int visible = 0;
         for (int i = 0; i < menu.size(); i++) if (menu.getItem(i).isVisible()) visible++;
-        BottomBarWidth.fitVisibleTabs(navigation, menu.size(), visible);
+        NavigationTabHelper.fitVisibleTabs(navigation, menu.size(), visible);
     }
 
     static ViewGroup inflate(SettingsPage page, String name) {
@@ -42,7 +42,7 @@ final class GlassPreviewNavigation {
         try {
             menu = (Menu) navigation.getClass().getMethod("getMenu").invoke(navigation);
         } catch (ReflectiveOperationException exception) {
-            Log.w(LiquidGlass.TAG, "Keeping default preview tabs: navigation API unavailable", exception);
+            PatchLog.w(LiquidGlass.TAG, "Keeping default preview tabs: navigation API unavailable", exception);
             PopupMenu fallback = new PopupMenu(navigation.getContext(), navigation);
             fallback.inflate(navigation.getResources().getIdentifier("bottom_navigation_menu_multiply",
                     "menu", navigation.getContext().getPackageName()));
@@ -59,7 +59,7 @@ final class GlassPreviewNavigation {
                 case "search_fragment_deprecated" -> "nav_search";
                 default -> null;
             };
-            if (key != null && MenuVisibility.hidden(key)) item.setVisible(false);
+            if (key != null && NavigationTabHelper.hidden(key)) item.setVisible(false);
             if (item.isVisible() && (selected == null || "nav_new".equals(key))) selected = item;
         }
         if (selected != null) selected.setCheckable(true).setChecked(true);

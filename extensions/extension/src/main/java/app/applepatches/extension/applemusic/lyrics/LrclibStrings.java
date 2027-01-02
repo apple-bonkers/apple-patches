@@ -91,11 +91,9 @@ final class LrclibStrings {
             case "frame_rate_fps": return String.format("%1$d fps", args);
             case "frame_rate_limit_summary": return "When enabled, syllable-synced lyrics use the selected limit and line-synced lyrics use 60 fps. Lower frame rates may save power.";
             case "badge_short": return "LRC";
-            case "badge_short_lrc_red": return "RED";
             case "badge_ttml_short": return "TTML";
             case "pill_official": return "Official";
             case "pill_lrclib": return "LRCLIB";
-            case "pill_lrc_red": return "lrc.red";
             case "pill_local": return "Local lyrics";
             case "pill_loading": return "LRCLIB…";
             case "pill_loading_local": return "Local…";

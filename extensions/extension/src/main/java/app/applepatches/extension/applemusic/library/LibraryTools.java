@@ -1,5 +1,14 @@
 package app.applepatches.extension.applemusic.library;
 
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.DownloadStatePolicy;
+import app.applepatches.extension.applemusic.shared.LibraryStrings;
+import app.applepatches.extension.applemusic.shared.LibraryUi;
+import app.applepatches.extension.applemusic.shared.LibraryFailure;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.appearance.SettingsPage;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Fragment;
@@ -8,8 +17,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.IOException;
@@ -25,8 +34,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-import static app.applepatches.extension.applemusic.library.LibraryStrings.text;
-import static app.applepatches.extension.applemusic.library.LibraryStrings.quantity;
+import static app.applepatches.extension.applemusic.shared.LibraryStrings.text;
+import static app.applepatches.extension.applemusic.shared.LibraryStrings.quantity;
 
 public final class LibraryTools extends Fragment {
     private static final String TAG = "AppleMusicLibraryTools";
@@ -53,7 +62,7 @@ public final class LibraryTools extends Fragment {
 
     public LibraryTools() {}
 
-    static void open(Activity activity, int action) {
+    public static void open(Activity activity, int action) {
         LibraryTools tools = (LibraryTools) activity.getFragmentManager().findFragmentByTag(TAG);
         if (tools == null) {
             tools = new LibraryTools();
@@ -62,6 +71,23 @@ public final class LibraryTools extends Fragment {
         }
         LibraryTools current = tools;
         activity.getWindow().getDecorView().post(() -> current.perform(action));
+    }
+
+    public static void openSettings(Activity activity) {
+        SettingsPage page = new SettingsPage(activity, PatchSettings.label(activity, "backup"),
+                PatchSettings.backLabel(activity));
+        LinearLayout group = page.addListGroup(page.createScrollBody());
+        String[] labels = {"export_all", "export_playlists", "import_backup"};
+        for (int index = 0; index < labels.length; index++) {
+            int action = index;
+            page.addActionRow(group, LibraryStrings.text(activity, labels[index]), null,
+                    () -> open(activity, action));
+        }
+    }
+
+    public static void contributeSettings(SettingsSection section) {
+        section.addEntry(PatchSettings.label(section.activity, "backup"),
+                () -> openSettings(section.activity));
     }
 
     @Override public void onCreate(Bundle state) {
@@ -139,7 +165,8 @@ public final class LibraryTools extends Fragment {
                     throw failure;
                 }
                 return backup;
-            }, resultBackup -> showMessage("export_finished", LibraryStrings.counts(getActivity(), resultBackup)));
+            }, resultBackup -> showMessage("export_finished", LibraryStrings.counts(getActivity(),
+                    resultBackup.library.size(), resultBackup.playlists.size())));
         } else {
             run("reading_backup", "", () -> {
                 try (InputStream input = resolver.openInputStream(uri)) {
@@ -157,7 +184,8 @@ public final class LibraryTools extends Fragment {
 
     private void confirmImport(LibraryBackup backup) {
         dialog = new LibraryUi(getActivity(), label("import_backup"))
-                .message(label("import_preview", LibraryStrings.counts(getActivity(), backup)))
+                .message(label("import_preview", LibraryStrings.counts(getActivity(),
+                        backup.library.size(), backup.playlists.size())))
                 .negative(label("cancel"), null)
                 .positive(label("import"), (selected, which) -> run("importing", "stop_import",
                         () -> new LibraryTransfer(cancelled).restore(backup), result -> showMessage("import_result",
@@ -169,7 +197,7 @@ public final class LibraryTools extends Fragment {
     }
 
     private void prepareDownloads() {
-        run("checking_downloads", "", () -> LibraryDownloads.pending(cancelled), songs -> {
+        run("checking_downloads", "", () -> DownloadStatePolicy.pending(cancelled), songs -> {
             if (songs.isEmpty()) { showMessage("download_all", label("download_empty")); return; }
             dialog = new LibraryUi(getActivity(), label("download_all"))
                     .message(label("download_preview", quantity(getActivity(), "download_songs", songs.size())))
@@ -256,7 +284,7 @@ public final class LibraryTools extends Fragment {
     }
 
     private void fail(Exception exception, String outcome) {
-        Log.w(TAG, "Library operation failed", exception);
+        PatchLog.w(TAG, "Library operation failed", exception);
         finish();
         String cause = exception instanceof LibraryFailure
                 ? label(((LibraryFailure) exception).resource, ((LibraryFailure) exception).arguments)

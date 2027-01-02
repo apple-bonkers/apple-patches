@@ -11,8 +11,8 @@ import android.os.BadParcelableException;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.KeyEvent;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 public final class MediaButtonReceiver extends BroadcastReceiver {
     private static final String TAG = "ApplepatchesMediaButton";
@@ -130,7 +130,7 @@ public final class MediaButtonReceiver extends BroadcastReceiver {
 
         @Override
         public void onConnectionFailed() {
-            Log.w(TAG, "Unable to connect to the Apple Music playback service");
+            PatchLog.w(TAG, "Unable to connect to the Apple Music playback service");
             finish();
         }
 

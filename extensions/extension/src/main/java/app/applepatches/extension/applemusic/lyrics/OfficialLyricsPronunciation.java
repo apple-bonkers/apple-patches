@@ -1,11 +1,11 @@
 package app.applepatches.extension.applemusic.lyrics;
 
 import android.content.Context;
-import android.util.Log;
 
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 public final class OfficialLyricsPronunciation {
     private static final String TAG = "AppleMusicLrclib";
@@ -42,7 +42,7 @@ public final class OfficialLyricsPronunciation {
             }
             LyricsLineEditor.remember(original, sheet.withDisplay(ttml));
         } catch (Exception e) {
-            Log.w(TAG, "Could not prepare the official lyrics", e);
+            PatchLog.w(TAG, "Could not prepare the official lyrics", e);
         }
         return original;
     }

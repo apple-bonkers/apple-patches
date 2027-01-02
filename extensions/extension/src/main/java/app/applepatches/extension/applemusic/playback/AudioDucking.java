@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 public final class AudioDucking {
     private static final String DISABLE_DUCKING = "disable_audio_ducking";
@@ -27,15 +29,12 @@ public final class AudioDucking {
                 && store != null && store.getBoolean(DISABLE_DUCKING, true);
     }
 
-    public static boolean enabled(Context context) {
-        SharedPreferences store = preferences != null ? preferences
-                : context.getSharedPreferences("applepatches_playback", Context.MODE_PRIVATE);
-        return store.getBoolean(DISABLE_DUCKING, true);
-    }
-
-    public static void setEnabled(Context context, boolean value) {
-        SharedPreferences store = preferences != null ? preferences
-                : context.getSharedPreferences("applepatches_playback", Context.MODE_PRIVATE);
-        store.edit().putBoolean(DISABLE_DUCKING, value).apply();
+    public static void contributeSettings(SettingsSection section) {
+        SharedPreferences store = preferences;
+        if (store == null) return;
+        section.addSwitch(PatchSettings.label(section.activity, DISABLE_DUCKING),
+                PatchSettings.label(section.activity, DISABLE_DUCKING + "_summary"),
+                store.getBoolean(DISABLE_DUCKING, true),
+                checked -> store.edit().putBoolean(DISABLE_DUCKING, checked).apply());
     }
 }

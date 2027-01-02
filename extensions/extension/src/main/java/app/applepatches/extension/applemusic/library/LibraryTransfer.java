@@ -1,5 +1,8 @@
 package app.applepatches.extension.applemusic.library;
 
+import app.applepatches.extension.applemusic.shared.MusicLibrary;
+import app.applepatches.extension.applemusic.shared.LibraryFailure;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static app.applepatches.extension.applemusic.library.MusicReflection.call;
-import static app.applepatches.extension.applemusic.library.MusicReflection.text;
+import static app.applepatches.extension.applemusic.shared.MusicReflection.call;
+import static app.applepatches.extension.applemusic.shared.MusicReflection.text;
 
 final class LibraryTransfer {
     private final MusicLibrary music;

@@ -3,6 +3,8 @@ package app.applepatches.extension.applemusic.playback;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 public final class BackgroundPlayback {
     private static final String KEEP_PLAYING = "keep_playing";
@@ -20,6 +22,12 @@ public final class BackgroundPlayback {
 
     public static void setEnabled(Context context, boolean enabled) {
         if (context != null) preferences(context).edit().putBoolean(KEEP_PLAYING, enabled).apply();
+    }
+
+    public static void contributeSettings(SettingsSection section) {
+        section.addSwitch(PatchSettings.label(section.activity, "background_playback"),
+                PatchSettings.label(section.activity, "background_playback_summary"),
+                enabled(section.activity), checked -> setEnabled(section.activity, checked));
     }
 
     public static void playRequested(Object controller) {

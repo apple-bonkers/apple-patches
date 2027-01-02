@@ -2,20 +2,19 @@ package app.applepatches.extension.applemusic.lyrics;
 
 import android.app.Activity;
 import android.app.Fragment;
-import android.app.FragmentManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 /**
  * Hosts the SAF pickers for local lyrics and LRC export.
@@ -43,23 +42,15 @@ public final class LrcPickerFragment extends Fragment {
 
     private static LrcPickerFragment obtain(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
-        FragmentManager fm = activity.getFragmentManager();
-        LrcPickerFragment frag = (LrcPickerFragment) fm.findFragmentByTag(TAG);
+        LrcPickerFragment frag = (LrcPickerFragment) activity.getFragmentManager().findFragmentByTag(TAG);
         if (frag == null) {
             frag = new LrcPickerFragment();
             try {
-                fm.beginTransaction().add(frag, TAG).commit();
+                activity.getFragmentManager().beginTransaction().add(frag, TAG).commit();
+                activity.getFragmentManager().executePendingTransactions();
             } catch (IllegalStateException e) {
-                try {
-                    fm.beginTransaction().add(frag, TAG).commitAllowingStateLoss();
-                } catch (IllegalStateException ignored) {
-                    return null;
-                }
-            }
-            try {
-                fm.executePendingTransactions();
-            } catch (IllegalStateException ignored) {
-                if (!frag.isAdded()) return null;
+                activity.getFragmentManager().beginTransaction().add(frag, TAG).commitAllowingStateLoss();
+                activity.getFragmentManager().executePendingTransactions();
             }
         }
         return frag;
@@ -206,7 +197,7 @@ public final class LrcPickerFragment extends Fragment {
             Toast.makeText(act, LrclibStrings.text(act, "export_saved", fileName), Toast.LENGTH_SHORT).show();
             if (cb != null) cb.onFileSaved(fileName);
         } catch (IOException | RuntimeException e) {
-            Log.w(LOG_TAG, "Failed exporting LRC file", e);
+            PatchLog.w(LOG_TAG, "Failed exporting LRC file", e);
             Toast.makeText(act, LrclibStrings.text(act, "export_save_failed"), Toast.LENGTH_LONG).show();
         }
     }
@@ -239,7 +230,7 @@ public final class LrcPickerFragment extends Fragment {
             LrclibUi.openLocalLrcPreview(act, playerFragment, fileTrack, fileName, decoded,
                     afterFileApplied, this::clearFileRequest);
         } catch (IOException | RuntimeException e) {
-            Log.w(LOG_TAG, "Failed reading picked local lyrics file", e);
+            PatchLog.w(LOG_TAG, "Failed reading picked local lyrics file", e);
             Toast.makeText(act, LrclibStrings.text(act, "local_read_error"), Toast.LENGTH_LONG).show();
         } finally {
             if (!previewOpen) clearFileRequest();
@@ -254,7 +245,7 @@ public final class LrcPickerFragment extends Fragment {
             if (takeFlags == 0) takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
             act.getContentResolver().takePersistableUriPermission(treeUri, takeFlags);
         } catch (SecurityException e) {
-            Log.w(LOG_TAG, "Could not persist URI permission for local LRC folder", e);
+            PatchLog.w(LOG_TAG, "Could not persist URI permission for local LRC folder", e);
         }
         LrclibPrefs.setLocalFolder(act, treeUri.toString(), LocalLrcFolder.describeTreeUri(treeUri));
         if (onPicked != null) onPicked.run();

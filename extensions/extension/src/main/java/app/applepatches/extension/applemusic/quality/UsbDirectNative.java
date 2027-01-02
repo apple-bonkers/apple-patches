@@ -1,6 +1,6 @@
 package app.applepatches.extension.applemusic.quality;
 
-import android.util.Log;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 /**
  * JNI bridge for libapplepatches_usb_audio.so (userspace Linux usbdevfs UAC1/UAC2
@@ -21,10 +21,10 @@ final class UsbDirectNative {
                     try {
                         System.loadLibrary("applepatches_usb_audio");
                         loaded = true;
-                        Log.i(TAG, "Loaded libapplepatches_usb_audio.so");
+                        PatchLog.i(TAG, "Loaded libapplepatches_usb_audio.so");
                     } catch (Throwable t) {
                         loaded = false;
-                        Log.w(TAG, "libapplepatches_usb_audio.so unavailable: " + t.getMessage());
+                        PatchLog.w(TAG, "libapplepatches_usb_audio.so unavailable: " + t.getMessage());
                     }
                 }
             }

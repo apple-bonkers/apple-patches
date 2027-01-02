@@ -10,8 +10,6 @@ import android.os.Bundle;
 import android.util.Base64;
 import android.widget.Toast;
 
-import app.applepatches.extension.applemusic.library.DiscordSettings;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 

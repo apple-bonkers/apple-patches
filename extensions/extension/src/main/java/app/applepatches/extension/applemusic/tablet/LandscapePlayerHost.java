@@ -10,8 +10,8 @@ import android.view.ViewParent;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
-import app.applepatches.extension.applemusic.glass.LiquidGlass;
-import app.applepatches.extension.applemusic.glass.PlayerCollapseDeadZone;
+import app.applepatches.extension.applemusic.shared.PlayerUiBridge;
+
 
 public final class LandscapePlayerHost extends FrameLayout {
     private final int[] location = new int[2];
@@ -32,11 +32,11 @@ public final class LandscapePlayerHost extends FrameLayout {
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            View page = LiquidGlass.currentPlayerPage(this);
+            View page = PlayerUiBridge.currentPlayerPage(this);
             getRootView().getLocationOnScreen(location);
             int x = (int) (event.getRawX() - location[0]);
             int y = (int) (event.getRawY() - location[1]);
-            deadZoneActive = PlayerCollapseDeadZone.protects(page, x, y);
+            deadZoneActive = PlayerUiBridge.protects(page, null, x, y);
             deadZoneSwallow = false;
         }
         if (!deadZoneActive) return super.dispatchTouchEvent(event);

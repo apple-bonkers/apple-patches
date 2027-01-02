@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.regex.Pattern;
 
-import static app.applepatches.extension.applemusic.library.UnavailableCatalog.normalizeArtworkUrl;
+import static app.applepatches.extension.applemusic.shared.LibraryArtwork.normalizeArtworkUrl;
 
 /** Only exact public catalog results and their private cache entries can create artwork. */
 final class DiscordArtwork {

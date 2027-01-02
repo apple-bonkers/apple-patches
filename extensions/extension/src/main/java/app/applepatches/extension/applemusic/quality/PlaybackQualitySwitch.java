@@ -14,17 +14,15 @@ public final class PlaybackQualitySwitch {
     private static final String OUTPUT_RATE = "match_output_sample_rate";
     private static final PlaybackQualityPolicy.Selection selection = new PlaybackQualityPolicy.Selection();
     private static final PlaybackQualityPolicy.PeriodSources periods = new PlaybackQualityPolicy.PeriodSources();
-    private static volatile SharedPreferences preferences;
-    private static volatile Context app;
+    private static SharedPreferences preferences;
+    private static Context app;
     private static volatile PlaybackQualityPolicy policy = new PlaybackQualityPolicy(DEFAULT, false, false);
 
     private PlaybackQualitySwitch() {}
 
     public static void initialize(Context context) {
-        if (context == null) return;
-        Context application = context.getApplicationContext();
-        app = application != null ? application : context;
-        preferences = app.getSharedPreferences("applepatches_playback_quality", Context.MODE_PRIVATE);
+        app = context.getApplicationContext();
+        preferences = context.getSharedPreferences("applepatches_playback_quality", Context.MODE_PRIVATE);
         policy = new PlaybackQualityPolicy(preferences.getInt(MODE_KEY, DEFAULT),
                 preferences.getBoolean(APP_CAP, false), preferences.getBoolean(OUTPUT_RATE, false));
         if (policy.matchOutputSampleRate) AudioQualityMonitor.setOutputRateMonitoring(app, true);
@@ -90,11 +88,8 @@ public final class PlaybackQualitySwitch {
         selection.reset();
         policy = next;
         if (monitoringChanged) AudioQualityMonitor.setOutputRateMonitoring(app, next.matchOutputSampleRate);
-        SharedPreferences prefs = preferences;
-        if (prefs != null) {
-            prefs.edit().putInt(MODE_KEY, next.mode).putBoolean(APP_CAP, next.respectAppCap)
-                    .putBoolean(OUTPUT_RATE, next.matchOutputSampleRate).apply();
-        }
+        preferences.edit().putInt(MODE_KEY, next.mode).putBoolean(APP_CAP, next.respectAppCap)
+                .putBoolean(OUTPUT_RATE, next.matchOutputSampleRate).apply();
         AudioQualityController.requestQualityEntryRefresh();
         notifyAudioQualityChanged();
     }
@@ -144,6 +139,6 @@ public final class PlaybackQualitySwitch {
         return false;
     }
 
-    static void notifyAudioQualityChanged() {
+    private static void notifyAudioQualityChanged() {
     }
 }

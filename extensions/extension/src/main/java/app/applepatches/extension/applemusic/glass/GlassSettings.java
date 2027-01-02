@@ -1,7 +1,7 @@
 package app.applepatches.extension.applemusic.glass;
 
-import static app.applepatches.extension.applemusic.library.PatchSettings.label;
-import static app.applepatches.extension.applemusic.library.PatchSettings.usesNavigationDrawer;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.label;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.usesNavigationDrawer;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
@@ -15,6 +15,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 import java.text.NumberFormat;
 
@@ -54,6 +55,12 @@ public final class GlassSettings extends SettingsPage {
             apply(true);
         });
         body.addView(reset);
+    }
+
+    public static void contributeSettings(SettingsSection section) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            section.addEntry(label(section.activity, "glass"), () -> new GlassSettings(section.activity));
+        }
     }
 
     private LinearLayout layoutControls(Configuration config, boolean split) {

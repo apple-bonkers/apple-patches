@@ -6,11 +6,13 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.RenderNode;
 import android.os.Build;
-import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.PlayerUiBridge;
 
 import java.lang.reflect.Field;
 
@@ -83,7 +85,7 @@ public final class LiquidGlass {
             if (backdrop != null) controller.nativeBlur = new GlassBlurSuppression(originalBlur);
             navigation.addOnAttachStateChangeListener(controller);
             if (navigation.isAttachedToWindow()) controller.attach();
-            Log.i(TAG, backdrop == null ? "Installed glass material with native blur" : "Installed live AGSL glass");
+            PatchLog.i(TAG, backdrop == null ? "Installed glass material with native blur" : "Installed live AGSL glass");
         }
 
         View topNavBlur = find(root, "top_nav_blur");
@@ -114,7 +116,7 @@ public final class LiquidGlass {
                 if (source == null) throw new IllegalStateException("BlurTarget has no RenderNode");
                 return new GlassBackdrop(source, target, surface);
             } catch (ReflectiveOperationException | RuntimeException exception) {
-                Log.w(TAG, "Using Apple Music blur: refractive backdrop unavailable", exception);
+                PatchLog.w(TAG, "Using Apple Music blur: refractive backdrop unavailable", exception);
             }
         }
         return null;
@@ -126,32 +128,11 @@ public final class LiquidGlass {
     }
 
     public static View currentPlayerPage(View host) {
-        if (host instanceof ViewGroup pages) {
-            for (int i = pages.getChildCount() - 1; i >= 0; i--) {
-                View page = pages.getChildAt(i);
-                if (page instanceof ViewGroup && page.isShown()) return page;
-            }
-        }
-        return null;
+        return PlayerUiBridge.currentPlayerPage(host);
     }
 
     static View findVisible(View root, String name) {
-        int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
-        if (id == 0) return null;
-        View first = root.findViewById(id);
-        return first == null || first.isShown() ? first : findVisible(root, id);
-    }
-
-    private static View findVisible(View root, int id) {
-        if (!root.isShown()) return null;
-        if (root.getId() == id) return root;
-        if (root instanceof ViewGroup group) {
-            for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                View found = findVisible(group.getChildAt(i), id);
-                if (found != null) return found;
-            }
-        }
-        return null;
+        return PlayerUiBridge.findVisible(root, name);
     }
 
     interface Backdrop {

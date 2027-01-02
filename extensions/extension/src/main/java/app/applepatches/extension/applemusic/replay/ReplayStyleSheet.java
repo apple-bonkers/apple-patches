@@ -39,7 +39,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.appearance.MaterialYouAccent;
-import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
+import app.applepatches.extension.applemusic.shared.DialogBack;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
@@ -558,7 +558,7 @@ final class ReplayStyleSheet {
         }
         currentDialog = new WeakReference<>(dialog);
         dialog.show();
-        PredictiveBack.attachSheet(dialog, sheet, () -> !dismissing, () -> dismissAnimated(null));
+        DialogBack.attachSheet(dialog, sheet, () -> !dismissing, () -> dismissAnimated(null));
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
@@ -583,7 +583,7 @@ final class ReplayStyleSheet {
             return;
         }
         dismissing = true;
-        PredictiveBack.cancel(dialog);
+        DialogBack.cancel(dialog);
         float targetY = Math.max(sheet.getHeight(), dp(280));
         scrim.animate()
                 .alpha(0f)
@@ -625,7 +625,7 @@ final class ReplayStyleSheet {
                 case MotionEvent.ACTION_MOVE:
                     float dy = event.getRawY() - downY[0];
                     if (!dragging[0] && dy > touchSlop) {
-                        PredictiveBack.cancel(dialog);
+                        DialogBack.cancel(dialog);
                         dragging[0] = true;
                     }
                     if (dragging[0]) {

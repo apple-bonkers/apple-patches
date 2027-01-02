@@ -141,7 +141,7 @@ final class GlassPreviewPlayer extends FrameLayout {
 
     private void updateLabels() {
         title.setText(TRACKS[track]);
-        artist.setText(lyrics ? "♪ " + TRACKS[track] + " ♪" : "Apple Patches");
+        artist.setText(lyrics ? "♪ " + TRACKS[track] + " ♪" : "Nich87");
     }
 
     private void showTrack(int index) {

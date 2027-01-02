@@ -1,5 +1,7 @@
 package app.applepatches.extension.applemusic.menus;
 
+import app.applepatches.extension.applemusic.shared.NavigationTabHelper;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,7 +21,7 @@ public final class NavigationMenus {
     private NavigationMenus() {}
 
     private static boolean hidden(String name) {
-        return MenuVisibility.hidden("nav_" + name.toLowerCase(Locale.ROOT));
+        return NavigationTabHelper.hidden("nav_" + name.toLowerCase(Locale.ROOT));
     }
 
     public static List<Tab> visibleTabs(List<Tab> tabs) {

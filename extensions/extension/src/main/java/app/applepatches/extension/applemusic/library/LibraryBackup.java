@@ -1,5 +1,7 @@
 package app.applepatches.extension.applemusic.library;
 
+import app.applepatches.extension.applemusic.shared.LibraryFailure;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -19,25 +21,25 @@ import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-final class LibraryBackup {
+public final class LibraryBackup {
     private static final String FORMAT = "app.applepatches.applemusic.library";
     private static final int MAX_BYTES = 32 * 1024 * 1024;
-    final List<Track> library;
-    final List<Playlist> playlists;
+    public final List<Track> library;
+    public final List<Playlist> playlists;
 
-    LibraryBackup(List<Track> library, List<Playlist> playlists) {
+    public LibraryBackup(List<Track> library, List<Playlist> playlists) {
         this.library = Collections.unmodifiableList(new ArrayList<>(library));
         this.playlists = Collections.unmodifiableList(new ArrayList<>(playlists));
     }
 
-    static final class Track {
-        final String catalogId;
-        final String title;
-        final String artist;
-        final String album;
-        final boolean musicVideo;
+    public static final class Track {
+        public final String catalogId;
+        public final String title;
+        public final String artist;
+        public final String album;
+        public final boolean musicVideo;
 
-        Track(String catalogId, String title, String artist, String album, boolean musicVideo) {
+        public Track(String catalogId, String title, String artist, String album, boolean musicVideo) {
             if (!catalogId.isEmpty() && !catalogId.matches("[1-9][0-9]{0,18}")) {
                 throw new IllegalArgumentException("Invalid Apple Music catalog ID");
             }
@@ -49,26 +51,26 @@ final class LibraryBackup {
             this.musicVideo = musicVideo;
         }
 
-        String key() {
+        public String key() {
             String identity = catalogId.isEmpty() ? "local:" + title.length() + ":" + title
                     + artist.length() + ":" + artist + album : "catalog:" + catalogId;
             return (musicVideo ? "video:" : "song:") + identity;
         }
     }
 
-    static final class Playlist {
-        final String name;
-        final String description;
-        final List<Track> tracks;
+    public static final class Playlist {
+        public final String name;
+        public final String description;
+        public final List<Track> tracks;
 
-        Playlist(String name, String description, List<Track> tracks) {
+        public Playlist(String name, String description, List<Track> tracks) {
             if (name.trim().isEmpty()) throw new IllegalArgumentException("A playlist needs a name");
             this.name = name;
             this.description = Objects.requireNonNull(description);
             this.tracks = Collections.unmodifiableList(new ArrayList<>(tracks));
         }
 
-        boolean sameContents(Playlist other) {
+        public boolean sameContents(Playlist other) {
             if (!name.equals(other.name) || !description.equals(other.description)
                     || tracks.size() != other.tracks.size()) return false;
             for (int i = 0; i < tracks.size(); i++) {

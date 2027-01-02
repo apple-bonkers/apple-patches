@@ -10,11 +10,9 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.text.format.DateUtils;
-import android.util.Log;
 
-import app.applepatches.extension.applemusic.library.DiscordSettings;
-import app.applepatches.extension.applemusic.library.DiscordStorefront;
-import app.applepatches.extension.applemusic.recommendations.DiscordLookup;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.AmpCatalog;
 
 import org.json.JSONException;
 
@@ -53,7 +51,7 @@ public final class DiscordPresence {
 
             @Override public String read() { return cache().getString("entries", "[]"); }
             @Override public void write(String data) { cache().edit().putString("entries", data).apply(); }
-        }, DiscordLookup::get, System::currentTimeMillis, this::scheduleUpdate);
+        }, AmpCatalog::itunesLookup, System::currentTimeMillis, this::scheduleUpdate);
         preferences = DiscordSettings.preferences(context);
         defaultId = DiscordSettings.defaultId(context);
         if (DiscordSettings.sharing(preferences)) artwork.preload();
@@ -143,7 +141,7 @@ public final class DiscordPresence {
                     DiscordSettings.listenButton(context, preferences),
                     DiscordSettings.projectButton(preferences));
         } catch (JSONException error) {
-            Log.w(TAG, "Could not encode playback metadata", error);
+            PatchLog.w(TAG, "Could not encode playback metadata", error);
             return null;
         }
     }

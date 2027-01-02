@@ -14,9 +14,10 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import app.applepatches.extension.applemusic.library.PatchSettings;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.shared.CompactBottomBarRow;
 
-public final class CompactBottomBar {
+public final class CompactBottomBar implements CompactBottomBarRow {
     private final ViewGroup root;
     private final View navigation;
     private final View coordinator;
@@ -171,7 +172,7 @@ public final class CompactBottomBar {
         }
     }
 
-    public void updateColors() {
+    @Override public void updateColors() {
         // Apple Music retints the hidden tabs when a detail page changes the surface color.
         if (tabLabel == null || tabLabel.getTextColors() == tabColors) return;
         tabColors = tabLabel.getTextColors();
@@ -200,7 +201,7 @@ public final class CompactBottomBar {
         }
     }
 
-    public boolean begin(View content, View left, View search) {
+    @Override public boolean begin(View content, View left, View search) {
         if (content == null || left == null || !(content.getParent() instanceof View parent)) return false;
         ColorStateList tint = iconTint();
         LiquidGlass.Backdrop backdrop = content.getBackground() instanceof GlassDrawable material
@@ -254,9 +255,9 @@ public final class CompactBottomBar {
         return true;
     }
 
-    public boolean active() { return mini != null; }
+    @Override public boolean active() { return mini != null; }
 
-    public boolean hitButton(Rect hit, int touchX, int touchY) {
+    @Override public boolean hitButton(Rect hit, int touchX, int touchY) {
         return (leftButton.isShown() && leftButton.getGlobalVisibleRect(hit) && hit.contains(touchX, touchY))
                 || (searchButton.isShown() && searchButton.getGlobalVisibleRect(hit) && hit.contains(touchX, touchY));
     }
@@ -314,7 +315,7 @@ public final class CompactBottomBar {
         button.setEnabled(slide == 0f);
     }
 
-    public void refreshGlass() {
+    @Override public void refreshGlass() {
         // The host slides the hidden navigation offscreen with Now Playing.
         // Keep its blur source under the stationary shortcuts until they fade.
         if (fadeBlur && navBlur.getVisibility() == View.INVISIBLE && leftButton.isShown()
@@ -336,9 +337,9 @@ public final class CompactBottomBar {
         }
     }
 
-    public float slideProgress() { return slide; }
+    @Override public float slideProgress() { return slide; }
 
-    public void slide(float offset) {
+    @Override public void slide(float offset) {
         if (!Float.isFinite(offset)) return;
         slide = Math.max(0f, Math.min(1f, offset));
         transitionPending = true;
@@ -350,7 +351,7 @@ public final class CompactBottomBar {
         if (frame.search) fadeButton(searchButton);
     }
 
-    public void updateTransition(View content) {
+    @Override public void updateTransition(View content) {
         if (!transitionPending) {
             if (nativeTransition != null) nativeTransition.refreshNativeBlur();
             return;
@@ -377,7 +378,7 @@ public final class CompactBottomBar {
         }
     }
 
-    public void layout(float progress) {
+    @Override public void layout(float progress) {
         if (mini == null) return;
         int rowTop = navigation.getTop() + (navigation.getHeight() - size) / 2;
         frame.update(progress, rowTop - parentBounds.top - miniBounds.top);
@@ -402,7 +403,7 @@ public final class CompactBottomBar {
         }
     }
 
-    public void restore() {
+    @Override public void restore() {
         if (nativeTransition != null) {
             nativeTransition.release(null);
             nativeTransition = null;
@@ -436,7 +437,7 @@ public final class CompactBottomBar {
         tabColors = null;
     }
 
-    public void release() {
+    @Override public void release() {
         release(leftButton);
         release(searchButton);
         buttonTarget = null;

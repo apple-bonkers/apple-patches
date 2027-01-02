@@ -28,7 +28,7 @@ import app.applepatches.extension.applemusic.settings.PatchSettings;
 import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 public final class SplitArtwork extends FrameLayout implements TextureView.SurfaceTextureListener {
-    private static final String TAG = "VoidhackSplitArtwork";
+    private static final String TAG = "ApplepatchesSplitArtwork";
     private static final String DETAIL_SQUARE_KEY = "motionDetailSquare";
     private static final String FALLBACK_SQUARE_KEY = "motionSquareVideo1x1";
     private static final String SONG_CLASS = "com.apple.android.music.model.Song";

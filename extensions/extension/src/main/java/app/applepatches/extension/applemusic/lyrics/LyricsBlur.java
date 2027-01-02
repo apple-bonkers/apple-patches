@@ -111,8 +111,7 @@ public final class LyricsBlur {
     }
 
     private static SharedPreferences prefs(Context context) {
-        Context app = context.getApplicationContext();
-        return (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private static BlurSession session(Adapter adapter) {

@@ -10,6 +10,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,11 @@ public final class ImmersiveSettings {
     public static void open(Activity owner, Runnable dismissed) {
         if (owner == null || owner.isFinishing() || owner.isDestroyed()) return;
         open(owner, () -> !owner.isFinishing() && !owner.isDestroyed(), dismissed);
+    }
+
+    public static void contributeSettings(SettingsSection section) {
+        section.addEntry(settingsTitle(section.activity), summary(section.activity),
+                () -> open(section.activity, section.refresh));
     }
 
     static Dialog open(Activity owner, BooleanSupplier active, Runnable dismissed) {

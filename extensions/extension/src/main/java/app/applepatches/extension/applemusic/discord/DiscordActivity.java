@@ -11,8 +11,8 @@ import java.util.Map;
 
 final class DiscordActivity {
     private static final Pattern FIELD = Pattern.compile("\\{[a-z]+\\}");
-    private static final String PLAY_ICON = "https://assets.voidhack.app/am/play.png";
-    private static final String PAUSE_ICON = "https://assets.voidhack.app/am/pause.png";
+    private static final String PLAY_ICON = "https://assets.applepatches.app/am/play.png";
+    private static final String PAUSE_ICON = "https://assets.applepatches.app/am/pause.png";
     static final String DEFAULT_NAME = "Apple Music";
     private final String heading, detailsFormat, stateFormat, largeText, smallText;
 
@@ -59,8 +59,8 @@ final class DiscordActivity {
             if (details != null) activity.put("details_url", song);
             if (listenButton != null) buttons.put(new JSONObject().put("label", listenButton).put("url", song));
         }
-        if (projectButton) buttons.put(new JSONObject().put("label", "Apple Patches")
-                .put("url", "https://github.com/apple-bonkers/morphe-patches"));
+        if (projectButton) buttons.put(new JSONObject().put("label", "Morphe-patches")
+                .put("url", "https://github.com/Nich87/nich87-patches"));
         if (buttons.length() != 0) activity.put("buttons", buttons);
         if (playing && positionMs >= 0 && updatedMs > 0 && updatedMs <= elapsedMs
                 && speed > 0 && Float.isFinite(speed)) {

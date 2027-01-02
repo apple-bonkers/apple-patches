@@ -7,8 +7,8 @@ import android.view.View;
 
 import java.lang.ref.WeakReference;
 
-import app.applepatches.extension.applemusic.tablet.LandscapeLyricsPreview;
-import app.applepatches.extension.applemusic.tablet.SplitControls;
+import app.applepatches.extension.applemusic.shared.PlayerUiBridge;
+
 
 public final class LyricsControls {
     private static final String KEY = "keep_controls_visible";
@@ -51,7 +51,7 @@ public final class LyricsControls {
     private static boolean hasPlaybackControls(Host host) {
         View root = host.getView();
         // Split layouts already keep playback controls visible and fade the lyrics source separately.
-        return root != null && !LandscapeLyricsPreview.isPreview(host.getArguments())
-                && !SplitControls.isInstalled(root);
+        return root != null && !PlayerUiBridge.isLandscapeLyricsPreview(host.getArguments())
+                && !PlayerUiBridge.isSplitControlsInstalled(root);
     }
 }

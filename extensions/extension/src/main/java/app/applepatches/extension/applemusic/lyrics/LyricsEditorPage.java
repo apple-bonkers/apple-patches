@@ -42,12 +42,11 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
+import app.applepatches.extension.applemusic.shared.DialogBack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -281,7 +280,7 @@ final class LyricsEditorPage {
 
     private void show() {
         dialog.show();
-        PredictiveBack.onBack(dialog, this::requestClose);
+        DialogBack.onBack(dialog, this::requestClose);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(-1, -1);

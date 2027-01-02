@@ -10,20 +10,12 @@ public final class LyricsFeatures {
         return false;
     }
 
-    public static boolean lrcRed() {
-        return false;
-    }
-
     public static boolean localLyrics() {
         return false;
     }
 
-    public static boolean onlineLyrics() {
-        return lrclib() || lrcRed();
-    }
-
     public static boolean externalLyrics() {
-        return lrclib() || lrcRed() || localLyrics();
+        return lrclib() || localLyrics();
     }
 
     public static boolean pronunciation() {

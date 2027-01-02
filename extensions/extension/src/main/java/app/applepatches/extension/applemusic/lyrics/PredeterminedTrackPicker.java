@@ -10,7 +10,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +35,8 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.applepatches.extension.applemusic.library.MusicLibrary;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.MusicLibrary;
 import app.applepatches.extension.applemusic.lyrics.LrclibModels.OverrideMode;
 import app.applepatches.extension.applemusic.lyrics.LrclibModels.TrackOverride;
 import app.applepatches.extension.applemusic.lyrics.LrclibModels.TrackQuery;
@@ -210,7 +210,7 @@ final class PredeterminedTrackPicker {
                         .thenComparing(q -> q.artist, collator));
             } catch (Exception | LinkageError e) {
                 if (cancelled.get()) return;
-                Log.w("AppleMusicLrclib", "Could not read the local music library", e);
+                PatchLog.w("AppleMusicLrclib", "Could not read the local music library", e);
                 tracks.clear();
             }
             activity.runOnUiThread(() -> {
@@ -276,7 +276,7 @@ final class PredeterminedTrackPicker {
         count.setText(libraryActive && loading ? "" : (filter.isEmpty()
                 ? label(total == 1 ? "picker_one_song" : "picker_song_count", numbers.format(total))
                 : label("picker_filtered_count", numbers.format(shown.size()), numbers.format(total))));
-        boolean automatic = LyricsFeatures.onlineLyrics() || (LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity));
+        boolean automatic = LyricsFeatures.lrclib() || (LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity));
         toggle.setVisibility(libraryActive && automatic && !library.isEmpty() ? View.VISIBLE : View.GONE);
         toggle.setText(label(multi ? "picker_cancel" : "picker_multiple"));
         select.setVisibility(multi ? View.VISIBLE : View.GONE);
@@ -289,35 +289,13 @@ final class PredeterminedTrackPicker {
 
     private void chooseSource() {
         boolean folder = LyricsFeatures.localLyrics() && LrclibPrefs.hasLocalFolder(activity);
-        boolean hasLrclib = LyricsFeatures.lrclib();
-        boolean hasLrcRed = LyricsFeatures.lrcRed();
-        boolean hasOnline = hasLrclib || hasLrcRed;
-        java.util.List<String> labels = new ArrayList<>();
-        java.util.List<OverrideMode> modes = new ArrayList<>();
-        if (folder && hasOnline) {
-            labels.add(label(hasLrclib && hasLrcRed ? "auto_external_all"
-                    : (hasLrcRed ? "auto_external_lrc_red" : "auto_external")));
-            modes.add(OverrideMode.FORCE_EXTERNAL_AUTO);
-        } else if (hasLrclib && hasLrcRed) {
-            labels.add(label("auto_online"));
-            modes.add(OverrideMode.FORCE_EXTERNAL_AUTO);
-        }
-        if (hasLrclib) {
-            labels.add(label("override_lrclib_auto"));
-            modes.add(OverrideMode.FORCE_LRCLIB_AUTO);
-        }
-        if (hasLrcRed) {
-            labels.add(label("override_lrc_red_auto"));
-            modes.add(OverrideMode.FORCE_LRC_RED_AUTO);
-        }
-        if (labels.size() > 1) {
+        if (folder && LyricsFeatures.lrclib()) {
             new AlertDialog.Builder(activity).setTitle(label("picker_source"))
-                    .setItems(labels.toArray(new String[0]), (dialog, which) -> save(modes.get(which)))
+                    .setItems(new String[]{label("auto_external"), label("override_lrclib_auto")},
+                            (dialog, which) -> save(which == 0 ? OverrideMode.FORCE_EXTERNAL_AUTO : OverrideMode.FORCE_LRCLIB_AUTO))
                     .show();
-        } else if (!modes.isEmpty()) {
-            save(modes.get(0));
-        } else if (folder) {
-            save(OverrideMode.FORCE_EXTERNAL_AUTO);
+        } else if (folder || LyricsFeatures.lrclib()) {
+            save(folder ? OverrideMode.FORCE_EXTERNAL_AUTO : OverrideMode.FORCE_LRCLIB_AUTO);
         }
     }
 
