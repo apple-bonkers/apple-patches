@@ -18,7 +18,8 @@ import android.widget.AbsSeekBar;
 
 import app.applepatches.extension.applemusic.gestures.NowPlayingGesturePolicy.Action;
 import app.applepatches.extension.applemusic.immersive.ImmersivePlayerController;
-import app.applepatches.extension.applemusic.library.PatchSettings;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
@@ -41,6 +42,11 @@ public final class NowPlayingGestures implements View.OnAttachStateChangeListene
     private final NowPlayingGesturePolicy policy;
     private TrackSwipeMotion motion;
     private boolean sendingCancel, released;
+
+    public static void contributeSettings(SettingsSection section) {
+        section.addEntry(PatchSettings.label(section.activity, "now_playing_gestures"),
+                () -> new GestureSettingsPage(section.activity));
+    }
 
     private NowPlayingGestures(Activity activity, View page, MotionEvent event, SharedPreferences prefs, boolean allowUp) {
         owner = new WeakReference<>(activity);

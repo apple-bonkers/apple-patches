@@ -10,7 +10,8 @@ import android.view.Window;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.SeekBar;
 
-import app.applepatches.extension.applemusic.immersive.ImmersivePlayerController;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.shared.PlayerUiBridge;
 
 /** Keeps control touches with their views until a downward drag claims the stream. */
 final class GlassPlayerControlsTouch {
@@ -137,13 +138,19 @@ final class GlassPlayerControlsTouch {
         AccessibilityManager accessibility = (AccessibilityManager)
                 sheet.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
-        if (ImmersivePlayerController.hidesChrome(controls)) {
+        if (PlayerUiBridge.hidesChrome(controls)) {
             if (contains(LiquidGlass.findVisible(page, "applepatches_landscape_lyrics"), x, y)) return false;
             return contains(controls, x, y) || contains(page.findViewWithTag("app.applepatches.sing.controls"), x, y);
         }
         if (controls == null || contains(LiquidGlass.findVisible(page, "vocal_ctrl"), x, y)) return false;
         View progress = LiquidGlass.find(controls, "progress");
         if (progress instanceof SeekBar && contains(progress, x, y)) return false;
+        if (PatchSettings.tabletSplit() && PlayerUiBridge.isSplitControlsInstalled(page)) {
+            // The controls span both columns, but the lists above the action row own their drags.
+            return GlassPlayerGesture.startsInSplitControls(contains(controls, x, y),
+                    contains(LiquidGlass.findVisible(page, "lyrics_main_content"), x, y),
+                    contains(LiquidGlass.findVisible(page, "queue_main_content"), x, y));
+        }
         if (contains(controls, x, y)) return true;
 
         // The Song layout places its title and action buttons above the controls.

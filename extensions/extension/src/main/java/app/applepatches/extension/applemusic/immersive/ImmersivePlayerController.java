@@ -1,5 +1,8 @@
 package app.applepatches.extension.applemusic.immersive;
 
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
+import app.applepatches.extension.applemusic.shared.PlayerUiBridge;
+
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
@@ -12,14 +15,13 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
-import android.util.Log;
 import android.view.*;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import app.applepatches.extension.applemusic.gestures.NowPlayingGestures;
-import app.applepatches.extension.applemusic.glass.PlayerCollapseDeadZone;
+
 
 import java.util.ArrayList;
 
@@ -59,6 +61,8 @@ public final class ImmersivePlayerController implements ViewTreeObserver.OnPreDr
         return target.getClass().getMethod(method).invoke(target);
     }
 
+    static { PlayerUiBridge.registerChromeHider(ImmersivePlayerController::hidesChrome); }
+
     public static void syncSong(Object fragment) {
         try {
             if (!(Boolean) call(fragment, "isResumed") || (Boolean) call(fragment, "isHidden")) {
@@ -78,7 +82,7 @@ public final class ImmersivePlayerController implements ViewTreeObserver.OnPreDr
             current = new ImmersivePlayerController(fragment, owner, song, root, sheet);
             current.refresh();
         } catch (ReflectiveOperationException error) {
-            Log.w("ImmersivePlayer", "Could not attach Song", error);
+            PatchLog.w("ImmersivePlayer", "Could not attach Song", error);
         }
     }
 
@@ -94,7 +98,7 @@ public final class ImmersivePlayerController implements ViewTreeObserver.OnPreDr
             if (view != null && !(Boolean) call(fragment, "isHidden") &&
                     ancestor(view, "player_root") == current.root && !descendsFrom(view, current.song)) current.dispose();
         } catch (ReflectiveOperationException error) {
-            Log.w("ImmersivePlayer", "Could not inspect player page", error);
+            PatchLog.w("ImmersivePlayer", "Could not inspect player page", error);
         }
     }
 
@@ -556,7 +560,7 @@ public final class ImmersivePlayerController implements ViewTreeObserver.OnPreDr
                 || inside(preview, x, y)) return false;
         if (!onArtwork(x, y)) return false;
         song.getRootView().getLocationOnScreen(origin);
-        if (PlayerCollapseDeadZone.protects(song, (int)(x - origin[0]), (int)(y - origin[1]))) return false;
+        if (PlayerUiBridge.protects(song, null, (int)(x - origin[0]), (int)(y - origin[1]))) return false;
         for (int i = 0; i < song.getChildCount(); i++) {
             View child = song.getChildAt(i);
             if (child != artwork && child != tapShield && interactiveAt(child, x, y)) return false;

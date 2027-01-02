@@ -1,6 +1,8 @@
 <resources>
     <string name="applepatches_settings_back">Back</string>
-    <string name="applepatches_settings_appearance">Appearance and controls</string>
+    <string name="applepatches_settings_appearance">Appearance</string>
+    <string name="applepatches_settings_navigation">Navigation</string>
+    <string name="applepatches_settings_now_playing">Now Playing</string>
     <string name="applepatches_settings_glass">Liquid Glass</string>
     <string name="applepatches_settings_now_playing_gestures">Now Playing swipe gestures</string>
     <string name="applepatches_settings_now_playing_swipe_tracks">Swipe left/right to change tracks</string>
@@ -8,6 +10,8 @@
     <string name="applepatches_settings_now_playing_swipe_up">Swipe up</string>
     <string name="applepatches_settings_queue">Queue</string>
     <string name="applepatches_settings_off">Off</string>
+    <string name="applepatches_settings_keep_queue_controls_visible">Keep playback controls visible in Queue</string>
+    <string name="applepatches_settings_keep_queue_controls_visible_summary">Prevents playback controls from fading out while scrolling through the queue or reordering songs.</string>
     <string name="applepatches_settings_tempo_key">Show tempo and key</string>
     <string name="applepatches_settings_tempo_key_description">Show BPM and musical key below the audio quality badge in Now Playing.</string>
     <string name="applepatches_settings_minimize_bottom_bar">Minimize bottom bar on scroll</string>
@@ -22,7 +26,7 @@
     <string name="applepatches_settings_glass_opacity_hint">Higher opacity makes the glass lighter in light mode and darker in dark mode.</string>
     <string name="applepatches_settings_glass_reset">Restore defaults</string>
     <string name="applepatches_settings_lyrics">Lyrics</string>
-    <string name="applepatches_settings_audio">Audio</string>
+    <string name="applepatches_settings_audio">Audio &amp; Playback</string>
     <string name="applepatches_settings_disable_audio_ducking">Disable audio ducking</string>
     <string name="applepatches_settings_disable_audio_ducking_summary">Keep music at the same volume during notifications and navigation prompts.</string>
     <string name="applepatches_settings_background_playback">Keep playing after closing</string>

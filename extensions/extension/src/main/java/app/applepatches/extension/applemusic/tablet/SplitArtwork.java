@@ -8,7 +8,6 @@ import android.graphics.SurfaceTexture;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.Surface;
@@ -25,9 +24,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
+import app.applepatches.extension.applemusic.settings.PatchSettings;
+import app.applepatches.extension.applemusic.diagnostics.PatchLog;
 
 public final class SplitArtwork extends FrameLayout implements TextureView.SurfaceTextureListener {
-    private static final String TAG = "ApplepatchesSplitArtwork";
+    private static final String TAG = "VoidhackSplitArtwork";
     private static final String DETAIL_SQUARE_KEY = "motionDetailSquare";
     private static final String FALLBACK_SQUARE_KEY = "motionSquareVideo1x1";
     private static final String SONG_CLASS = "com.apple.android.music.model.Song";
@@ -94,7 +95,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
     private static int splitSize(Resources resources) {
         Configuration config = resources.getConfiguration();
         float density = resources.getDisplayMetrics().density;
-        if (config.smallestScreenWidthDp < 600 || config.screenWidthDp < 720) {
+        if (PatchSettings.tabletSplit() || config.smallestScreenWidthDp < 600 || config.screenWidthDp < 720) {
             // Request enough pixels before the timeline and metadata have been measured.
             // onMeasure fits the cover to the space those controls actually leave.
             return Math.max(1, Math.round(Math.min(config.screenWidthDp * 0.5f, config.screenHeightDp) * density));
@@ -276,7 +277,11 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int preferred = splitSize(getResources());
         // Apple Music owns the card's scale during player transitions. Fit its layout bounds instead.
-        int side = Math.min(preferred, Math.min(resolveSize(preferred, widthSpec), resolveSize(preferred, heightSpec)));
+        int width = resolveSize(preferred, widthSpec);
+        int side = Math.min(preferred, Math.min(width, resolveSize(preferred, heightSpec)));
+        if (getParent() instanceof View header && header.getParent() instanceof SplitSheet) {
+            side = SplitControlsPolicy.centeredSide(width, side);
+        }
         if (side > 0) updateArtworkSize((ViewGroup) getChildAt(0), side);
         super.onMeasure(widthSpec, heightSpec);
     }
@@ -391,7 +396,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
             controller = player;
             return true;
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to create animated artwork controller", t);
+            PatchLog.w(TAG, "Failed to create animated artwork controller", t);
             return false;
         }
     }
@@ -517,7 +522,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
                 releaseMethod = ctrl.getMethod("release");
                 isPlayingMethod = ctrl.getMethod("isPlaying");
             } catch (Throwable t) {
-                Log.w(TAG, "Animated artwork reflection unavailable", t);
+                PatchLog.w(TAG, "Animated artwork reflection unavailable", t);
             }
             reflectionReady = true;
         }
