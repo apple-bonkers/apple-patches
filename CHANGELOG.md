@@ -1,3 +1,9 @@
+## [1.19.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Apple Music:** list 7.1.0 target before 7.1.0-beta ([e433973](https://github.com/apple-bonkers/apple-patches/commit/e433973e69aa2babff3a0e26d577af56d815cb25))
+
 ## [1.19.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2027-01-02)
 
 ### 🐛 Bug Fixes
