@@ -1,3 +1,16 @@
+## [1.18.0](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0...v1.18.0) (2027-01-02)
+
+### ✨ New Features
+
+* add Amazon Shopping patches (dark mode, hide Rufus, ads, price history, screenshot) ([45c1def](https://github.com/apple-bonkers/apple-patches/commit/45c1def53758c39c80138658483049a95d4fae8c))
+* add ListenBrainz scrobbling patch ([029ff0f](https://github.com/apple-bonkers/apple-patches/commit/029ff0f2da2d8fa1e86f20302012191b839a70d1))
+
+### 🐛 Bug Fixes
+
+* improve Amazon dark mode theme and remove price history patch ([3e62d9e](https://github.com/apple-bonkers/apple-patches/commit/3e62d9e2b7589d42381878057322394be6678dd3))
+* keep bottom tab indicator line working on Browse after hiding Rufus ([e0e49d2](https://github.com/apple-bonkers/apple-patches/commit/e0e49d2233dae3f7af32558d26bd0c9d5cfc2b44))
+* remove Amazon dark mode patch ([d1c773f](https://github.com/apple-bonkers/apple-patches/commit/d1c773fb5567ea8f46fecd4a6a57c970ebd6a39f))
+
 ## [1.18.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.4...v1.18.0-dev.5) (2027-01-02)
 
 ### 🐛 Bug Fixes
