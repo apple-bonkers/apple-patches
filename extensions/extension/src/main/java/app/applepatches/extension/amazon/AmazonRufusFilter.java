@@ -3,6 +3,7 @@ package app.applepatches.extension.amazon;
 import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 public final class AmazonRufusFilter {
     private AmazonRufusFilter() {}
@@ -15,14 +16,18 @@ public final class AmazonRufusFilter {
             if (tab == null) continue;
             String stackName = readStackName(tab);
             if (isRufusStack(stackName)) {
-                it.remove();
+                try {
+                    it.remove();
+                } catch (UnsupportedOperationException ignored) {
+                    return;
+                }
             }
         }
     }
 
     static boolean isRufusStack(String stackName) {
         if (stackName == null || stackName.isEmpty()) return false;
-        String lower = stackName.toLowerCase();
+        String lower = stackName.toLowerCase(Locale.US);
         return lower.contains("rufus") || lower.equals("alexa_ai") || lower.equals("alexa");
     }
 

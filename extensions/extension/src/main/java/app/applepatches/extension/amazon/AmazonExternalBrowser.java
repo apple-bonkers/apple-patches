@@ -26,20 +26,27 @@ public final class AmazonExternalBrowser {
             Pattern.CASE_INSENSITIVE
     );
 
-    private static final String[] STAY_IN_APP_SUBSTRINGS = {
+    private static final String[] STAY_IN_APP_HOST_SUBSTRINGS = {
             "accounts.google.",
             "appleid.apple.",
-            "captcha",
-            "recaptcha",
-            "hcaptcha",
             "arkoselabs",
             "stripe.",
             "paypal.",
             "affirm.",
             "klarna.",
             "cardinalcommerce",
-            "3ds",
     };
+
+    private static final String[] STAY_IN_APP_URL_SUBSTRINGS = {
+            "captcha",
+            "recaptcha",
+            "hcaptcha",
+            "arkoselabs",
+    };
+
+    private static final Pattern THREE_DS_HOST_PATTERN = Pattern.compile(
+            "(?:^|[.-])3ds(?:[.-]|$)|(?:^|\\.)acs\\."
+    );
 
     private AmazonExternalBrowser() {}
 
@@ -50,7 +57,11 @@ public final class AmazonExternalBrowser {
             Context context = view.getContext();
             if (context == null) return false;
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (context.getPackageManager() == null || intent.resolveActivity(context.getPackageManager()) == null) {
+                return false;
+            }
             context.startActivity(intent);
             return true;
         } catch (Throwable ignored) {
@@ -62,12 +73,17 @@ public final class AmazonExternalBrowser {
         if (url == null || url.isEmpty()) return false;
         String lower = url.toLowerCase(Locale.US);
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
-        for (String marker : STAY_IN_APP_SUBSTRINGS) {
-            if (lower.contains(marker)) return false;
-        }
         String host = extractHost(lower);
         if (host == null || host.isEmpty()) return false;
-        return !AMAZON_DOMAIN.matcher(host).find();
+        if (AMAZON_DOMAIN.matcher(host).find()) return false;
+        for (String marker : STAY_IN_APP_HOST_SUBSTRINGS) {
+            if (host.contains(marker)) return false;
+        }
+        if (THREE_DS_HOST_PATTERN.matcher(host).find()) return false;
+        for (String marker : STAY_IN_APP_URL_SUBSTRINGS) {
+            if (lower.contains(marker)) return false;
+        }
+        return true;
     }
 
     private static String extractHost(String lowerUrl) {
@@ -77,7 +93,7 @@ public final class AmazonExternalBrowser {
         int end = lowerUrl.length();
         for (int i = start; i < lowerUrl.length(); i++) {
             char c = lowerUrl.charAt(i);
-            if (c == '/' || c == '?' || c == '#' || c == ':') {
+            if (c == '/' || c == '\\' || c == '?' || c == '#' || c == ':') {
                 end = i;
                 break;
             }
@@ -85,6 +101,12 @@ public final class AmazonExternalBrowser {
         if (end <= start) return null;
         String host = lowerUrl.substring(start, end);
         int at = host.lastIndexOf('@');
-        return at >= 0 ? host.substring(at + 1) : host;
+        if (at >= 0) {
+            host = host.substring(at + 1);
+        }
+        while (host.endsWith(".")) {
+            host = host.substring(0, host.length() - 1);
+        }
+        return host;
     }
 }

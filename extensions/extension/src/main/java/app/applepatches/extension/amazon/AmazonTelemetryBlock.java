@@ -46,6 +46,9 @@ public final class AmazonTelemetryBlock {
                 return new WebResourceResponse(
                         "text/plain",
                         "utf-8",
+                        204,
+                        "No Content",
+                        null,
                         new ByteArrayInputStream(new byte[0])
                 );
             }

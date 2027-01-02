@@ -36,7 +36,7 @@ public final class AmazonAdBlock {
             + "[data-ad-feedback],"
             + ".s-widget-sponsored-header,"
             + ".sb-h-ad,"
-            + "[id*=\"ape_\"],"
+            + "[id^=\"ape_\"],"
             + "[data-cel-widget*=\"ad_placement\"],"
             + "[data-cel-widget*=\"sponsored\"],"
             + ".s-sponsored-label-info-icon"
@@ -57,6 +57,9 @@ public final class AmazonAdBlock {
                 return new WebResourceResponse(
                         "text/plain",
                         "utf-8",
+                        204,
+                        "No Content",
+                        null,
                         new ByteArrayInputStream(new byte[0])
                 );
             }

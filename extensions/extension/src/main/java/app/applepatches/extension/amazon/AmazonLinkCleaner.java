@@ -65,7 +65,18 @@ public final class AmazonLinkCleaner {
         boolean changed = false;
         while (m.find()) {
             String original = m.group();
-            String cleaned = cleanUrl(original);
+            int trimEnd = original.length();
+            while (trimEnd > 0) {
+                char c = original.charAt(trimEnd - 1);
+                if (c == '.' || c == ',' || c == '!' || c == ';' || c == ':') {
+                    trimEnd--;
+                } else {
+                    break;
+                }
+            }
+            String core = trimEnd < original.length() ? original.substring(0, trimEnd) : original;
+            String trailing = trimEnd < original.length() ? original.substring(trimEnd) : "";
+            String cleaned = cleanUrl(core) + trailing;
             if (!cleaned.equals(original)) {
                 changed = true;
             }
@@ -90,16 +101,23 @@ public final class AmazonLinkCleaner {
         if (!hostMatch.find()) return url;
 
         String tld = hostMatch.group(1).toLowerCase(Locale.US);
+        String lowerHost = host.toLowerCase(Locale.US);
         String path = uri.getRawPath();
         if (path != null) {
-            // Strip trailing /ref=... segment from Amazon paths.
-            int refIdx = path.indexOf("/ref=");
-            String normalizedPath = refIdx >= 0 ? path.substring(0, refIdx) : path;
-            Matcher asinMatch = ASIN_PATTERN.matcher(normalizedPath);
+            Matcher asinMatch = ASIN_PATTERN.matcher(path);
             if (asinMatch.find()) {
-                return "https://www.amazon." + tld + "/dp/" + asinMatch.group(1).toUpperCase(Locale.US);
+                String canonicalHost = (lowerHost.equals("amazon." + tld)
+                        || lowerHost.equals("www.amazon." + tld)
+                        || lowerHost.equals("m.amazon." + tld))
+                        ? "www.amazon." + tld
+                        : lowerHost;
+                return "https://" + canonicalHost + "/dp/" + asinMatch.group(1).toUpperCase(Locale.US);
             }
-            path = normalizedPath;
+            // Strip trailing /ref=... segment from non-ASIN Amazon paths.
+            int refIdx = path.indexOf("/ref=");
+            if (refIdx >= 0) {
+                path = path.substring(0, refIdx);
+            }
         }
 
         String rawQuery = uri.getRawQuery();
@@ -119,17 +137,18 @@ public final class AmazonLinkCleaner {
             }
         }
 
-        try {
-            return new URI(
-                    uri.getScheme() != null ? uri.getScheme() : "https",
-                    uri.getRawAuthority(),
-                    path,
-                    filteredQuery,
-                    null
-            ).toString();
-        } catch (URISyntaxException e) {
-            return url;
+        String scheme = uri.getScheme() != null ? uri.getScheme() : "https";
+        String rawAuthority = uri.getRawAuthority();
+        if (rawAuthority == null) return url;
+        StringBuilder out = new StringBuilder();
+        out.append(scheme).append("://").append(rawAuthority);
+        if (path != null) {
+            out.append(path);
         }
+        if (filteredQuery != null) {
+            out.append('?').append(filteredQuery);
+        }
+        return out.toString();
     }
 
     private static boolean isTrackingParam(String lowerKey) {
