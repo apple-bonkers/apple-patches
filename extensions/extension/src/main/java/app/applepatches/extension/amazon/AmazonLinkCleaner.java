@@ -17,7 +17,7 @@ public final class AmazonLinkCleaner {
             Pattern.CASE_INSENSITIVE
     );
     private static final Pattern AMAZON_HOST_PATTERN = Pattern.compile(
-            "(?:^|\\.)amazon\\.(com|co\\.uk|de|ca|fr|it|es|co\\.jp|in|com\\.au|com\\.mx|com\\.br|nl|se|pl|sg|ae|sa|com\\.tr|eg|com\\.be)$",
+            "(?:^|\\.)amazon\\.(com|co\\.uk|de|ca|fr|it|es|co\\.jp|in|com\\.au|com\\.mx|com\\.br|nl|se|pl|sg|ae|sa|com\\.tr|eg|com\\.be)\\.?$",
             Pattern.CASE_INSENSITIVE
     );
     private static final Set<String> TRACKING_PARAMS = Set.of(
@@ -102,6 +102,9 @@ public final class AmazonLinkCleaner {
 
         String tld = hostMatch.group(1).toLowerCase(Locale.US);
         String lowerHost = host.toLowerCase(Locale.US);
+        if (lowerHost.endsWith(".")) {
+            lowerHost = lowerHost.substring(0, lowerHost.length() - 1);
+        }
         String path = uri.getRawPath();
         if (path != null) {
             Matcher asinMatch = ASIN_PATTERN.matcher(path);
@@ -140,6 +143,17 @@ public final class AmazonLinkCleaner {
         String scheme = uri.getScheme() != null ? uri.getScheme() : "https";
         String rawAuthority = uri.getRawAuthority();
         if (rawAuthority == null) return url;
+        if (host.endsWith(".")) {
+            int portIdx = rawAuthority.lastIndexOf(':');
+            if (portIdx > rawAuthority.lastIndexOf(']')) {
+                String hostPart = rawAuthority.substring(0, portIdx);
+                if (hostPart.endsWith(".")) {
+                    rawAuthority = hostPart.substring(0, hostPart.length() - 1) + rawAuthority.substring(portIdx);
+                }
+            } else if (rawAuthority.endsWith(".")) {
+                rawAuthority = rawAuthority.substring(0, rawAuthority.length() - 1);
+            }
+        }
         StringBuilder out = new StringBuilder();
         out.append(scheme).append("://").append(rawAuthority);
         if (path != null) {

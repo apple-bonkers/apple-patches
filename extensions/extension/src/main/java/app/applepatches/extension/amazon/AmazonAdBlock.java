@@ -7,9 +7,12 @@ import android.webkit.WebView;
 
 import java.io.ByteArrayInputStream;
 import java.util.Locale;
+import java.util.Set;
 
 public final class AmazonAdBlock {
-    private static final String[] BLOCKED_HOST_SUFFIXES = {
+    private static final byte[] EMPTY_BYTES = new byte[0];
+
+    private static final Set<String> BLOCKED_HOSTS = Set.of(
             "amazon-adsystem.com",
             "adsystem.amazon.com",
             "fls-na.amazon.com",
@@ -23,8 +26,8 @@ public final class AmazonAdBlock {
             "device-metrics-eu.amazon.com",
             "device-metrics-jp.amazon.com",
             "doubleclick.net",
-            "googlesyndication.com",
-    };
+            "googlesyndication.com"
+    );
 
     private static final String HIDE_ADS_JS = "(function(){"
             + "var id='applepatches-amazon-adblock';"
@@ -60,7 +63,7 @@ public final class AmazonAdBlock {
                         204,
                         "No Content",
                         null,
-                        new ByteArrayInputStream(new byte[0])
+                        new ByteArrayInputStream(EMPTY_BYTES)
                 );
             }
         } catch (Throwable ignored) {
@@ -70,13 +73,27 @@ public final class AmazonAdBlock {
 
     static boolean isBlockedHost(String host) {
         if (host == null || host.isEmpty()) return false;
-        String lower = host.toLowerCase(Locale.US);
-        for (String suffix : BLOCKED_HOST_SUFFIXES) {
-            if (lower.equals(suffix) || lower.endsWith("." + suffix)) {
+        String candidate = host.toLowerCase(Locale.US);
+        int end = candidate.length();
+        while (end > 0 && candidate.charAt(end - 1) == '.') {
+            end--;
+        }
+        if (end == 0) return false;
+        if (end < candidate.length()) {
+            candidate = candidate.substring(0, end);
+        }
+        int pos = 0;
+        while (true) {
+            String suffix = pos == 0 ? candidate : candidate.substring(pos);
+            if (BLOCKED_HOSTS.contains(suffix)) {
                 return true;
             }
+            int dot = candidate.indexOf('.', pos);
+            if (dot < 0 || dot + 1 >= candidate.length()) {
+                return false;
+            }
+            pos = dot + 1;
         }
-        return false;
     }
 
     public static void injectAdHideCss(WebView view) {

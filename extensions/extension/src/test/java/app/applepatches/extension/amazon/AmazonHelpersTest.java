@@ -19,6 +19,12 @@ public class AmazonHelpersTest {
         public String getStackName() { return name; }
     }
 
+    public static final class AltFakeTab {
+        final String name;
+        AltFakeTab(String name) { this.name = name; }
+        public String getStackName() { return name; }
+    }
+
     @Test
     public void rufusFilterRemovesOnlyRufusAndAlexaTabs() {
         List<FakeTab> tabs = new ArrayList<>(Arrays.asList(
@@ -39,10 +45,15 @@ public class AmazonHelpersTest {
     @Test
     public void adBlockMatchesAmazonAdAndMetricsHostsOnly() {
         assertTrue(AmazonAdBlock.isBlockedHost("aax-us-east.amazon-adsystem.com"));
+        assertTrue(AmazonAdBlock.isBlockedHost("sub.AAX-US-EAST.AMAZON-ADSYSTEM.COM."));
         assertTrue(AmazonAdBlock.isBlockedHost("amazon-adsystem.com"));
         assertTrue(AmazonAdBlock.isBlockedHost("unagi.amazon.com"));
+        assertFalse(AmazonAdBlock.isBlockedHost("notamazon-adsystem.com"));
         assertFalse(AmazonAdBlock.isBlockedHost("www.amazon.com"));
         assertFalse(AmazonAdBlock.isBlockedHost("m.media-amazon.com"));
+        assertFalse(AmazonAdBlock.isBlockedHost(""));
+        assertFalse(AmazonAdBlock.isBlockedHost("."));
+        assertFalse(AmazonAdBlock.isBlockedHost(null));
     }
 
     @Test
@@ -91,6 +102,19 @@ public class AmazonHelpersTest {
                 "See https://www.amazon.com/dp/B08N5WRWNW.",
                 AmazonLinkCleaner.cleanUrlsInText("See https://www.amazon.com/Apple-MacBook/dp/B08N5WRWNW.")
         );
+        // Handle trailing DNS dot on ASIN and non-ASIN URLs.
+        assertEquals(
+                "https://www.amazon.com/dp/B08N5WRWNW",
+                AmazonLinkCleaner.cleanUrl("https://www.amazon.com./dp/B08N5WRWNW?tag=foo")
+        );
+        assertEquals(
+                "https://music.amazon.com/dp/B08N5WRWNW",
+                AmazonLinkCleaner.cleanUrl("https://music.amazon.com./dp/B08N5WRWNW?tag=foo")
+        );
+        assertEquals(
+                "https://www.amazon.com/s?k=wireless%20headphones",
+                AmazonLinkCleaner.cleanUrl("https://www.amazon.com./s?k=wireless%20headphones&tag=foo")
+        );
     }
 
     @Test
@@ -105,6 +129,15 @@ public class AmazonHelpersTest {
         List<FakeTab> fixed = Arrays.asList(new FakeTab("HOME"), new FakeTab("RUFUS_INGRESS"));
         AmazonRufusFilter.filterTabs(fixed);
         assertEquals(2, fixed.size());
+        // Cached Method refreshes cleanly across distinct runtime tab classes.
+        List<Object> mixed = new ArrayList<>(Arrays.asList(
+                new FakeTab("HOME"),
+                new FakeTab("RUFUS_INGRESS"),
+                new AltFakeTab("CART"),
+                new AltFakeTab("ALEXA_AI")
+        ));
+        AmazonRufusFilter.filterTabs(mixed);
+        assertEquals(2, mixed.size());
     }
 
     @Test
@@ -128,9 +161,15 @@ public class AmazonHelpersTest {
     public void telemetryBlockMatchesMetricsHostsOnly() {
         assertTrue(AmazonTelemetryBlock.isBlockedHost("api.mshop.bdtelemetry.amazon"));
         assertTrue(AmazonTelemetryBlock.isBlockedHost("device-metrics-us-2.amazon.com"));
+        assertTrue(AmazonTelemetryBlock.isBlockedHost("sub.device-metrics-us-2.amazon.com."));
         assertTrue(AmazonTelemetryBlock.isBlockedHost("www.google-analytics.com"));
+        assertTrue(AmazonTelemetryBlock.isBlockedHost("branch.io."));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost("notbranch.io"));
         assertFalse(AmazonTelemetryBlock.isBlockedHost("www.amazon.com"));
         assertFalse(AmazonTelemetryBlock.isBlockedHost("completion.amazon.com"));
         assertFalse(AmazonTelemetryBlock.isBlockedHost("m.media-amazon.com"));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost(""));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost("."));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost(null));
     }
 }

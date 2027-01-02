@@ -6,6 +6,18 @@ import java.util.List;
 import java.util.Locale;
 
 public final class AmazonRufusFilter {
+    private static volatile CachedMethod cachedGetStackName;
+
+    private static final class CachedMethod {
+        final Class<?> owner;
+        final Method method;
+
+        CachedMethod(Class<?> owner, Method method) {
+            this.owner = owner;
+            this.method = method;
+        }
+    }
+
     private AmazonRufusFilter() {}
 
     public static void filterTabs(List<?> tabs) {
@@ -33,8 +45,13 @@ public final class AmazonRufusFilter {
 
     private static String readStackName(Object tab) {
         try {
-            Method m = tab.getClass().getMethod("getStackName");
-            Object result = m.invoke(tab);
+            Class<?> tabClass = tab.getClass();
+            CachedMethod cached = cachedGetStackName;
+            if (cached == null || cached.owner != tabClass) {
+                cached = new CachedMethod(tabClass, tabClass.getMethod("getStackName"));
+                cachedGetStackName = cached;
+            }
+            Object result = cached.method.invoke(tab);
             return result instanceof String ? (String) result : null;
         } catch (Throwable ignored) {
             return null;

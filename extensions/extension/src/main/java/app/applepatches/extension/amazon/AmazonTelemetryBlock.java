@@ -6,9 +6,12 @@ import android.webkit.WebResourceResponse;
 
 import java.io.ByteArrayInputStream;
 import java.util.Locale;
+import java.util.Set;
 
 public final class AmazonTelemetryBlock {
-    private static final String[] BLOCKED_HOST_SUFFIXES = {
+    private static final byte[] EMPTY_BYTES = new byte[0];
+
+    private static final Set<String> BLOCKED_HOSTS = Set.of(
             "api.mshop.bdtelemetry.amazon",
             "bdtelemetry.amazon",
             "device-metrics-us.amazon.com",
@@ -32,8 +35,8 @@ public final class AmazonTelemetryBlock {
             "googletagmanager.com",
             "scorecardresearch.com",
             "app-measurement.com",
-            "branch.io",
-    };
+            "branch.io"
+    );
 
     private AmazonTelemetryBlock() {}
 
@@ -49,7 +52,7 @@ public final class AmazonTelemetryBlock {
                         204,
                         "No Content",
                         null,
-                        new ByteArrayInputStream(new byte[0])
+                        new ByteArrayInputStream(EMPTY_BYTES)
                 );
             }
         } catch (Throwable ignored) {
@@ -59,12 +62,26 @@ public final class AmazonTelemetryBlock {
 
     static boolean isBlockedHost(String host) {
         if (host == null || host.isEmpty()) return false;
-        String lower = host.toLowerCase(Locale.US);
-        for (String suffix : BLOCKED_HOST_SUFFIXES) {
-            if (lower.equals(suffix) || lower.endsWith("." + suffix)) {
+        String candidate = host.toLowerCase(Locale.US);
+        int end = candidate.length();
+        while (end > 0 && candidate.charAt(end - 1) == '.') {
+            end--;
+        }
+        if (end == 0) return false;
+        if (end < candidate.length()) {
+            candidate = candidate.substring(0, end);
+        }
+        int pos = 0;
+        while (true) {
+            String suffix = pos == 0 ? candidate : candidate.substring(pos);
+            if (BLOCKED_HOSTS.contains(suffix)) {
                 return true;
             }
+            int dot = candidate.indexOf('.', pos);
+            if (dot < 0 || dot + 1 >= candidate.length()) {
+                return false;
+            }
+            pos = dot + 1;
         }
-        return false;
     }
 }

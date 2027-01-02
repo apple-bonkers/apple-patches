@@ -1,5 +1,6 @@
 package app.applepatches.extension.amazon;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -59,11 +60,12 @@ public final class AmazonExternalBrowser {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (context.getPackageManager() == null || intent.resolveActivity(context.getPackageManager()) == null) {
+            try {
+                context.startActivity(intent);
+                return true;
+            } catch (ActivityNotFoundException ignored) {
                 return false;
             }
-            context.startActivity(intent);
-            return true;
         } catch (Throwable ignored) {
             return false;
         }
