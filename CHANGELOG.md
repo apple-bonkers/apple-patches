@@ -1,3 +1,10 @@
+## [1.19.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0...v1.19.0-dev.1) (2027-01-02)
+
+### ✨ New Features
+
+* **Amazon Shopping:** add clean share links, upsell filter, external browser, telemetry block, and video autoplay patches ([998f694](https://github.com/apple-bonkers/apple-patches/commit/998f694035d9d90092edbab6151d9478bafcb827))
+* **Apple Music:** add sleep timer, volume fade, and default startup tab patches ([fb24ef2](https://github.com/apple-bonkers/apple-patches/commit/fb24ef2284c46cfd57c047998549f32ec7b990c2))
+
 ## [1.18.0](https://github.com/apple-bonkers/apple-patches/compare/v1.17.0...v1.18.0) (2027-01-02)
 
 ### ✨ New Features

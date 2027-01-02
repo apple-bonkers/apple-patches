@@ -37,9 +37,9 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.18.0](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.18.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;59 patches total
+> **[v1.19.0-dev.1](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.19.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;67 patches total
 <details open>
-<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;56 patches</summary>
+<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;59 patches</summary>
 <br>
 
 **Package name:** `com.apple.android.music`
@@ -65,6 +65,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 | [Crossfade settings](#crossfade-settings) | Adds expanded Crossfade controls (Automatic/Manual, duration slider, smooth skip, and exclusion rules) under Settings > Audio using Apple Music's native crossfade engine. |  |
 | [Custom font](#custom-font) | Replaces Apple Music's font across views, Compose screens, and lyrics using imported .ttf/.otf/.ttc files or system fonts, with optional SF Pro Latin preservation and per-scope settings. |  |
 | [Custom launcher icon](#custom-launcher-icon) | Recreates the classic white music note on a pink-to-red gradient, or uses your own PNG launcher icon. | • Custom icon<br>• Themed icon |
+| [Default startup tab](#default-startup-tab) | Choose which tab (Home, New, Radio, Library, or Search) opens when launching Apple Music under Apple Patches > Appearance and controls. |  |
 | [Disable audio ducking](#disable-audio-ducking) | Prevents notifications and navigation prompts from lowering music volume. Can be turned off in settings. |  |
 | [Discord Rich Presence](#discord-rich-presence) | Shares playback on Discord using local IPC or OAuth, with optional song and project buttons. | • Discord Application ID |
 | [Dolby Atmos (Binaural)](#dolby-atmos-binaural) | Enables Dolby Atmos playback on phones without native Dolby Atmos using Apple's binaural mix, with Automatic (headphones and earbuds only), Always On (including phone speakers), and Off modes in Audio settings. |  |
@@ -101,17 +102,19 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 | [Repair unavailable library tracks](#repair-unavailable-library-tracks) | Detects unavailable tracks in the library and playlists, compares playable album replacements using Apple Music equivalents, ISRC and catalog search, and repairs selected tracks while preserving playlist positions. |  |
 | [Samsung Modes and Routines support](#samsung-modes-and-routines-support) | Adds Apple Music to Samsung Modes and Routines' Play music action so a routine can resume the current playback queue. |  |
 | [Silence trimmer](#silence-trimmer) | Automatically trims leading or sustained dead air below a configurable dB threshold and minimum silence duration under Apple Patches > Audio. |  |
+| [Sleep timer](#sleep-timer) | Adds a sleep timer under Apple Patches > Audio with preset durations, custom minutes, end-of-track stop, and optional 15-second fade out. |  |
 | [Song tempo and key](#song-tempo-and-key) | Shows the tempo and key of the current song below the audio quality badge on Now Playing. |  |
 | [Spatial Audio Engine](#spatial-audio-engine) | Adds Android 13+ Spatializer & Sony head-tracking integration (Pixel), double-spatialization protection for Pixel and Samsung, universal pure-Java DSP modes (Sennheiser-friendly crossfeed, 360° stereo upmix, and Dolby Atmos PCM binaural rendering), and per-device profiles under Apple Patches > Audio. |  |
 | [Speed and pitch presets](#speed-and-pitch-presets) | Adds Nightcore, Slowed + Reverb, Daycore, and custom speed, pitch, and reverb controls under Apple Patches > Audio and the Now Playing audio quality sheet. Keeps playback progress and synced lyrics aligned with the active playback speed. |  |
 | [Tablet split-view Now Playing](#tablet-split-view-now-playing) | Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout. |  |
 | [USB DAC bit-perfect output](#usb-dac-bit-perfect-output) | Adds bit-perfect USB DAC output to bypass Android resampling and mixing via Android 14+ USB exclusive/native-rate mixer modes or an experimental userspace USB Direct driver with DAC hardware volume. Configured from the Now Playing audio quality sheet. |  |
+| [Volume fade](#volume-fade) | Smoothly ramps volume down before pausing, up when resuming, and optionally on seek. Configurable under Apple Patches > Audio. |  |
 | [lrc.red lyrics](#lrc-red-lyrics) | Loads synced word/line TTML, Lyricsfile, and LRC lyrics from lrc.red alongside local LRC files, pasted lyrics, per-song overrides, timing offsets, LRC export, and a source indicator. |  |
 
 </details>
 
 <details open>
-<summary>📦 Amazon Shopping&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<summary>📦 Amazon Shopping&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **Package name:** `com.amazon.mShop.android.shopping`
@@ -123,8 +126,13 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Clean share links](#clean-share-links) | Strips tracking parameters from shared Amazon URLs and shortens product links to amazon.<tld>/dp/<ASIN>. |  |
 | [Disable screenshot detection](#disable-screenshot-detection) | Disables Amazon Shopping's screenshot share-sheet detection and screen capture blocking. |  |
+| [Disable telemetry and analytics](#disable-telemetry-and-analytics) | Blocks Amazon Shopping metrics, telemetry, and analytics WebView requests without affecting browsing or checkout. |  |
+| [Disable video autoplay](#disable-video-autoplay) | Prevents product and live videos from autoplaying inside Amazon Shopping pages until you tap play. |  |
 | [Hide Alexa AI / Rufus tab](#hide-alexa-ai-rufus-tab) | Removes the Rufus / Alexa AI tab from the bottom navigation bar. |  |
+| [Hide shopping upsells and clutter](#hide-shopping-upsells-and-clutter) | Hides Amazon Live, Prime/Audible/Kindle promo banners, Subscribe & Save upsells, and cross-sell carousels like Frequently Bought Together. |  |
+| [Open external links in browser](#open-external-links-in-browser) | Opens non-Amazon links in your default browser instead of inside Amazon Shopping's WebView, while keeping auth and payment flows in-app. |  |
 | [Remove ads](#remove-ads) | Blocks Amazon ad/tracking requests and hides sponsored results in product and search pages. |  |
 
 </details>
