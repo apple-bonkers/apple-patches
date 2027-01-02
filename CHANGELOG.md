@@ -1,3 +1,9 @@
+## [1.19.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Apple Music:** use negotiated Bluetooth A2DP codec rate for sample rate cap ([3a4f80c](https://github.com/apple-bonkers/apple-patches/commit/3a4f80c921634df87fb63d7b6d259208aa7e6478))
+
 ## [1.19.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2027-01-02)
 
 ### 🐛 Bug Fixes
