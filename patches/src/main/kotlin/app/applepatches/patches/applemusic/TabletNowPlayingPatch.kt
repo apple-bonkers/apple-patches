@@ -588,9 +588,13 @@ private val tabletNowPlayingResources = resourcePatch {
         // available window. Keep the full-bleed uber header on Apple's own layout path.
         // Apple renamed this binding between 7.0.x and 7.1.x. Resolve the actual
         // w600dp resource instead of assuming the 7.1 filename.
-        val headerNames = setOf("epoxy_layout_collection_page_header.xml", "ep_collection_page_header.xml")
-        val tabletHeaderPath = decode("res/layout-w600dp*/*collection_page_header.xml")
-            .singleOrNull { it.substringAfterLast('/') in headerNames }
+        val headerNames = listOf("epoxy_layout_collection_page_header.xml", "ep_collection_page_header.xml")
+        val tabletHeaderPath = headerNames
+            .map { "res/layout-w600dp/$it" }
+            .filter { get(it).isFile }
+            .singleOrNull()
+            ?: decode("res/layout-w600dp*/*collection_page_header.xml")
+                .singleOrNull { it.substringAfterLast('/') in headerNames }
             ?: error("Expected one w600dp collection header for Apple Music")
         val collectionHeader = tabletHeaderPath.substringAfterLast('/')
         val tabletHeader = get(tabletHeaderPath, false)
@@ -599,28 +603,6 @@ private val tabletNowPlayingResources = resourcePatch {
         val landscapeHeader = get(landscapeHeaderPath, false)
         landscapeHeader.parentFile.mkdirs()
         tabletHeader.copyTo(landscapeHeader, overwrite = true)
-        document(landscapeHeaderPath).use { it.adaptiveCollectionHeader() }
-
-        // layout-land now hosts the tablet collection header even below 600dp. Preserve the
-        // tablet cover and header spacing after the w600dp resource qualifier stops matching.
-        val landscapeDimens = get("res/values-land/dimens.xml", false)
-        landscapeDimens.parentFile.mkdirs()
-        if (!landscapeDimens.isFile) landscapeDimens.writeText("<resources/>")
-        document("res/values-land/dimens.xml").use { dimens ->
-            for ((name, value) in mapOf(
-                "header_bottom_margin" to "48dp",
-                "header_non_uber_cover_art_margin_top" to "14dp",
-                "header_non_uber_cover_art_size" to "300dp",
-            )) {
-                dimens.documentElement.children()
-                    .filter { it.getAttribute("name") == name }
-                    .forEach { dimens.documentElement.removeChild(it) }
-                val dimen = dimens.createElement("dimen")
-                dimen.setAttribute("name", name)
-                dimen.textContent = value
-                dimens.documentElement.appendChild(dimen)
-            }
-        }
         variant("fragment_player_main", "layout-land/fragment_player_main") {
             val host = children().single { it.id() == "player_root" }.children().single { it.id() == "player_fragments_host" }
             host.children().firstOrNull { it.id() == "nav_bar_divider" }?.android("background", "@android:color/transparent")
@@ -799,11 +781,28 @@ private val tabletNowPlayingResources = resourcePatch {
                 }
             }
         }
-        if (movedToLandDimens.isNotEmpty()) {
-            document("res/values-land/dimens.xml").use { values ->
-                for (dimen in movedToLandDimens) {
-                    values.documentElement.appendChild(values.importNode(dimen, true))
-                }
+        // layout-land hosts the tablet collection header even below 600dp. Preserve the
+        // tablet cover and header spacing along with moved mini-player spacing in a single pass.
+        val landscapeDimens = get("res/values-land/dimens.xml", false)
+        landscapeDimens.parentFile.mkdirs()
+        if (!landscapeDimens.isFile) landscapeDimens.writeText("<resources/>")
+        document("res/values-land/dimens.xml").use { values ->
+            val root = values.documentElement
+            for ((name, value) in mapOf(
+                "header_bottom_margin" to "48dp",
+                "header_non_uber_cover_art_margin_top" to "14dp",
+                "header_non_uber_cover_art_size" to "300dp",
+            )) {
+                root.children()
+                    .filter { it.getAttribute("name") == name }
+                    .forEach { root.removeChild(it) }
+                val dimen = values.createElement("dimen")
+                dimen.setAttribute("name", name)
+                dimen.textContent = value
+                root.appendChild(dimen)
+            }
+            for (dimen in movedToLandDimens) {
+                root.appendChild(values.importNode(dimen, true))
             }
         }
         val drawerPill = get("res/drawable-w600dp/bg_drawer_item_pill.xml", false)

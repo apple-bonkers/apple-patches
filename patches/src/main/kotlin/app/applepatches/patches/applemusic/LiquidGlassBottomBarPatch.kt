@@ -558,18 +558,23 @@ private fun BytecodePatchContext.patchTabletTopNav(): MaterialComposeRefs {
 
     var nodeCoordType: String? = null
     var nodeFieldRef: FieldReference? = null
-    classDefForEach { cls ->
-        if (nodeCoordType != null) return@classDefForEach
-        if (!AccessFlags.ABSTRACT.isSet(cls.accessFlags) ||
-            !DexIndex.mayContainType(cls, layoutCoordsType) ||
-            !DexIndex.mayContainType(cls, layoutNodeType) ||
-            !cls.interfaces.contains(layoutCoordsType)
-        ) return@classDefForEach
-        val field = cls.instanceFields.singleOrNull {
-            it.type == layoutNodeType && AccessFlags.FINAL.isSet(it.accessFlags)
-        } ?: return@classDefForEach
-        nodeCoordType = cls.type
-        nodeFieldRef = field
+    val foundNodeCoord = object : RuntimeException(null, null, false, false) {}
+    try {
+        classDefForEach { cls ->
+            if (!AccessFlags.ABSTRACT.isSet(cls.accessFlags) ||
+                !DexIndex.mayContainType(cls, layoutCoordsType) ||
+                !DexIndex.mayContainType(cls, layoutNodeType) ||
+                !cls.interfaces.contains(layoutCoordsType)
+            ) return@classDefForEach
+            val field = cls.instanceFields.singleOrNull {
+                it.type == layoutNodeType && AccessFlags.FINAL.isSet(it.accessFlags)
+            } ?: return@classDefForEach
+            nodeCoordType = cls.type
+            nodeFieldRef = field
+            throw foundNodeCoord
+        }
+    } catch (e: RuntimeException) {
+        if (e !== foundNodeCoord) throw e
     }
     val resolvedNodeCoordType = checkNotNull(nodeCoordType) { "Compose NodeCoordinator not found" }
     val resolvedNodeField = checkNotNull(nodeFieldRef) { "Compose NodeCoordinator.layoutNode field not found" }
@@ -699,12 +704,31 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
     // The native menu owner constructs this exact dropdown lambda and hosts
     // the floating button composable. R8 flattens its package in 7.1.
     val dropdownType = dropdown.definingClass
+    val modifier = refs.modifierType
     val owners = mutableListOf<String>()
+    val searchCandidates = mutableListOf<MethodReference>()
     classDefForEach { cls ->
-        if (!DexIndex.mayContainType(cls, dropdownType)) return@classDefForEach
-        if (cls.methods.any { method -> method.implementation?.instructions?.any {
-                it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == dropdownType
-            } == true }) owners += cls.type
+        val mayContainDropdown = DexIndex.mayContainType(cls, dropdownType)
+        val mayContainModifier = DexIndex.mayContainType(cls, modifier)
+        if (!mayContainDropdown && !mayContainModifier) return@classDefForEach
+        var isOwner = false
+        for (method in cls.methods) {
+            if (mayContainDropdown && !isOwner && method.implementation?.instructions?.any {
+                    it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == dropdownType
+                } == true
+            ) {
+                isOwner = true
+                owners += cls.type
+            }
+            if (mayContainModifier &&
+                method.parameterTypes.size == 12 &&
+                method.parameterTypes[1] == "Ljava/lang/String;" &&
+                method.parameterTypes[2] == "Z" &&
+                method.parameterTypes[3] == "Z"
+            ) {
+                searchCandidates += method
+            }
+        }
     }
     val optCandidate = owners.flatMap { classDefBy(it).methods }.single { method ->
         val calls = method.implementation?.instructions?.mapNotNull {
@@ -760,28 +784,26 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
     }
 
     val haze = (optInsns[optHazeIdx] as ReferenceInstruction).reference as MethodReference
-    if (haze.parameterTypes.size == 3) patchSearchMaterial(haze)
+    if (haze.parameterTypes.size == 3) patchSearchMaterial(haze, searchCandidates)
 }
 
-private fun BytecodePatchContext.patchSearchMaterial(haze: MethodReference) {
+private fun BytecodePatchContext.patchSearchMaterial(
+    haze: MethodReference,
+    candidates: List<MethodReference>,
+) {
     val modifier = haze.returnType
-    val search = mutableListOf<MethodReference>()
-    classDefForEach { owner ->
-        if (!DexIndex.mayContainType(owner, modifier)) return@classDefForEach
-        owner.methods.filterTo(search) { method ->
-            method.parameterTypes.size == 12 && method.parameterTypes.slice(1..3) == listOf("Ljava/lang/String;", "Z", "Z") &&
-                method.implementation?.instructions?.any {
-                    val op = it.opcode
-                    if (op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
-                        op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
-                        op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
-                    ) return@any false
-                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
-                    call?.returnType == modifier && call.parameterTypes.take(3) == haze.parameterTypes
-                } == true
-        }
+    val target = candidates.single { candidate ->
+        val method = classDefBy(candidate.definingClass).methods.single { it == candidate }
+        method.implementation?.instructions?.any {
+            val op = it.opcode
+            if (op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
+                op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+            ) return@any false
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call?.returnType == modifier && call.parameterTypes.take(3) == haze.parameterTypes
+        } == true
     }
-    val target = search.single()
     val method = mutableClassDefBy(target.definingClass).methods.single { it == target }
     val body = method.instructions.toList()
     val hazeIndex = body.indexOfFirst {
@@ -929,6 +951,9 @@ private fun BytecodePatchContext.patchPopupMultiWindowPosition(refs: MaterialCom
     val localToWindowMethod = candidates.singleOrNull { mapsToWindow(it.implementation!!.instructions) } ?: run {
         val transforms = mutableSetOf<MethodReference>()
         classDefForEach { cls ->
+            if (!DexIndex.mayContainType(cls, "[F") ||
+                !DexIndex.mayContainType(cls, "Landroid/view/ViewGroup;")
+            ) return@classDefForEach
             if (cls.type.startsWith("Landroidx/compose/ui/platform/") && cls.superclass == "Landroid/view/ViewGroup;") {
                 cls.methods.filter { it.parameterTypes == listOf("J") && it.returnType == "J" &&
                     it.implementation?.instructions?.let(::mapsToWindow) == true }.forEach { transforms.add(it) }

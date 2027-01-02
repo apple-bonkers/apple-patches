@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -29,8 +30,9 @@ public final class SleepTimerController {
     private static volatile long endTimeMs = 0L;
     private static volatile boolean fading = false;
 
-    private static WeakReference<Object> activeController = new WeakReference<>(null);
-    private static Handler mainHandler;
+    private static volatile WeakReference<Object> activeController = new WeakReference<>(null);
+    private static volatile Handler mainHandler;
+    private static Runnable pendingRestore;
     private static Field playerField;
     private static Method setVolumeMethod;
     private static Method pauseMethod;
@@ -47,10 +49,49 @@ public final class SleepTimerController {
     private static Handler handler() {
         Handler h = mainHandler;
         if (h == null) {
-            h = new Handler(Looper.getMainLooper());
-            mainHandler = h;
+            synchronized (SleepTimerController.class) {
+                h = mainHandler;
+                if (h == null) {
+                    h = new Handler(Looper.getMainLooper());
+                    mainHandler = h;
+                }
+            }
         }
         return h;
+    }
+
+    private static void cancelPendingRestore() {
+        Handler h = mainHandler;
+        Runnable r;
+        synchronized (SleepTimerController.class) {
+            r = pendingRestore;
+            pendingRestore = null;
+        }
+        if (h != null && r != null) {
+            h.removeCallbacks(r);
+        }
+    }
+
+    private static void scheduleRestore() {
+        Handler h = handler();
+        Runnable r = new Runnable() {
+            @Override
+            public void run() {
+                synchronized (SleepTimerController.class) {
+                    if (pendingRestore != this) return;
+                    pendingRestore = null;
+                }
+                if (fading || VolumeFadeController.isFadingOutToPause()) return;
+                restoreVolume();
+            }
+        };
+        synchronized (SleepTimerController.class) {
+            if (pendingRestore != null) {
+                h.removeCallbacks(pendingRestore);
+            }
+            pendingRestore = r;
+            h.postDelayed(r, 250L);
+        }
     }
 
     public static void initialize(Context context) {
@@ -102,20 +143,22 @@ public final class SleepTimerController {
 
     public static long remainingMs() {
         if (mode != MODE_TIMED) return 0L;
-        return Math.max(0L, endTimeMs - System.currentTimeMillis());
+        return Math.max(0L, endTimeMs - SystemClock.elapsedRealtime());
     }
 
     public static void startMinutes(int minutes) {
         int clamped = clampMinutes(minutes);
+        cancelPendingRestore();
         mode = MODE_TIMED;
         fading = false;
-        endTimeMs = System.currentTimeMillis() + clamped * 60_000L;
+        endTimeMs = SystemClock.elapsedRealtime() + clamped * 60_000L;
         Handler h = handler();
         h.removeCallbacks(TICK);
         h.post(TICK);
     }
 
     public static void startEndOfTrack() {
+        cancelPendingRestore();
         mode = MODE_END_OF_TRACK;
         fading = false;
         endTimeMs = 0L;
@@ -124,12 +167,14 @@ public final class SleepTimerController {
     }
 
     public static void cancel() {
+        cancelPendingRestore();
         mode = MODE_OFF;
         endTimeMs = 0L;
         boolean wasFading = fading;
         fading = false;
-        if (mainHandler != null) {
-            mainHandler.removeCallbacks(TICK);
+        Handler h = mainHandler;
+        if (h != null) {
+            h.removeCallbacks(TICK);
         }
         if (wasFading) {
             restoreVolume();
@@ -144,6 +189,7 @@ public final class SleepTimerController {
 
     public static void onPlay(Object controller) {
         attach(controller);
+        cancelPendingRestore();
         if (fading) {
             fading = false;
             restoreVolume();
@@ -152,6 +198,7 @@ public final class SleepTimerController {
 
     public static void onStopOrRelease(Object controller) {
         attach(controller);
+        cancelPendingRestore();
         if (fading) {
             fading = false;
             restoreVolume();
@@ -161,6 +208,7 @@ public final class SleepTimerController {
     public static void onTrackBoundary(Object controller) {
         attach(controller);
         if (mode == MODE_END_OF_TRACK) {
+            cancelPendingRestore();
             mode = MODE_OFF;
             endTimeMs = 0L;
             fading = false;
@@ -170,7 +218,7 @@ public final class SleepTimerController {
 
     private static void onTick() {
         if (mode != MODE_TIMED) return;
-        long rem = endTimeMs - System.currentTimeMillis();
+        long rem = endTimeMs - SystemClock.elapsedRealtime();
         if (rem <= 0L) {
             Object controller = activeController.get();
             mode = MODE_OFF;
@@ -178,8 +226,8 @@ public final class SleepTimerController {
             boolean wasFading = fading;
             fading = false;
             pauseController(controller);
-            if (wasFading) {
-                handler().postDelayed(SleepTimerController::restoreVolume, 250L);
+            if (wasFading && !VolumeFadeController.isFadingOutToPause()) {
+                scheduleRestore();
             }
             return;
         }

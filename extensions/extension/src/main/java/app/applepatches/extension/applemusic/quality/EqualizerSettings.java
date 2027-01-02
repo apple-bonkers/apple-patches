@@ -293,17 +293,17 @@ public final class EqualizerSettings {
             LinearLayout tone = card();
             addGainSlider(tone, str(activity, "preamp"), draft.preampDb, db -> {
                 draft = draft.withPreamp(db);
-                EqualizerController.saveProfile(activity, editingRoute, draft);
+                EqualizerController.saveProfile(activity, editingRoute, draft, null);
             });
             tone.addView(separator(), sepParams());
             addGainSlider(tone, str(activity, "bass_shelf"), draft.bassShelfDb, db -> {
                 draft = draft.withBassShelf(db);
-                EqualizerController.saveProfile(activity, editingRoute, draft);
+                EqualizerController.saveProfile(activity, editingRoute, draft, null);
             });
             tone.addView(separator(), sepParams());
             addGainSlider(tone, str(activity, "treble_shelf"), draft.trebleShelfDb, db -> {
                 draft = draft.withTrebleShelf(db);
-                EqualizerController.saveProfile(activity, editingRoute, draft);
+                EqualizerController.saveProfile(activity, editingRoute, draft, null);
             });
             body.addView(tone, cardParams());
 
@@ -315,7 +315,7 @@ public final class EqualizerSettings {
                 int idx = i;
                 addGainSlider(bandsCard, formatHz(draft.freqs[i]), draft.gainsDb[i], db -> {
                     draft = draft.withBandGain(idx, db);
-                    EqualizerController.saveProfile(activity, editingRoute, draft);
+                    EqualizerController.saveProfile(activity, editingRoute, draft, null);
                 });
             }
             body.addView(bandsCard, cardParams());
@@ -389,7 +389,7 @@ public final class EqualizerSettings {
 
             modal.setBody(container)
                     .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
-                    .addActionButton(activity.getString(android.R.string.ok), true, true, () -> {
+                    .addActionButton(activity.getString(android.R.string.ok), true, false, () -> {
                         String name = input.getText().toString().trim();
                         if (name.isEmpty()) {
                             Toast.makeText(activity, str(activity, "save_profile_empty"), Toast.LENGTH_SHORT).show();
@@ -398,6 +398,7 @@ public final class EqualizerSettings {
                         EqualizerController.saveNamedProfile(activity, name, draft);
                         EqualizerController.setActiveSavedName(activity, editingRoute, name);
                         Toast.makeText(activity, str(activity, "save_profile_ok", name), Toast.LENGTH_SHORT).show();
+                        modal.dismiss();
                         render();
                     })
                     .show();
@@ -461,7 +462,7 @@ public final class EqualizerSettings {
 
             modal.setBody(container)
                     .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
-                    .addActionButton(activity.getString(android.R.string.ok), true, true, () -> {
+                    .addActionButton(activity.getString(android.R.string.ok), true, false, () -> {
                         String newName = input.getText().toString().trim();
                         if (newName.isEmpty()) {
                             Toast.makeText(activity, str(activity, "save_profile_empty"), Toast.LENGTH_SHORT).show();
@@ -472,6 +473,7 @@ public final class EqualizerSettings {
                             return;
                         }
                         Toast.makeText(activity, str(activity, "rename_profile_ok", newName), Toast.LENGTH_SHORT).show();
+                        modal.dismiss();
                         render();
                     })
                     .show();
@@ -607,6 +609,7 @@ public final class EqualizerSettings {
                         if (targetRoute == editingRoute) {
                             draft = profile;
                         }
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
                         Toast.makeText(activity, str(activity, "import_autoeq_file_ok", e.name), Toast.LENGTH_SHORT).show();
                         if (browser.isShowing()) browser.dismiss();
                         if (dialog.isShowing()) render();
@@ -615,6 +618,7 @@ public final class EqualizerSettings {
                     @Override
                     public void onError(String message) {
                         downloading[0] = false;
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
                         status.setText(str(activity, "browse_autoeq_error")
                                 + (message != null && !message.isEmpty() ? " (" + message + ")" : ""));
                     }

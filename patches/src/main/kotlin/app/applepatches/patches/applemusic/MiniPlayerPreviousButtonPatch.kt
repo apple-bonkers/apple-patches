@@ -1,17 +1,37 @@
 package app.applepatches.patches.applemusic
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
+import java.util.Collections
+import java.util.WeakHashMap
+
+private val wideMiniPlayerBytes = Collections.synchronizedMap(WeakHashMap<PackageMetadata, ByteArray>())
+private val showPreviousButtonSessions = Collections.synchronizedSet(
+    Collections.newSetFromMap(WeakHashMap<PackageMetadata, Boolean>()),
+)
 
 // Apple's phone binding has no previous action. Use its wide binding for both patches,
 // leaving the phone layout unchanged unless the visible button is selected.
+// Capture the 675dp layout during execute (before tabletNowPlayingResources.finalize deletes it)
+// and apply both edits in a single mini_player.xml parse/write pass during finalize.
 internal val miniPlayerTransport = resourcePatch {
     execute {
+        showPreviousButtonSessions.remove(packageMetadata)
+        wideMiniPlayerBytes[packageMetadata] = get("res/layout-w675dp/mini_player.xml").readBytes()
+    }
+    finalize {
+        val wideBytes = checkNotNull(wideMiniPlayerBytes.remove(packageMetadata)) {
+            "Wide mini-player layout was not captured"
+        }
+        val showPrevious = showPreviousButtonSessions.remove(packageMetadata)
         document("res/layout/mini_player.xml").use { phone ->
-            get("res/layout-w675dp/mini_player.xml").inputStream().use { source ->
+            ByteArrayInputStream(wideBytes).use { source ->
                 document(source).use { wide -> phone.useThreeButtonBinding(wide) }
             }
+            if (showPrevious) phone.showPreviousButton()
         }
     }
 }
@@ -25,7 +45,7 @@ val miniPlayerPreviousButtonPatch = resourcePatch(
     dependsOn(miniPlayerTransport)
 
     execute {
-        document("res/layout/mini_player.xml").use { it.showPreviousButton() }
+        showPreviousButtonSessions.add(packageMetadata)
     }
 }
 

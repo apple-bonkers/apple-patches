@@ -90,9 +90,10 @@ private fun MutableClass.addMethodWithNativeFallback(
 
 private val multiplePlaylistAddResources = resourcePatch {
     execute {
-        val layouts = decode("res/layout/*select_playlist_list_item.xml").filter {
-            it == "res/layout/select_playlist_list_item.xml" || it == "res/layout/ep_select_playlist_list_item.xml"
-        }
+        val layouts = listOf(
+            "res/layout/select_playlist_list_item.xml",
+            "res/layout/ep_select_playlist_list_item.xml",
+        ).filter { get(it).isFile }
         check(layouts.isNotEmpty()) { "SelectPlaylist row layout was not found" }
         for (path in layouts) {
             document(path).use { layout ->

@@ -31,7 +31,8 @@ public final class StartupTabController {
 
     public static void initialize(Context context) {
         if (context == null) return;
-        SharedPreferences prefs = context.getApplicationContext()
+        Context app = context.getApplicationContext();
+        SharedPreferences prefs = (app != null ? app : context)
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         selectedTab = sanitize(prefs.getString(KEY_TAB, ""));
     }
@@ -43,7 +44,8 @@ public final class StartupTabController {
     public static void setSelectedTab(Context context, String tab) {
         selectedTab = sanitize(tab);
         if (context == null) return;
-        context.getApplicationContext()
+        Context app = context.getApplicationContext();
+        (app != null ? app : context)
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_TAB, selectedTab)

@@ -13,6 +13,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * Runtime controller for {@link EqualizerAudioProcessor} with per-output-device profiles
@@ -41,11 +42,12 @@ public final class EqualizerController {
     private static volatile Context appContext;
     private static volatile boolean enabledCached = false;
     private static volatile int activeRoute = ROUTE_SPEAKER;
-    private static final EqualizerDsp.Profile[] ROUTE_PROFILES = {
-            EqualizerDsp.Profile.flat(),
-            EqualizerDsp.Profile.flat(),
-            EqualizerDsp.Profile.flat()
-    };
+    private static final AtomicReferenceArray<EqualizerDsp.Profile> ROUTE_PROFILES =
+            new AtomicReferenceArray<>(new EqualizerDsp.Profile[] {
+                    EqualizerDsp.Profile.flat(),
+                    EqualizerDsp.Profile.flat(),
+                    EqualizerDsp.Profile.flat()
+            });
     private static final WeakHashMap<Object, EqualizerDsp> PROCESSORS = new WeakHashMap<>();
 
     private EqualizerController() {}
@@ -57,7 +59,7 @@ public final class EqualizerController {
         SharedPreferences prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         enabledCached = prefs.getBoolean(KEY_ENABLED, false);
         for (int route = 0; route < 3; route++) {
-            ROUTE_PROFILES[route] = loadProfile(appContext, route);
+            ROUTE_PROFILES.set(route, loadProfile(appContext, route));
         }
         activeRoute = detectCurrentRoute();
     }
@@ -109,7 +111,7 @@ public final class EqualizerController {
 
     public static EqualizerDsp.Profile getProfile(int route) {
         int r = clampRoute(route);
-        return ROUTE_PROFILES[r];
+        return ROUTE_PROFILES.get(r);
     }
 
     public static EqualizerDsp.Profile getCurrentProfile() {
@@ -139,7 +141,7 @@ public final class EqualizerController {
     public static void saveProfile(Context context, int route, EqualizerDsp.Profile profile) {
         if (profile == null) return;
         int r = clampRoute(route);
-        ROUTE_PROFILES[r] = profile;
+        ROUTE_PROFILES.set(r, profile);
         if (context == null) return;
         String p = "r" + r + "_";
         SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
@@ -341,7 +343,7 @@ public final class EqualizerController {
         if (isBypassedForBitPerfect(appContext)) return false;
         int route = detectCurrentRoute();
         activeRoute = route;
-        return !ROUTE_PROFILES[route].isUnity();
+        return !ROUTE_PROFILES.get(route).isUnity();
     }
 
     public static boolean process(Object processor, ByteBuffer input, ByteBuffer output,
@@ -349,7 +351,7 @@ public final class EqualizerController {
         if (!AudioQualityFeatures.equalizer() || !enabledCached) return false;
         int route = detectCurrentRoute();
         activeRoute = route;
-        EqualizerDsp.Profile profile = ROUTE_PROFILES[route];
+        EqualizerDsp.Profile profile = ROUTE_PROFILES.get(route);
         if (profile.isUnity()) return false;
         EqualizerDsp dsp;
         synchronized (PROCESSORS) {

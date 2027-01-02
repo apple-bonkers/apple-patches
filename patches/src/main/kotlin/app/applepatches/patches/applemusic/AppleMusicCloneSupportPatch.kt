@@ -79,6 +79,24 @@ private fun BytecodePatchContext.replaceAuthority(
     match.method.replaceInstruction(index, "const-string v$register, \"$replacement\"")
 }
 
+private val LAYOUT_BEHAVIOR_BYTES = "layout_behavior".toByteArray(Charsets.US_ASCII)
+
+private fun ByteArray.containsAscii(needle: ByteArray): Boolean {
+    val limit = size - needle.size
+    if (limit < 0) return false
+    val first = needle[0]
+    var i = 0
+    while (i <= limit) {
+        if (this[i] == first) {
+            var j = 1
+            while (j < needle.size && this[i + j] == needle[j]) j++
+            if (j == needle.size) return true
+        }
+        i++
+    }
+    return false
+}
+
 private fun ResourcePatchContext.qualifyRelativeLayoutBehaviors(originalPackage: String) {
     val relativeBehavior = Regex("""layout_behavior\s*=\s*["']\.""")
     // The tablet finalizer can move layouts. decode() lists the current paths, including new variants.
@@ -87,7 +105,9 @@ private fun ResourcePatchContext.qualifyRelativeLayoutBehaviors(originalPackage:
         if (!file.isFile) continue
         val bytes = file.readBytes()
         val isPlainXml = bytes.firstOrNull()?.toInt()?.toChar() == '<'
-        if (isPlainXml && !relativeBehavior.containsMatchIn(bytes.decodeToString())) continue
+        if (isPlainXml &&
+            (!bytes.containsAscii(LAYOUT_BEHAVIOR_BYTES) || !relativeBehavior.containsMatchIn(bytes.decodeToString()))
+        ) continue
 
         document(path).use { doc ->
             qualifyElement(doc.documentElement, originalPackage)

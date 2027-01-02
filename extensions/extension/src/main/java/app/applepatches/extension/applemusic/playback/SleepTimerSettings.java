@@ -128,10 +128,15 @@ public final class SleepTimerSettings {
             SeekBar bar = new SeekBar(activity);
             bar.setMax(179);
             bar.setProgress(Math.max(0, Math.min(179, initial - 1)));
+            final TextView[] startCustomLabel = new TextView[1];
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    valueLabel.setText(str(activity, "minutes", progress + 1));
+                    int mins = progress + 1;
+                    valueLabel.setText(str(activity, "minutes", mins));
+                    if (startCustomLabel[0] != null) {
+                        startCustomLabel[0].setText(str(activity, "start_custom", mins));
+                    }
                 }
 
                 @Override
@@ -152,6 +157,16 @@ public final class SleepTimerSettings {
                 SleepTimerController.startMinutes(mins);
                 render();
             });
+            View startRow = customCard.getChildAt(customCard.getChildCount() - 1);
+            if (startRow instanceof LinearLayout) {
+                View labels = ((LinearLayout) startRow).getChildAt(0);
+                if (labels instanceof LinearLayout) {
+                    View titleView = ((LinearLayout) labels).getChildAt(0);
+                    if (titleView instanceof TextView) {
+                        startCustomLabel[0] = (TextView) titleView;
+                    }
+                }
+            }
             body.addView(customCard, cardParams());
 
             if (SleepTimerController.mode() == SleepTimerController.MODE_TIMED) {

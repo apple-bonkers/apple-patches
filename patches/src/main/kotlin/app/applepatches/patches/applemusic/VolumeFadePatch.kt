@@ -39,6 +39,12 @@ val volumeFadePatch = bytecodePatch(
         }
 
         val pauseMethod = method("pause")
+        val pauseImpl = checkNotNull(pauseMethod.implementation) {
+            "Missing implementation for $PLAYBACK_CTRL.pause()"
+        }
+        check(pauseImpl.registerCount >= 2) {
+            "Expected at least 1 local register in $PLAYBACK_CTRL.pause(), found ${pauseImpl.registerCount}"
+        }
         pauseMethod.addInstructionsWithLabels(
             0,
             """

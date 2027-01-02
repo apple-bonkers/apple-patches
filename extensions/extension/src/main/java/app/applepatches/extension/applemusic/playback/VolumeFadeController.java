@@ -30,17 +30,20 @@ public final class VolumeFadeController {
     private static volatile boolean fadeOnResume = true;
     private static volatile boolean fadeOnSeek = false;
 
+    private static final Object RAMP_LOCK = new Object();
     private static volatile float currentGain = 1f;
     private static volatile boolean bypassPause = false;
     private static volatile boolean fadingOutToPause = false;
+    private static boolean rampActive = false;
     private static long rampStartMs = 0L;
     private static float rampFrom = 1f;
     private static float rampTo = 1f;
     private static int rampDurationMs = DEFAULT_DURATION_MS;
     private static Runnable rampDoneAction = null;
+    private static Runnable pendingRestore = null;
 
-    private static WeakReference<Object> activeController = new WeakReference<>(null);
-    private static Handler mainHandler;
+    private static volatile WeakReference<Object> activeController = new WeakReference<>(null);
+    private static volatile Handler mainHandler;
     private static Field playerField;
     private static Method setVolumeMethod;
     private static Method pauseMethod;
@@ -58,15 +61,21 @@ public final class VolumeFadeController {
     private static Handler handler() {
         Handler h = mainHandler;
         if (h == null) {
-            h = new Handler(Looper.getMainLooper());
-            mainHandler = h;
+            synchronized (VolumeFadeController.class) {
+                h = mainHandler;
+                if (h == null) {
+                    h = new Handler(Looper.getMainLooper());
+                    mainHandler = h;
+                }
+            }
         }
         return h;
     }
 
     public static void initialize(Context context) {
         if (context == null) return;
-        SharedPreferences prefs = context.getApplicationContext()
+        Context app = context.getApplicationContext();
+        SharedPreferences prefs = (app != null ? app : context)
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         enabled = prefs.getBoolean(KEY_ENABLED, true);
         durationMs = clampDuration(prefs.getInt(KEY_DURATION_MS, DEFAULT_DURATION_MS));
@@ -80,6 +89,7 @@ public final class VolumeFadeController {
     public static boolean fadeOnPause() { return fadeOnPause; }
     public static boolean fadeOnResume() { return fadeOnResume; }
     public static boolean fadeOnSeek() { return fadeOnSeek; }
+    static boolean isFadingOutToPause() { return fadingOutToPause; }
 
     public static void save(Context context, boolean isEnabled, int durMs,
                             boolean onPause, boolean onResume, boolean onSeek) {
@@ -141,11 +151,7 @@ public final class VolumeFadeController {
             fadingOutToPause = false;
             bypassPause = true;
             invokePause(target);
-            handler().postDelayed(() -> {
-                if (!fadingOutToPause) {
-                    applyVolume(target, 1f);
-                }
-            }, 120L);
+            scheduleRestore(target);
         });
         return true;
     }
@@ -184,37 +190,96 @@ public final class VolumeFadeController {
 
     private static void startRamp(float from, float to, int durMs, Runnable onDone) {
         Handler h = handler();
-        h.removeCallbacks(RAMP_STEP);
-        rampFrom = from;
-        rampTo = to;
-        rampDurationMs = Math.max(16, durMs);
-        rampStartMs = SystemClock.uptimeMillis();
-        rampDoneAction = onDone;
-        h.post(RAMP_STEP);
+        synchronized (RAMP_LOCK) {
+            h.removeCallbacks(RAMP_STEP);
+            if (pendingRestore != null) {
+                h.removeCallbacks(pendingRestore);
+                pendingRestore = null;
+            }
+            rampActive = true;
+            rampFrom = from;
+            rampTo = to;
+            rampDurationMs = Math.max(16, durMs);
+            rampStartMs = SystemClock.uptimeMillis();
+            rampDoneAction = onDone;
+            h.post(RAMP_STEP);
+        }
+    }
+
+    private static void scheduleRestore(Object target) {
+        Handler h = handler();
+        Runnable restore = new Runnable() {
+            @Override
+            public void run() {
+                synchronized (RAMP_LOCK) {
+                    if (pendingRestore != this) return;
+                    pendingRestore = null;
+                    if (fadingOutToPause || rampActive) return;
+                }
+                applyVolume(target, 1f);
+            }
+        };
+        synchronized (RAMP_LOCK) {
+            if (pendingRestore != null) {
+                h.removeCallbacks(pendingRestore);
+            }
+            pendingRestore = restore;
+            h.postDelayed(restore, 120L);
+        }
     }
 
     private static void stepRamp() {
-        long elapsed = SystemClock.uptimeMillis() - rampStartMs;
-        float t = Math.min(1f, (float) elapsed / (float) rampDurationMs);
-        float shaped = rampTo > rampFrom ? easeOut(t) : easeIn(t);
-        float value = rampFrom + (rampTo - rampFrom) * shaped;
+        long startMs;
+        float from;
+        float to;
+        int durMs;
+        float t;
+        boolean finished;
+        Runnable done = null;
+        synchronized (RAMP_LOCK) {
+            if (!rampActive) return;
+            startMs = rampStartMs;
+            from = rampFrom;
+            to = rampTo;
+            durMs = rampDurationMs;
+            long elapsed = SystemClock.uptimeMillis() - startMs;
+            t = Math.min(1f, (float) elapsed / (float) durMs);
+            finished = t >= 1f;
+            if (finished) {
+                rampActive = false;
+                done = rampDoneAction;
+                rampDoneAction = null;
+            }
+        }
+        float shaped = to > from ? easeOut(t) : easeIn(t);
+        float value = from + (to - from) * shaped;
         applyVolume(activeController.get(), value);
-        if (t >= 1f) {
-            Runnable done = rampDoneAction;
-            rampDoneAction = null;
+        if (finished) {
             if (done != null) {
                 done.run();
             }
             return;
         }
-        handler().postDelayed(RAMP_STEP, STEP_MS);
+        synchronized (RAMP_LOCK) {
+            if (rampActive) {
+                handler().postDelayed(RAMP_STEP, STEP_MS);
+            }
+        }
     }
 
     private static void cancelRamp(boolean restoreFull) {
-        fadingOutToPause = false;
-        rampDoneAction = null;
-        if (mainHandler != null) {
-            mainHandler.removeCallbacks(RAMP_STEP);
+        Handler h = mainHandler;
+        synchronized (RAMP_LOCK) {
+            fadingOutToPause = false;
+            rampActive = false;
+            rampDoneAction = null;
+            if (h != null) {
+                h.removeCallbacks(RAMP_STEP);
+                if (pendingRestore != null) {
+                    h.removeCallbacks(pendingRestore);
+                    pendingRestore = null;
+                }
+            }
         }
         if (restoreFull) {
             applyVolume(activeController.get(), 1f);

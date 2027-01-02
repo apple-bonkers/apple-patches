@@ -878,8 +878,11 @@ public final class AudioQualityMonitor {
         if ((OUTPUT_RATE.get() != null) == enabled) return;
         OUTPUT_RATE.set(enabled ? new OutputRate(-1, -1, 0) : null);
         if (!LIVE_LISTENERS.isEmpty()) return;
-        if (enabled) startHardwareSubscriptions(app);
-        else stopHardwareSubscriptions();
+        if (enabled) {
+            if (app != null) startHardwareSubscriptions(app);
+        } else {
+            stopHardwareSubscriptions();
+        }
     }
 
     static synchronized void addLiveListener(Context context, Runnable listener) {
@@ -887,7 +890,8 @@ public final class AudioQualityMonitor {
         boolean wasEmpty = LIVE_LISTENERS.isEmpty();
         LIVE_LISTENERS.add(listener);
         if (wasEmpty && OUTPUT_RATE.get() == null && context != null) {
-            startHardwareSubscriptions(context.getApplicationContext());
+            Context app = context.getApplicationContext();
+            startHardwareSubscriptions(app != null ? app : context);
         }
     }
 
@@ -905,6 +909,7 @@ public final class AudioQualityMonitor {
     }
 
     private static void startHardwareSubscriptions(Context appContext) {
+        if (appContext == null) return;
         if (AudioQualityFeatures.usbDacOutput()) {
             AudioQualityBitPerfect.initialize(appContext);
             UsbDirectAudioEngine.initialize(appContext);
@@ -1407,9 +1412,20 @@ public final class AudioQualityMonitor {
                 if (direct.streamActive && direct.maxSampleRateHz > 0) max = direct.maxSampleRateHz;
             }
             if (device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
-                BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, device.getAddress(),
-                        String.valueOf(device.getProductName()));
-                if (codec.sampleRateHz > max) max = codec.sampleRateHz;
+                String address = "";
+                try {
+                    String addr = device.getAddress();
+                    if (addr != null) address = addr.trim();
+                } catch (Throwable ignored) {
+                }
+                String productName = "";
+                try {
+                    CharSequence pn = device.getProductName();
+                    if (pn != null) productName = pn.toString().trim();
+                } catch (Throwable ignored) {
+                }
+                BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, address, productName);
+                if (codec.sampleRateHz > 0) max = codec.sampleRateHz;
             }
             if (OUTPUT_RATE.compareAndSet(cached, new OutputRate(deviceId, type, max))) return max;
             // A route change or a concurrent probe superseded this measurement.

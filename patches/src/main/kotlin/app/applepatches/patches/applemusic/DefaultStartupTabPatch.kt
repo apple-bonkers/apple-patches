@@ -3,6 +3,7 @@ package app.applepatches.patches.applemusic
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -45,12 +46,16 @@ val defaultStartupTabPatch = bytecodePatch(
         val getterRet = getter.instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
         check(getterRet >= 0) { "Missing return-object in $NAV_MODEL.access\$getDEFAULT_START_TAB\$cp" }
         val retReg = (getter.instructions[getterRet] as OneRegisterInstruction).registerA
-        getter.addInstructions(
+        getter.replaceInstruction(
             getterRet,
+            "invoke-static/range {v$retReg .. v$retReg}, $STARTUP_TAB->resolveDefaultTab(Ljava/lang/Enum;)Ljava/lang/Enum;",
+        )
+        getter.addInstructions(
+            getterRet + 1,
             """
-                invoke-static/range {v$retReg .. v$retReg}, $STARTUP_TAB->resolveDefaultTab(Ljava/lang/Enum;)Ljava/lang/Enum;
                 move-result-object v$retReg
                 check-cast v$retReg, $destinationType
+                return-object v$retReg
             """,
         )
 
@@ -87,11 +92,15 @@ val defaultStartupTabPatch = bytecodePatch(
         check(lastSeenReturns.isNotEmpty()) { "Missing return-object in $NAV_MODEL.getLastSeenBottomTabIdentifier" }
         for (idx in lastSeenReturns.asReversed()) {
             val reg = (lastSeen.instructions[idx] as OneRegisterInstruction).registerA
-            lastSeen.addInstructions(
+            lastSeen.replaceInstruction(
                 idx,
+                "invoke-static/range {v$reg .. v$reg}, $STARTUP_TAB->resolveLastSeenIdentifier(Ljava/lang/String;)Ljava/lang/String;",
+            )
+            lastSeen.addInstructions(
+                idx + 1,
                 """
-                    invoke-static/range {v$reg .. v$reg}, $STARTUP_TAB->resolveLastSeenIdentifier(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$reg
+                    return-object v$reg
                 """,
             )
         }
