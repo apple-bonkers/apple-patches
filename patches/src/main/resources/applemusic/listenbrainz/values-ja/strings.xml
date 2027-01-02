@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applepatches_listenbrainz_enable">ListenBrainz にスクロブル</string>
+    <string name="applepatches_listenbrainz_enable_summary">再生した曲を自動的に送信</string>
+    <string name="applepatches_listenbrainz_now_playing">再生中ステータスを送信</string>
+    <string name="applepatches_listenbrainz_account">アカウント</string>
+    <string name="applepatches_listenbrainz_token_title">ユーザートークン</string>
+    <string name="applepatches_listenbrainz_token_missing">未設定 — タップしてトークンを貼り付け</string>
+    <string name="applepatches_listenbrainz_token_hint">ListenBrainz のユーザートークンを貼り付け</string>
+    <string name="applepatches_listenbrainz_test_connection">接続テスト</string>
+    <string name="applepatches_listenbrainz_testing">接続を確認中…</string>
+    <string name="applepatches_listenbrainz_connected">接続済み</string>
+    <string name="applepatches_listenbrainz_connection_failed">接続に失敗しました</string>
+    <string name="applepatches_listenbrainz_get_token">ユーザートークンを取得</string>
+    <string name="applepatches_listenbrainz_server_url">サーバー URL</string>
+    <string name="applepatches_listenbrainz_status">ステータス</string>
+    <string name="applepatches_listenbrainz_idle">まだスクロブルはありません</string>
+    <string name="applepatches_listenbrainz_scrobble_count">送信済み</string>
+    <string name="applepatches_listenbrainz_queued">待機中</string>
+</resources>
