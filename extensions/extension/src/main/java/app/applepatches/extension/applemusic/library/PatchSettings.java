@@ -22,8 +22,11 @@ import app.applepatches.extension.applemusic.glass.GlassSettings;
 import app.applepatches.extension.applemusic.immersive.ImmersiveSettings;
 import app.applepatches.extension.applemusic.lyrics.LrclibController;
 import app.applepatches.extension.applemusic.lyrics.LyricsFeatures;
+import app.applepatches.extension.applemusic.menus.StartupTabController;
 import app.applepatches.extension.applemusic.playback.AudioDucking;
 import app.applepatches.extension.applemusic.playback.BackgroundPlayback;
+import app.applepatches.extension.applemusic.playback.SleepTimerSettings;
+import app.applepatches.extension.applemusic.playback.VolumeFadeSettings;
 import app.applepatches.extension.applemusic.quality.AudioQualityFeatures;
 import app.applepatches.extension.applemusic.quality.BinauralSettings;
 import app.applepatches.extension.applemusic.quality.EightDAudioSettings;
@@ -51,6 +54,7 @@ public final class PatchSettings {
     // Each selected patch enables its own entry. Its resources may otherwise be absent.
     static boolean customFont() { return false; }
     static boolean navigation() { return false; }
+    static boolean startupTab() { return false; }
     static boolean liquidGlass() { return false; }
     static boolean minimizeBottomBar() { return false; }
     static boolean tempoKey() { return false; }
@@ -60,6 +64,8 @@ public final class PatchSettings {
     static boolean sing() { return false; }
     static boolean backgroundPlayback() { return false; }
     static boolean disableAudioDucking() { return false; }
+    static boolean sleepTimer() { return false; }
+    static boolean volumeFade() { return false; }
     static boolean libraryTools() { return false; }
     static boolean metadataRepair() { return false; }
     static boolean unavailableRepair() { return false; }
@@ -107,7 +113,7 @@ public final class PatchSettings {
     }
 
     private static boolean hasAppearance(Context context) {
-        return customFont() || navigation() || hasGlass() || hasBottomBarMinimizer(context)
+        return customFont() || navigation() || startupTab() || hasGlass() || hasBottomBarMinimizer(context)
                 || immersive() || nowPlayingGestures() || tempoKey();
     }
 
@@ -133,7 +139,8 @@ public final class PatchSettings {
         return autoMix() || BinauralSettings.available() || SpatialSettings.available()
                 || EightDAudioSettings.available()
                 || SpeedPitchSettings.available() || SilenceTrimmerSettings.available()
-                || sing() || backgroundPlayback() || disableAudioDucking();
+                || sing() || backgroundPlayback() || disableAudioDucking()
+                || sleepTimer() || volumeFade();
     }
 
     private static boolean hasLibrary() {
@@ -259,6 +266,26 @@ public final class PatchSettings {
                             checked -> AudioDucking.setEnabled(activity, checked));
                     ((View) control.getParent()).setPadding(0, dp(10), 0, dp(10));
                 }
+                if (sleepTimer()) {
+                    separateRows(audio);
+                    addActionRow(audio, SleepTimerSettings.title(activity), SleepTimerSettings.summary(activity),
+                            () -> SleepTimerSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
+                if (volumeFade()) {
+                    separateRows(audio);
+                    addActionRow(audio, VolumeFadeSettings.title(activity), VolumeFadeSettings.summary(activity),
+                            () -> VolumeFadeSettings.open(activity, () -> {
+                                if (dialog.isShowing()) {
+                                    dialog.dismiss();
+                                    new Page(activity, lyricsTitle, licenses);
+                                }
+                            }));
+                }
             }
             if (hasLibrary()) {
                 LinearLayout library = section("library");
@@ -323,6 +350,10 @@ public final class PatchSettings {
             if (customFont()) entry(group, FontController.settingsTitle(activity),
                     () -> FontController.openSettings(activity));
             if (navigation()) entry(group, MenuSettings.title(activity), () -> MenuSettings.open(activity, refresh));
+            if (startupTab()) {
+                separateRows(group);
+                StartupTabController.addSettingsRow(this, group, refresh);
+            }
             if (hasGlass()) entry(group, label(activity, "glass"), () -> new GlassSettings(activity));
             if (hasBottomBarMinimizer(activity)) {
                 SharedPreferences preferences = appearancePreferences(activity);

@@ -22,8 +22,12 @@ environment setup and authoritative upstream links.
   `fix:` trigger releases on the release branches (`dev` prereleases and
   `main` stable releases) and appear in the generated release notes; `chore:`
   does not. Always use `feat:` or `fix:` when adding or porting features and
-  bug fixes so a new `dev` build is released. Always commit and push together
-  to the active branch (e.g. `git push origin dev`).
+  bug fixes so a new `dev` build is released. For app-specific patch changes,
+  include the `Compatibility.name` as the conventional commit scope (e.g.
+  `feat(Apple Music): ...`, `fix(Amazon Shopping): ...`) so `semantic-release`
+  emits `**App Name:**` entries and Morphe Manager shows **"New patches"**
+  badges on matching app cards. Always commit and push together to the active
+  branch (e.g. `git push origin dev`).
 - When porting upstream features/fixes, use `app.applepatches` for namespaces
   and `applepatches` for resource/prefs/native prefixes.
 - Stable releases merge `dev` into `main` with a merge commit. Do not squash

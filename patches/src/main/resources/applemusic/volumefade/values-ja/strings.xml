@@ -1,0 +1,15 @@
+<resources>
+    <string name="applepatches_fade_title">音量フェード</string>
+    <string name="applepatches_fade_back">戻る</string>
+    <string name="applepatches_fade_off">オフ</string>
+    <string name="applepatches_fade_enabled">音量フェードを有効にする</string>
+    <string name="applepatches_fade_summary_active">%1$d ms で滑らかに変化</string>
+    <string name="applepatches_fade_duration">フェード時間</string>
+    <string name="applepatches_fade_options">動作</string>
+    <string name="applepatches_fade_on_pause">一時停止時にフェードアウト</string>
+    <string name="applepatches_fade_on_pause_summary">一時停止する前に音量を滑らかに下げます。</string>
+    <string name="applepatches_fade_on_resume">再開時にフェードイン</string>
+    <string name="applepatches_fade_on_resume_summary">再生を再開するときに音量を滑らかに戻します。</string>
+    <string name="applepatches_fade_on_seek">シーク時にフェード</string>
+    <string name="applepatches_fade_on_seek_summary">シーク時に一瞬音量を下げてから戻します。</string>
+</resources>

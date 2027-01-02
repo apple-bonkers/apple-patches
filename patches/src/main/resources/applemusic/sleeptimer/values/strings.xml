@@ -1,0 +1,15 @@
+<resources>
+    <string name="applepatches_sleep_title">Sleep timer</string>
+    <string name="applepatches_sleep_back">Back</string>
+    <string name="applepatches_sleep_off">Off</string>
+    <string name="applepatches_sleep_end_of_track">End of current track</string>
+    <string name="applepatches_sleep_summary_track">Stops after current track</string>
+    <string name="applepatches_sleep_summary_remaining">%1$s remaining</string>
+    <string name="applepatches_sleep_presets">Timer</string>
+    <string name="applepatches_sleep_minutes">%1$d minutes</string>
+    <string name="applepatches_sleep_custom">Custom duration</string>
+    <string name="applepatches_sleep_start_custom">Start %1$d min timer</string>
+    <string name="applepatches_sleep_fade_out">Fade out before pausing</string>
+    <string name="applepatches_sleep_fade_out_summary">Gradually lowers volume during the final 15 seconds.</string>
+    <string name="applepatches_sleep_cancel">Cancel timer</string>
+</resources>

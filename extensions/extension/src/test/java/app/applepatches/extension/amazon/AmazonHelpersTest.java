@@ -43,4 +43,50 @@ public class AmazonHelpersTest {
         assertFalse(AmazonAdBlock.isBlockedHost("www.amazon.com"));
         assertFalse(AmazonAdBlock.isBlockedHost("m.media-amazon.com"));
     }
+
+    @Test
+    public void linkCleanerShortensProductUrlsAndStripsTrackingParams() {
+        assertEquals(
+                "https://www.amazon.com/dp/B08N5WRWNW",
+                AmazonLinkCleaner.cleanUrl("https://www.amazon.com/Apple-MacBook-13-inch/dp/B08N5WRWNW/ref=sr_1_1?tag=abc-20&qid=123&pd_rd_w=xyz")
+        );
+        assertEquals(
+                "https://www.amazon.co.uk/dp/B08N5WRWNW",
+                AmazonLinkCleaner.cleanUrl("https://www.amazon.co.uk/gp/aw/d/b08n5wrwnw?ref_=cm_sw_r_cp_ud_dp&social_share=cm_sw_r")
+        );
+        assertEquals(
+                "https://www.amazon.com/s?k=headphones",
+                AmazonLinkCleaner.cleanUrl("https://www.amazon.com/s?k=headphones&crid=ABC&sprefix=head&ref=nb_sb_noss&tag=foo")
+        );
+        assertEquals(
+                "Check this out: https://www.amazon.com/dp/B08N5WRWNW",
+                AmazonLinkCleaner.cleanUrlsInText("Check this out: https://www.amazon.com/dp/B08N5WRWNW?tag=foo&ref=bar")
+        );
+        assertEquals(
+                "https://example.com/item?ref=keep",
+                AmazonLinkCleaner.cleanUrl("https://example.com/item?ref=keep")
+        );
+    }
+
+    @Test
+    public void externalBrowserSkipsAmazonAndAuthOrPaymentFlows() {
+        assertTrue(AmazonExternalBrowser.shouldOpenExternal("https://example.org/review"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://www.amazon.com/dp/B08N5WRWNW"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://amzn.to/3abc123"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://www.amazon.co.uk/gp/cart"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://accounts.google.com/o/oauth2/auth"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://www.paypal.com/checkoutnow"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("https://example.com/captcha-check"));
+        assertFalse(AmazonExternalBrowser.shouldOpenExternal("amazon://open"));
+    }
+
+    @Test
+    public void telemetryBlockMatchesMetricsHostsOnly() {
+        assertTrue(AmazonTelemetryBlock.isBlockedHost("api.mshop.bdtelemetry.amazon"));
+        assertTrue(AmazonTelemetryBlock.isBlockedHost("device-metrics-us-2.amazon.com"));
+        assertTrue(AmazonTelemetryBlock.isBlockedHost("www.google-analytics.com"));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost("www.amazon.com"));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost("completion.amazon.com"));
+        assertFalse(AmazonTelemetryBlock.isBlockedHost("m.media-amazon.com"));
+    }
 }

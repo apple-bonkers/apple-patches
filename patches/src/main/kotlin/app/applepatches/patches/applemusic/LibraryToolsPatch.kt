@@ -57,7 +57,6 @@ val libraryToolsPatch = bytecodePatch(
         val versionName = packageMetadata.versionName
         val (menu, state) = when {
             versionName == APPLE_MUSIC_710 -> "Lpm0;" to LibraryComposeMenuState("Lpn0;", "Lwce;", "Lm94;")
-            versionName == APPLE_MUSIC_710_BETA -> "Lmm0;" to LibraryComposeMenuState("Lmn0;", "Lsce;", "Ly84;")
             uses701LibraryBindings(versionName) -> "LBa/T;" to LibraryComposeMenuState(
                 "LBa/C;", "Lz0/t0;", if (uses702ComposeComposer(versionName)) "Lz0/n;" else "Lz0/m;",
             )

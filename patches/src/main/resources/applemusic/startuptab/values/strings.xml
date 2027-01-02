@@ -1,0 +1,5 @@
+<resources>
+    <string name="applepatches_startup_title">Default startup tab</string>
+    <string name="applepatches_startup_default">Default (Apple Music)</string>
+    <string name="applepatches_startup_hint">Choose which tab opens when launching Apple Music. Restart the app for changes to take effect.</string>
+</resources>

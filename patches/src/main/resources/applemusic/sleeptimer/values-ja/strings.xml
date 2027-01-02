@@ -1,0 +1,15 @@
+<resources>
+    <string name="applepatches_sleep_title">スリープタイマー</string>
+    <string name="applepatches_sleep_back">戻る</string>
+    <string name="applepatches_sleep_off">オフ</string>
+    <string name="applepatches_sleep_end_of_track">現在の曲の終了時</string>
+    <string name="applepatches_sleep_summary_track">現在の曲が終わると停止します</string>
+    <string name="applepatches_sleep_summary_remaining">残り %1$s</string>
+    <string name="applepatches_sleep_presets">タイマー</string>
+    <string name="applepatches_sleep_minutes">%1$d 分</string>
+    <string name="applepatches_sleep_custom">カスタム時間</string>
+    <string name="applepatches_sleep_start_custom">%1$d 分のタイマーを開始</string>
+    <string name="applepatches_sleep_fade_out">一時停止前にフェードアウト</string>
+    <string name="applepatches_sleep_fade_out_summary">最後の 15 秒間で徐々に音量を下げます。</string>
+    <string name="applepatches_sleep_cancel">タイマーをキャンセル</string>
+</resources>

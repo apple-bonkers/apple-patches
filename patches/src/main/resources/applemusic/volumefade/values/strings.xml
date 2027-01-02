@@ -1,0 +1,15 @@
+<resources>
+    <string name="applepatches_fade_title">Volume fade</string>
+    <string name="applepatches_fade_back">Back</string>
+    <string name="applepatches_fade_off">Off</string>
+    <string name="applepatches_fade_enabled">Enable volume fade</string>
+    <string name="applepatches_fade_summary_active">%1$d ms smooth ramp</string>
+    <string name="applepatches_fade_duration">Fade duration</string>
+    <string name="applepatches_fade_options">Transitions</string>
+    <string name="applepatches_fade_on_pause">Fade out on pause</string>
+    <string name="applepatches_fade_on_pause_summary">Softly ramps volume down before pausing playback.</string>
+    <string name="applepatches_fade_on_resume">Fade in on resume</string>
+    <string name="applepatches_fade_on_resume_summary">Softly ramps volume back up when resuming playback.</string>
+    <string name="applepatches_fade_on_seek">Fade on seek</string>
+    <string name="applepatches_fade_on_seek_summary">Briefly dips and restores volume when scrubbing or seeking.</string>
+</resources>

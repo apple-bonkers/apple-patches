@@ -11,7 +11,6 @@ private const val APPLE_MUSIC_701 = "7.0.1"
 private const val APPLE_MUSIC_702 = "7.0.2"
 private const val APPLE_MUSIC_703 = "7.0.3"
 
-internal const val APPLE_MUSIC_710_BETA = "7.1.0-beta"
 internal const val APPLE_MUSIC_710 = "7.1.0"
 
 internal fun uses701LibraryBindings(versionName: String?) =
@@ -26,7 +25,6 @@ internal val appleMusic710Compatibility = Compatibility(
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFA243C,
     targets = listOf(
-        AppTarget(version = APPLE_MUSIC_710_BETA, versionCode = 1629),
         AppTarget(version = APPLE_MUSIC_710, versionCode = 1635),
     ),
 )
@@ -55,7 +53,6 @@ internal val appleMusicLibraryBindings = bytecodePatch {
         val version = packageMetadata.versionName
         when {
             version == APPLE_MUSIC_710 -> LibraryBinding.method.replaceInstruction(0, "return-object p3")
-            version == APPLE_MUSIC_710_BETA -> LibraryBinding.method.replaceInstruction(0, "return-object p2")
             uses701LibraryBindings(version) -> LibraryBinding.method.replaceInstruction(0, "return-object p1")
         }
     }
