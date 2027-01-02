@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T02:44:56",
-  "description": "## [1.18.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.2...v1.18.0-dev.3) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* keep bottom tab indicator line working on Browse after hiding Rufus ([e0e49d2](https://github.com/apple-bonkers/apple-patches/commit/e0e49d2233dae3f7af32558d26bd0c9d5cfc2b44))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.3/patches-1.18.0-dev.3.mpp",
+  "created_at": "2027-01-02T09:16:42",
+  "description": "## [1.18.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.3...v1.18.0-dev.4) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* improve Amazon dark mode theme and remove price history patch ([3e62d9e](https://github.com/apple-bonkers/apple-patches/commit/3e62d9e2b7589d42381878057322394be6678dd3))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.4/patches-1.18.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.18.0-dev.3"
+  "version": "1.18.0-dev.4"
 }

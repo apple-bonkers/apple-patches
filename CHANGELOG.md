@@ -1,3 +1,9 @@
+## [1.18.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.3...v1.18.0-dev.4) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* improve Amazon dark mode theme and remove price history patch ([3e62d9e](https://github.com/apple-bonkers/apple-patches/commit/3e62d9e2b7589d42381878057322394be6678dd3))
+
 ## [1.18.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.2...v1.18.0-dev.3) (2027-01-02)
 
 ### 🐛 Bug Fixes

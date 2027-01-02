@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.18.0-dev.3](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.18.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;61 patches total
+> **[v1.18.0-dev.4](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.18.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
 <details open>
 <summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;56 patches</summary>
 <br>
@@ -111,7 +111,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 </details>
 
 <details open>
-<summary>📦 Amazon Shopping&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Amazon Shopping&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **Package name:** `com.amazon.mShop.android.shopping`
@@ -123,10 +123,9 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Dark mode](#dark-mode) | Forces Amazon Shopping's built-in dark mode experience and enables WebView algorithmic darkening. |  |
+| [Dark mode](#dark-mode) | Forces Amazon Shopping's built-in dark mode experience and applies a custom dark WebView theme that preserves product images and icons. |  |
 | [Disable screenshot detection](#disable-screenshot-detection) | Disables Amazon Shopping's screenshot share-sheet detection and screen capture blocking. |  |
 | [Hide Alexa AI / Rufus tab](#hide-alexa-ai-rufus-tab) | Removes the Rufus / Alexa AI tab from the bottom navigation bar. |  |
-| [Price history chart](#price-history-chart) | Adds a floating Price History button on Amazon product pages showing an embedded CamelCamelCamel price chart with 1M/3M/6M/1Y/All views and Keepa link. |  |
 | [Remove ads](#remove-ads) | Blocks Amazon ad/tracking requests and hides sponsored results in product and search pages. |  |
 
 </details>
