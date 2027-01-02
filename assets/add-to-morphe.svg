@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="44" viewBox="0 0 212 44" role="img" aria-label="Add to Morphe">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B66B3"/>
+      <stop offset="50%" stop-color="#4585A6"/>
+      <stop offset="100%" stop-color="#53A3A8"/>
+    </linearGradient>
+  </defs>
+  <rect width="212" height="44" rx="14" ry="14" fill="url(#bg)"/>
+  <g stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round">
+    <line x1="34" y1="15.5" x2="34" y2="28.5"/>
+    <line x1="27.5" y1="22" x2="40.5" y2="22"/>
+  </g>
+  <text x="53" y="27.5" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.2">Add to Morphe</text>
+</svg>

@@ -23,8 +23,14 @@
 
 ## Using the patches
 
-Add this source in Morphe Manager:
-<https://github.com/apple-bonkers/morphe-patches>.
+<p>
+  <a href="https://morphe.software/add-source?github=apple-bonkers/apple-patches&amp;name=Apple%20Patches">
+    <img src="assets/add-to-morphe.svg" alt="Add to Morphe" height="40">
+  </a>
+</p>
+
+Or add this source manually in Morphe Manager:
+<https://github.com/apple-bonkers/apple-patches>.
 
 Enable pre-releases for development builds from `dev`.
 
