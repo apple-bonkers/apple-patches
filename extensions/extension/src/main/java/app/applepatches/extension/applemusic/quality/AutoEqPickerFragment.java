@@ -80,10 +80,12 @@ public final class AutoEqPickerFragment extends Fragment {
                 return;
             }
             String fileName = queryFileName(act, uri);
-            EqualizerController.saveProfile(act, route, parsed);
+            String profileName = stripExtension(fileName);
+            EqualizerController.saveNamedProfile(act, profileName, parsed);
+            EqualizerController.saveProfile(act, route, parsed, profileName);
             EqualizerController.setEnabled(act, true);
             Toast.makeText(act, str(act, "import_autoeq_file_ok", fileName), Toast.LENGTH_SHORT).show();
-            if (cb != null) cb.onProfileImported(route, parsed, fileName);
+            if (cb != null) cb.onProfileImported(route, parsed, profileName);
         } catch (IOException | RuntimeException e) {
             Log.w(LOG_TAG, "Failed importing AutoEq file", e);
             Toast.makeText(act, str(act, "import_autoeq_file_error"), Toast.LENGTH_LONG).show();
@@ -119,6 +121,16 @@ public final class AutoEqPickerFragment extends Fragment {
         }
         String last = uri.getLastPathSegment();
         return last != null && !last.trim().isEmpty() ? last.trim() : "AutoEq.txt";
+    }
+
+    private static String stripExtension(String name) {
+        if (name == null) return "AutoEq";
+        String trimmed = name.trim();
+        int dot = trimmed.lastIndexOf('.');
+        if (dot > 0 && dot >= trimmed.length() - 5) {
+            trimmed = trimmed.substring(0, dot).trim();
+        }
+        return trimmed.isEmpty() ? "AutoEq" : trimmed;
     }
 
     private static String str(Activity activity, String key, Object... args) {

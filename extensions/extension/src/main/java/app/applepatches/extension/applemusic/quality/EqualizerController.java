@@ -5,7 +5,13 @@ import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import android.media.AudioTrack;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.WeakHashMap;
 
 /**
@@ -19,6 +25,18 @@ public final class EqualizerController {
 
     private static final String PREFS_NAME = "applepatches_equalizer";
     private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_SAVED_PROFILES = "saved_profiles";
+    private static final int MAX_SAVED_PROFILES = 64;
+
+    public static final class SavedProfile {
+        public final String name;
+        public final EqualizerDsp.Profile profile;
+
+        public SavedProfile(String name, EqualizerDsp.Profile profile) {
+            this.name = name;
+            this.profile = profile;
+        }
+    }
 
     private static volatile Context appContext;
     private static volatile boolean enabledCached = false;
@@ -135,6 +153,153 @@ public final class EqualizerController {
             ed.putFloat(p + "q" + i, profile.qs[i]);
         }
         ed.apply();
+    }
+
+    public static void saveProfile(Context context, int route, EqualizerDsp.Profile profile, String savedName) {
+        saveProfile(context, route, profile);
+        setActiveSavedName(context, route, savedName);
+    }
+
+    public static String getActiveSavedName(Context context, int route) {
+        if (context == null) return null;
+        int r = clampRoute(route);
+        String name = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString("r" + r + "_saved_name", null);
+        return (name == null || name.trim().isEmpty()) ? null : name.trim();
+    }
+
+    public static void setActiveSavedName(Context context, int route, String name) {
+        if (context == null) return;
+        int r = clampRoute(route);
+        SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+        String trimmed = name != null ? name.trim() : null;
+        if (trimmed == null || trimmed.isEmpty()) {
+            ed.remove("r" + r + "_saved_name");
+        } else {
+            ed.putString("r" + r + "_saved_name", trimmed);
+        }
+        ed.apply();
+    }
+
+    public static List<SavedProfile> loadSavedProfiles(Context context) {
+        List<SavedProfile> result = new ArrayList<>();
+        if (context == null) return result;
+        String raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_SAVED_PROFILES, null);
+        if (raw == null || raw.isEmpty()) return result;
+        try {
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject obj = array.optJSONObject(i);
+                if (obj == null) continue;
+                String name = obj.optString("name", "").trim();
+                if (name.isEmpty()) continue;
+                int preset = obj.optInt("preset", EqualizerDsp.PRESET_AUTO_EQ);
+                float preamp = (float) obj.optDouble("preamp", 0.0);
+                float bass = (float) obj.optDouble("bass", 0.0);
+                float treble = (float) obj.optDouble("treble", 0.0);
+                float[] freqs = readFloatArray(obj.optJSONArray("freqs"), AutoEqParser.STANDARD_FREQS);
+                float[] gains = readFloatArray(obj.optJSONArray("gains"), new float[EqualizerDsp.BAND_COUNT]);
+                float[] defaultQs = new float[EqualizerDsp.BAND_COUNT];
+                java.util.Arrays.fill(defaultQs, EqualizerDsp.DEFAULT_BAND_Q);
+                float[] qs = readFloatArray(obj.optJSONArray("qs"), defaultQs);
+                result.add(new SavedProfile(name,
+                        new EqualizerDsp.Profile(preset, preamp, bass, treble, freqs, gains, qs)));
+            }
+        } catch (JSONException ignored) {
+        }
+        return result;
+    }
+
+    public static void saveNamedProfile(Context context, String name, EqualizerDsp.Profile profile) {
+        if (context == null || profile == null || name == null) return;
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) return;
+        List<SavedProfile> list = loadSavedProfiles(context);
+        int existing = -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).name.equalsIgnoreCase(trimmed)) {
+                existing = i;
+                break;
+            }
+        }
+        SavedProfile entry = new SavedProfile(trimmed, profile);
+        if (existing >= 0) {
+            list.set(existing, entry);
+        } else {
+            if (list.size() >= MAX_SAVED_PROFILES) {
+                list.remove(0);
+            }
+            list.add(entry);
+        }
+        persistSavedProfiles(context, list);
+    }
+
+    public static boolean deleteSavedProfile(Context context, String name) {
+        if (context == null || name == null) return false;
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) return false;
+        List<SavedProfile> list = loadSavedProfiles(context);
+        boolean removed = false;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).name.equalsIgnoreCase(trimmed)) {
+                list.remove(i);
+                removed = true;
+            }
+        }
+        if (removed) {
+            persistSavedProfiles(context, list);
+            for (int r = 0; r < 3; r++) {
+                String active = getActiveSavedName(context, r);
+                if (active != null && active.equalsIgnoreCase(trimmed)) {
+                    setActiveSavedName(context, r, null);
+                }
+            }
+        }
+        return removed;
+    }
+
+    private static void persistSavedProfiles(Context context, List<SavedProfile> list) {
+        JSONArray array = new JSONArray();
+        for (SavedProfile entry : list) {
+            try {
+                JSONObject obj = new JSONObject();
+                obj.put("name", entry.name);
+                obj.put("preset", entry.profile.preset);
+                obj.put("preamp", (double) entry.profile.preampDb);
+                obj.put("bass", (double) entry.profile.bassShelfDb);
+                obj.put("treble", (double) entry.profile.trebleShelfDb);
+                obj.put("freqs", toJsonArray(entry.profile.freqs));
+                obj.put("gains", toJsonArray(entry.profile.gainsDb));
+                obj.put("qs", toJsonArray(entry.profile.qs));
+                array.put(obj);
+            } catch (JSONException ignored) {
+            }
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_SAVED_PROFILES, array.toString()).apply();
+    }
+
+    private static JSONArray toJsonArray(float[] values) throws JSONException {
+        JSONArray arr = new JSONArray();
+        for (float v : values) {
+            arr.put(Float.isFinite(v) ? (double) v : 0.0);
+        }
+        return arr;
+    }
+
+    private static float[] readFloatArray(JSONArray arr, float[] fallback) {
+        float[] out = new float[EqualizerDsp.BAND_COUNT];
+        for (int i = 0; i < out.length; i++) {
+            float def = i < fallback.length ? fallback[i] : 0f;
+            if (arr != null && i < arr.length()) {
+                double v = arr.optDouble(i, def);
+                out[i] = Double.isFinite(v) ? (float) v : def;
+            } else {
+                out[i] = def;
+            }
+        }
+        return out;
     }
 
     static boolean isBypassedForBitPerfect(Context context) {

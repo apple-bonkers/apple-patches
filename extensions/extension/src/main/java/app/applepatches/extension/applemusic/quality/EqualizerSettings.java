@@ -45,7 +45,7 @@ public final class EqualizerSettings {
     public static String summary(Activity activity) {
         if (!EqualizerController.isEnabled()) return str(activity, "off");
         int route = EqualizerController.detectCurrentRoute();
-        return presetName(activity, EqualizerController.getProfile(route).preset)
+        return activePresetLabel(activity, route, EqualizerController.getProfile(route).preset)
                 + " · " + routeName(activity, route);
     }
 
@@ -56,7 +56,12 @@ public final class EqualizerSettings {
         }
         int route = EqualizerController.detectCurrentRoute();
         EqualizerDsp.Profile p = EqualizerController.getProfile(route);
-        return str(activity, "status_active", presetName(activity, p.preset), routeName(activity, route));
+        return str(activity, "status_active", activePresetLabel(activity, route, p.preset), routeName(activity, route));
+    }
+
+    private static String activePresetLabel(Activity activity, int route, int preset) {
+        String savedName = EqualizerController.getActiveSavedName(activity, route);
+        return savedName != null ? savedName : presetName(activity, preset);
     }
 
     static String formatSheetStatus(Activity activity) {
@@ -254,10 +259,21 @@ public final class EqualizerSettings {
             }
             body.addView(routes, cardParams());
 
-            // Actions (Preset picker, AutoEq database/import, Reset)
+            // Actions (Preset picker, AutoEq database/import, Saved profiles, Reset)
             body.addView(sectionHeader(str(activity, "section_presets")));
             LinearLayout actions = card();
-            addActionRow(actions, str(activity, "preset"), presetName(activity, draft.preset), this::openPresetPicker);
+            addActionRow(actions, str(activity, "preset"),
+                    activePresetLabel(activity, editingRoute, draft.preset), this::openPresetPicker);
+            actions.addView(separator(), sepParams());
+            addActionRow(actions, str(activity, "save_profile"),
+                    str(activity, "save_profile_desc"), this::openSaveProfileDialog);
+            List<EqualizerController.SavedProfile> saved = EqualizerController.loadSavedProfiles(activity);
+            if (!saved.isEmpty()) {
+                actions.addView(separator(), sepParams());
+                addActionRow(actions, str(activity, "manage_saved_profiles"),
+                        str(activity, "manage_saved_profiles_count", saved.size()),
+                        this::openManageSavedProfilesDialog);
+            }
             actions.addView(separator(), sepParams());
             addActionRow(actions, str(activity, "browse_autoeq"), str(activity, "browse_autoeq_desc"), this::openAutoEqBrowser);
             actions.addView(separator(), sepParams());
@@ -267,7 +283,7 @@ public final class EqualizerSettings {
             actions.addView(separator(), sepParams());
             addActionRow(actions, str(activity, "reset"), null, () -> {
                 draft = EqualizerDsp.Profile.flat();
-                EqualizerController.saveProfile(activity, editingRoute, draft);
+                EqualizerController.saveProfile(activity, editingRoute, draft, null);
                 render();
             });
             body.addView(actions, cardParams());
@@ -316,17 +332,101 @@ public final class EqualizerSettings {
                     EqualizerDsp.PRESET_LATE_NIGHT,
                     EqualizerDsp.PRESET_TREBLE_BOOST
             };
-            String[] labels = new String[ids.length];
-            int checked = 0;
+            List<EqualizerController.SavedProfile> saved = EqualizerController.loadSavedProfiles(activity);
+            String activeSaved = EqualizerController.getActiveSavedName(activity, editingRoute);
+
+            String[] labels = new String[ids.length + saved.size()];
+            int checked = -1;
             for (int i = 0; i < ids.length; i++) {
                 labels[i] = presetName(activity, ids[i]);
-                if (ids[i] == draft.preset) checked = i;
+                if (activeSaved == null && ids[i] == draft.preset) checked = i;
+            }
+            for (int i = 0; i < saved.size(); i++) {
+                EqualizerController.SavedProfile sp = saved.get(i);
+                labels[ids.length + i] = sp.name;
+                if (activeSaved != null && activeSaved.equalsIgnoreCase(sp.name)) {
+                    checked = ids.length + i;
+                }
             }
             new SettingsDialog(activity, str(activity, "preset"))
                     .setSingleChoiceItems(labels, checked, true, which -> {
-                        draft = EqualizerDsp.Profile.forPreset(ids[which]);
-                        EqualizerController.saveProfile(activity, editingRoute, draft);
+                        if (which < ids.length) {
+                            draft = EqualizerDsp.Profile.forPreset(ids[which]);
+                            EqualizerController.saveProfile(activity, editingRoute, draft, null);
+                        } else {
+                            EqualizerController.SavedProfile chosen = saved.get(which - ids.length);
+                            draft = chosen.profile;
+                            EqualizerController.saveProfile(activity, editingRoute, draft, chosen.name);
+                        }
                         render();
+                    })
+                    .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
+                    .show();
+        }
+
+        private void openSaveProfileDialog() {
+            SettingsDialog modal = new SettingsDialog(activity, str(activity, "save_profile"));
+
+            LinearLayout container = new LinearLayout(activity);
+            container.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(16);
+            container.setPadding(pad, dp(12), pad, dp(14));
+
+            EditText input = new EditText(activity);
+            input.setSingleLine(true);
+            input.setHint(str(activity, "save_profile_hint"));
+            String current = EqualizerController.getActiveSavedName(activity, editingRoute);
+            if (current != null) {
+                input.setText(current);
+                input.setSelection(current.length());
+            }
+            input.setTextColor(modal.primary);
+            input.setHintTextColor(modal.secondary);
+            input.setTextSize(15f);
+            input.setBackground(modal.roundedField());
+            input.setPadding(dp(14), dp(10), dp(14), dp(10));
+            container.addView(input, new LinearLayout.LayoutParams(-1, -2));
+
+            modal.setBody(container)
+                    .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
+                    .addActionButton(activity.getString(android.R.string.ok), true, true, () -> {
+                        String name = input.getText().toString().trim();
+                        if (name.isEmpty()) {
+                            Toast.makeText(activity, str(activity, "save_profile_empty"), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        EqualizerController.saveNamedProfile(activity, name, draft);
+                        EqualizerController.setActiveSavedName(activity, editingRoute, name);
+                        Toast.makeText(activity, str(activity, "save_profile_ok", name), Toast.LENGTH_SHORT).show();
+                        render();
+                    })
+                    .show();
+        }
+
+        private void openManageSavedProfilesDialog() {
+            List<EqualizerController.SavedProfile> saved = EqualizerController.loadSavedProfiles(activity);
+            if (saved.isEmpty()) return;
+            String[] labels = new String[saved.size()];
+            for (int i = 0; i < saved.size(); i++) {
+                labels[i] = saved.get(i).name;
+            }
+            new SettingsDialog(activity, str(activity, "manage_saved_profiles"))
+                    .setSingleChoiceItems(labels, -1, true, which -> {
+                        EqualizerController.SavedProfile target = saved.get(which);
+                        new SettingsDialog(activity, target.name)
+                                .addActionButton(str(activity, "delete_profile"), false, true, () -> {
+                                    EqualizerController.deleteSavedProfile(activity, target.name);
+                                    Toast.makeText(activity, str(activity, "delete_profile_ok", target.name), Toast.LENGTH_SHORT).show();
+                                    render();
+                                })
+                                .addSpacer()
+                                .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
+                                .addActionButton(str(activity, "apply_profile"), true, true, () -> {
+                                    draft = target.profile;
+                                    EqualizerController.saveProfile(activity, editingRoute, draft, target.name);
+                                    render();
+                                })
+                                .show();
                     })
                     .addActionButton(activity.getString(android.R.string.cancel), false, true, null)
                     .show();
@@ -456,7 +556,8 @@ public final class EqualizerSettings {
                     @Override
                     public void onLoaded(AutoEqDatabase.Entry e, EqualizerDsp.Profile profile) {
                         downloading[0] = false;
-                        EqualizerController.saveProfile(activity, targetRoute, profile);
+                        EqualizerController.saveNamedProfile(activity, e.name, profile);
+                        EqualizerController.saveProfile(activity, targetRoute, profile, e.name);
                         EqualizerController.setEnabled(activity, true);
                         if (targetRoute == editingRoute) {
                             draft = profile;
@@ -529,7 +630,7 @@ public final class EqualizerSettings {
                             return;
                         }
                         draft = parsed;
-                        EqualizerController.saveProfile(activity, editingRoute, draft);
+                        EqualizerController.saveProfile(activity, editingRoute, draft, null);
                         EqualizerController.setEnabled(activity, true);
                         Toast.makeText(activity, str(activity, "import_autoeq_ok"), Toast.LENGTH_SHORT).show();
                         render();
