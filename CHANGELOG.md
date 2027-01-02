@@ -1,3 +1,9 @@
+## [1.20.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0...v1.20.0-dev.1) (2027-01-02)
+
+### ✨ New Features
+
+* **Apple Music:** allow saving AutoEq profiles to preset menu ([6fb4bc7](https://github.com/apple-bonkers/apple-patches/commit/6fb4bc7fab1671191d40147bd7089048f82fe438))
+
 ## [1.19.0](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0...v1.19.0) (2027-01-02)
 
 ### ✨ New Features
