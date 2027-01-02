@@ -1406,10 +1406,10 @@ public final class AudioQualityMonitor {
                 UsbDirectAudioEngine.StatusSnapshot direct = UsbDirectAudioEngine.captureStatus(context);
                 if (direct.streamActive && direct.maxSampleRateHz > 0) max = direct.maxSampleRateHz;
             }
-            if (max == 0 && device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+            if (device != null && type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
                 BluetoothCodecProbe codec = probeBluetoothCodecSafely(context, device.getAddress(),
                         String.valueOf(device.getProductName()));
-                if (codec.sampleRateHz > 0) max = codec.sampleRateHz;
+                if (codec.sampleRateHz > max) max = codec.sampleRateHz;
             }
             if (OUTPUT_RATE.compareAndSet(cached, new OutputRate(deviceId, type, max))) return max;
             // A route change or a concurrent probe superseded this measurement.
