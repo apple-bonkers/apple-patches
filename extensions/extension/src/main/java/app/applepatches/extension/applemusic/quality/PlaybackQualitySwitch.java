@@ -139,6 +139,6 @@ public final class PlaybackQualitySwitch {
         return false;
     }
 
-    private static void notifyAudioQualityChanged() {
+    public static void notifyAudioQualityChanged() {
     }
 }

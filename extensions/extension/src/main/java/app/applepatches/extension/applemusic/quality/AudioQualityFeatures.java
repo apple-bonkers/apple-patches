@@ -18,4 +18,21 @@ public final class AudioQualityFeatures {
     public static boolean playbackQualitySwitch() {
         return false;
     }
+
+    public static boolean spatialAudio() {
+        return false;
+    }
+
+    public static boolean silenceTrimmer() {
+        return false;
+    }
+
+    public static boolean preBuffer() {
+        return false;
+    }
+
+    public static boolean eightDAudio() {
+        return false;
+    }
 }
+
