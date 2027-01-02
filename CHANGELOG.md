@@ -1,3 +1,9 @@
+## [1.18.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.2...v1.18.0-dev.3) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* keep bottom tab indicator line working on Browse after hiding Rufus ([e0e49d2](https://github.com/apple-bonkers/apple-patches/commit/e0e49d2233dae3f7af32558d26bd0c9d5cfc2b44))
+
 ## [1.18.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.1...v1.18.0-dev.2) (2027-01-01)
 
 ### ✨ New Features
