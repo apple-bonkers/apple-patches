@@ -1,3 +1,10 @@
+## [1.20.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Amazon Shopping:** fix Round 1 regressions and cut WebView/tab allocations ([2326efa](https://github.com/apple-bonkers/apple-patches/commit/2326efadc595c1117138afe413c345ec2ff1707e))
+* **Apple Music:** cut CPU/GC/memory waste and fix Round 2 safety bugs ([ab9d683](https://github.com/apple-bonkers/apple-patches/commit/ab9d683c6ec6d7d4d5b012fa13f1ae111ec254ee))
+
 ## [1.20.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2027-01-02)
 
 ### 🐛 Bug Fixes
