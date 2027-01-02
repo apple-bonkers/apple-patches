@@ -1,4 +1,5 @@
-package app.applepatches.patches.applemusic.nowplaying
+package app.applepatches.patches.applemusic
+// nowplaying
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -7,10 +8,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.applepatches.patches.applemusic.lyrics.LyricsControlsMethods
-import app.applepatches.patches.applemusic.shared.appleMusicBytecodePatch
-import app.applepatches.patches.applemusic.shared.appleMusicCompatibility
-import app.applepatches.patches.applemusic.shared.appleMusicNowPlayingExtension
-import app.applepatches.patches.applemusic.shared.enableSettingsEntry
+import app.applepatches.patches.applemusic.appleMusicBytecodePatch
+import app.applepatches.patches.applemusic.appleMusicCompatibility
+import app.applepatches.patches.applemusic.appleMusicNowPlayingExtension
+import app.applepatches.patches.applemusic.enableSettingsEntry
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 

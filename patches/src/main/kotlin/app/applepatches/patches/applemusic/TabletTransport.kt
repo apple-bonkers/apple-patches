@@ -1,4 +1,5 @@
-package app.applepatches.patches.applemusic.nowplaying
+package app.applepatches.patches.applemusic
+// nowplaying
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
