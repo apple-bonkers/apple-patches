@@ -165,4 +165,4 @@ also read [AGENTS.md](AGENTS.md) and the repository's development skill.
 Licensed under [GPLv3](LICENSE), with the name restrictions in [NOTICE](NOTICE).
 
 ## Credits
-Huge thanks to Nich87 for adding most of the patches.
+Huge thanks to Nich87 for adding most of the Apple Music patches.
