@@ -76,6 +76,26 @@ val defaultStartupTabPatch = bytecodePatch(
             )
         }
 
+        val lastSeen = navModel.methods.single {
+            it.name == "getLastSeenBottomTabIdentifier" &&
+                it.parameterTypes.isEmpty() &&
+                it.returnType == "Ljava/lang/String;"
+        }
+        val lastSeenReturns = lastSeen.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            .map { it.index }
+        check(lastSeenReturns.isNotEmpty()) { "Missing return-object in $NAV_MODEL.getLastSeenBottomTabIdentifier" }
+        for (idx in lastSeenReturns.asReversed()) {
+            val reg = (lastSeen.instructions[idx] as OneRegisterInstruction).registerA
+            lastSeen.addInstructions(
+                idx,
+                """
+                    invoke-static/range {v$reg .. v$reg}, $STARTUP_TAB->resolveLastSeenIdentifier(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$reg
+                """,
+            )
+        }
+
         enableSettingsEntry("startupTab")
     }
 }

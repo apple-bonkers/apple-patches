@@ -74,6 +74,14 @@ public final class StartupTabController {
         }
     }
 
+    public static String resolveLastSeenIdentifier(String fallback) {
+        String chosen = selectedTab;
+        if (chosen == null || chosen.isEmpty()) {
+            return fallback;
+        }
+        return chosen;
+    }
+
     public static String title(Activity activity) {
         return str(activity, "applepatches_startup_title");
     }
