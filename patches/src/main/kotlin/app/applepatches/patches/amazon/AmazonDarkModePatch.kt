@@ -38,6 +38,20 @@ private object DarkModeNightConstant : Fingerprint(
     returnType = "I",
 )
 
+private object DarkModeOnPageStarted : Fingerprint(
+    definingClass = WEB_CLIENT,
+    name = "onPageStarted",
+    parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;", "Landroid/graphics/Bitmap;"),
+    returnType = "V",
+)
+
+private object DarkModeOnPageCommitVisible : Fingerprint(
+    definingClass = WEB_CLIENT,
+    name = "onPageCommitVisible",
+    parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;"),
+    returnType = "V",
+)
+
 private object DarkModeOnPageFinished : Fingerprint(
     definingClass = WEB_CLIENT,
     name = "onPageFinished",
@@ -48,7 +62,7 @@ private object DarkModeOnPageFinished : Fingerprint(
 @Suppress("unused")
 val amazonDarkModePatch = bytecodePatch(
     name = "Dark mode",
-    description = "Forces Amazon Shopping's built-in dark mode experience and enables WebView algorithmic darkening.",
+    description = "Forces Amazon Shopping's built-in dark mode experience and applies a custom dark WebView theme that preserves product images and icons.",
     default = true,
 ) {
     category("Amazon Shopping")
@@ -83,6 +97,14 @@ val amazonDarkModePatch = bytecodePatch(
                 const/4 v0, 0x2
                 return v0
             """,
+        )
+        DarkModeOnPageStarted.method.addInstruction(
+            0,
+            "invoke-static {p1}, $HELPER->prepareWebView(Landroid/webkit/WebView;)V",
+        )
+        DarkModeOnPageCommitVisible.method.addInstruction(
+            0,
+            "invoke-static {p1}, $HELPER->enableWebViewDarkMode(Landroid/webkit/WebView;)V",
         )
         DarkModeOnPageFinished.method.addInstruction(
             0,

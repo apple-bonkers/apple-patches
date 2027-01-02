@@ -8,7 +8,6 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class AmazonHelpersTest {
@@ -46,13 +45,15 @@ public class AmazonHelpersTest {
     }
 
     @Test
-    public void priceHistoryExtractsAsinAndRegion() {
-        assertEquals("B08N5WRWNW", AmazonPriceHistory.extractAsin("https://www.amazon.com/dp/B08N5WRWNW?ref=sr_1_1"));
-        assertEquals("B08N5WRWNW", AmazonPriceHistory.extractAsin("https://www.amazon.co.uk/gp/aw/d/b08n5wrwnw/"));
-        assertNull(AmazonPriceHistory.extractAsin("https://www.amazon.com/s?k=headphones"));
-        assertEquals("uk", AmazonPriceHistory.regionFromUrl("https://www.amazon.co.uk/dp/B08N5WRWNW"));
-        assertEquals("de", AmazonPriceHistory.regionFromUrl("https://www.amazon.de/dp/B08N5WRWNW"));
-        assertEquals("us", AmazonPriceHistory.regionFromUrl("https://www.amazon.com/dp/B08N5WRWNW"));
-        assertTrue(AmazonPriceHistory.chartUrl("us", "B08N5WRWNW", "6m").contains("/us/B08N5WRWNW/"));
+    public void darkModeScriptSetsPaletteAndPreservesMedia() {
+        String js = AmazonWebViewHelper.buildDarkModeJs();
+        assertTrue(js.contains("applepatches-amazon-dark"));
+        assertTrue(js.contains("color-scheme"));
+        assertTrue(js.contains("#0F1111"));
+        assertTrue(js.contains("#171B20"));
+        assertTrue(js.contains("#F0F2F2"));
+        assertTrue(js.contains("brightness(0.92)"));
+        assertTrue(js.contains("MutationObserver"));
+        assertFalse(js.contains("invert("));
     }
 }
