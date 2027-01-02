@@ -10,11 +10,11 @@ import android.widget.Toast;
 
 import java.io.File;
 
-import static app.applepatches.extension.applemusic.library.PatchSettings.label;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.label;
 
 @SuppressWarnings("deprecation")
 public final class DiagnosticsExportFragment extends Fragment {
-    private static final String TAG = "Apple PatchesDiagnosticsExport";
+    private static final String TAG = "Nich87DiagnosticsExport";
     private static final String PENDING = "pending_export";
     private static final int SAVE = 0x5644;
     private PendingExport pending;
@@ -61,7 +61,7 @@ public final class DiagnosticsExportFragment extends Fragment {
                     toast(activity, "diagnostic_error");
                 });
             }
-        }, "Apple Patches prepare export").start();
+        }, "Nich87 prepare export").start();
     }
 
     private void launch(Activity activity, PendingExport snapshot) {
@@ -74,7 +74,7 @@ public final class DiagnosticsExportFragment extends Fragment {
         try {
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TITLE, "Apple Patches-" + System.currentTimeMillis() + ".txt"), SAVE);
+                    .putExtra(Intent.EXTRA_TITLE, "Nich87-" + System.currentTimeMillis() + ".txt"), SAVE);
         } catch (RuntimeException error) {
             pending = null;
             snapshot.discard();
@@ -103,7 +103,7 @@ public final class DiagnosticsExportFragment extends Fragment {
                 return;
             }
             activity.runOnUiThread(() -> toast(activity, "exported_logs"));
-        }, "Apple Patches export").start();
+        }, "Nich87 export").start();
     }
 
     private static void toast(Activity activity, String key) {

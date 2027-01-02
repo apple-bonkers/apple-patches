@@ -24,7 +24,7 @@ final class DiagnosticsStore {
     private volatile int generation;
     private final ThreadPoolExecutor writer = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(128), task -> {
-                Thread worker = new Thread(task, "Apple Patches logs");
+                Thread worker = new Thread(task, "Nich87 logs");
                 worker.setDaemon(true);
                 return worker;
             }, new ThreadPoolExecutor.DiscardOldestPolicy());

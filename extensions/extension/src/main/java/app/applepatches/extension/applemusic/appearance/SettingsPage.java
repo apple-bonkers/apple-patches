@@ -27,7 +27,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import app.applepatches.extension.applemusic.predictiveback.PredictiveBack;
+import app.applepatches.extension.applemusic.shared.DialogBack;
 
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -65,7 +65,7 @@ public class SettingsPage {
         }
         back.setBackground(ripple(null));
         back.setContentDescription(backLabel);
-        back.setOnClickListener(v -> PredictiveBack.close(dialog, dialog::dismiss));
+        back.setOnClickListener(v -> DialogBack.close(dialog, dialog::dismiss));
         toolbar.addView(back, new FrameLayout.LayoutParams(dp(52), -1, Gravity.START));
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(separator(), new LinearLayout.LayoutParams(-1, 1));
@@ -113,7 +113,7 @@ public class SettingsPage {
             window.setStatusBarColor(Color.TRANSPARENT);
             window.setNavigationBarColor(background);
         }
-        PredictiveBack.prepare(dialog);
+        DialogBack.prepare(dialog);
         dialog.show();
         if (window != null) {
             window.setLayout(-1, -1);
@@ -132,7 +132,7 @@ public class SettingsPage {
             }
         }
         root.requestApplyInsets();
-        PredictiveBack.attach(dialog, root);
+        DialogBack.attach(dialog, root);
     }
 
     public LinearLayout createScrollBody() {

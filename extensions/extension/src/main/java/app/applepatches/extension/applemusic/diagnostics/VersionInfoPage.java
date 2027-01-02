@@ -2,7 +2,7 @@ package app.applepatches.extension.applemusic.diagnostics;
 
 import android.app.Activity;
 
-import static app.applepatches.extension.applemusic.library.PatchSettings.label;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.label;
 
 final class VersionInfoPage extends LogViewerPage {
     VersionInfoPage(Activity activity) {

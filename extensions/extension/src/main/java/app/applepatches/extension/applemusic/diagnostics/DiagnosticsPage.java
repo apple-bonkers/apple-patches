@@ -2,24 +2,23 @@ package app.applepatches.extension.applemusic.diagnostics;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.Toast;
 
 import app.applepatches.extension.applemusic.appearance.SettingsPage;
+import app.applepatches.extension.applemusic.settings.SettingsSection;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import static app.applepatches.extension.applemusic.diagnostics.PatchDiagnostics.*;
-import static app.applepatches.extension.applemusic.library.PatchSettings.backLabel;
-import static app.applepatches.extension.applemusic.library.PatchSettings.label;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.backLabel;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.label;
 
 public final class DiagnosticsPage extends SettingsPage {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "Apple Patches diagnostics");
+        Thread thread = new Thread(task, "Nich87 diagnostics");
         thread.setDaemon(true);
         return thread;
     });
@@ -73,14 +72,11 @@ public final class DiagnosticsPage extends SettingsPage {
 
     private void showControls(String status) {
         body.removeAllViews();
-        LinearLayout capture = addListGroup(body);
-        Switch crash = addSwitchRow(capture, label(activity, "crash_capture"), label(activity, "crash_hint"), crashEnabled(),
+        SettingsSection capture = new SettingsSection(this, addListGroup(body), activity, this::refresh);
+        capture.addSwitch(label(activity, "crash_capture"), label(activity, "crash_hint"), crashEnabled(),
                 value -> update(() -> { setCrashEnabled(value); return null; }));
-        ((View) crash.getParent()).setPadding(0, dp(10), 0, dp(10));
-        capture.addView(separator(), sepParams());
-        Switch debug = addSwitchRow(capture, label(activity, "debug_logging"), label(activity, "debug_hint"), debugEnabled(),
+        capture.addSwitch(label(activity, "debug_logging"), label(activity, "debug_hint"), debugEnabled(),
                 value -> update(() -> { setDebugEnabled(value); return null; }));
-        ((View) debug.getParent()).setPadding(0, dp(10), 0, dp(10));
 
         body.addView(sectionHeader(status));
         LinearLayout logs = addListGroup(body);

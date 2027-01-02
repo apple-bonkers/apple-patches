@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 import static app.applepatches.extension.applemusic.diagnostics.DiagnosticsPage.runIfShowing;
-import static app.applepatches.extension.applemusic.library.PatchSettings.backLabel;
-import static app.applepatches.extension.applemusic.library.PatchSettings.label;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.backLabel;
+import static app.applepatches.extension.applemusic.settings.PatchSettings.label;
 
 class LogViewerPage extends SettingsPage {
     LogViewerPage(Activity activity, String key, Callable<String> load) {
@@ -45,7 +45,7 @@ class LogViewerPage extends SettingsPage {
             } catch (Exception error) {
                 runIfShowing(this, () -> status.setText(label(activity, "diagnostic_error")));
             }
-        }, "Apple Patches viewer").start();
+        }, "Nich87 viewer").start();
     }
 
     private void display(String content) {
@@ -104,7 +104,7 @@ class LogViewerPage extends SettingsPage {
             try {
                 // Clipboard IPC is bounded. Never silently truncate a report.
                 if (safe.length() > 400000) throw new IllegalArgumentException();
-                ClipData clip = ClipData.newPlainText("Apple Patches", safe);
+                ClipData clip = ClipData.newPlainText("Nich87 Patches", safe);
                 if (Build.VERSION.SDK_INT >= 24) {
                     PersistableBundle extras = new PersistableBundle();
                     extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
@@ -117,6 +117,6 @@ class LogViewerPage extends SettingsPage {
             }
             String key = result;
             runIfShowing(this, () -> Toast.makeText(activity, label(activity, key), Toast.LENGTH_SHORT).show());
-        }, "Apple Patches clipboard").start();
+        }, "Nich87 clipboard").start();
     }
 }

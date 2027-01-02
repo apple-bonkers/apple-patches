@@ -38,7 +38,7 @@ public final class PatchDiagnostics {
                     try {
                         ExitHistory.collect(app);
                     } catch (Exception | LinkageError ignored) {}
-                }, "Apple Patches exits").start();
+                }, "Nich87 exits").start();
             }
         } catch (Throwable ignored) {
             // Diagnostics must not prevent the application from starting.
@@ -156,7 +156,7 @@ public final class PatchDiagnostics {
             }
         });
         try {
-            Thread reader = new Thread(task, "Apple Patches logcat");
+            Thread reader = new Thread(task, "Nich87 logcat");
             reader.setDaemon(true);
             reader.start();
             byte[] data = task.get(3, TimeUnit.SECONDS);

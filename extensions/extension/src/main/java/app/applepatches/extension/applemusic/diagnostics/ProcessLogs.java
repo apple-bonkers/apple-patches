@@ -45,7 +45,7 @@ final class ProcessLogs {
         StringBuilder result = new StringBuilder();
         // Replay console messages can span multiple records under the same tag.
         for (String line : logcat.split("\n")) {
-            if (!own.matcher(line).find() || line.contains("ApplepatchesReplay25:")
+            if (!own.matcher(line).find() || line.contains("VoidhackReplay25:")
                     || line.contains("CONSOLE(")) continue;
             result.append(line).append('\n');
         }
