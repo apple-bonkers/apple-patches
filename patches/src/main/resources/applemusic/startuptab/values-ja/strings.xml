@@ -1,0 +1,5 @@
+<resources>
+    <string name="applepatches_startup_title">起動時のデフォルトタブ</string>
+    <string name="applepatches_startup_default">デフォルト (Apple Music)</string>
+    <string name="applepatches_startup_hint">Apple Music 起動時に開くタブを選択します。変更はアプリの再起動後に反映されます。</string>
+</resources>
