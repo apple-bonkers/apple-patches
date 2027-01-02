@@ -26,8 +26,8 @@ internal val appleMusic710Compatibility = Compatibility(
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFA243C,
     targets = listOf(
-        AppTarget(version = APPLE_MUSIC_710_BETA, versionCode = 1629),
         AppTarget(version = APPLE_MUSIC_710, versionCode = 1635),
+        AppTarget(version = APPLE_MUSIC_710_BETA, versionCode = 1629),
     ),
 )
 
