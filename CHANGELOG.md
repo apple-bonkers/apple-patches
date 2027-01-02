@@ -1,3 +1,10 @@
+## [1.20.0-dev.3](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Amazon Shopping:** fix link cleaner, browser, filter, and share hook bugs ([dc438df](https://github.com/apple-bonkers/apple-patches/commit/dc438df6e9a24cbed8fae0b6584d16d7fe0412fe))
+* **Apple Music:** fix playback/EQ/startup bugs and optimize patch speed ([d50a6ec](https://github.com/apple-bonkers/apple-patches/commit/d50a6ecb18b9f416304180b97d24bda95701882f))
+
 ## [1.20.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2027-01-02)
 
 ### ✨ New Features
