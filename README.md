@@ -11,12 +11,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/apple-bonkers/morphe-patches?style=flat-square" alt="License"></a>
   <a href="https://morphe.software"><img src="https://img.shields.io/badge/Morphe-compatible-00D26A?style=flat-square" alt="Morphe Compatibility"></a>
   <a href="https://play.google.com/store/apps/details?id=com.apple.android.music"><img src="https://img.shields.io/badge/Apple%20Music-v7.0.0--7.1.0-FA243C?logo=apple-music&logoColor=white&style=flat-square" alt="Apple Music 7.0.0-7.1.0"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.amazon.mShop.android.shopping"><img src="https://img.shields.io/badge/Amazon%20Shopping-v32.21.0.100-FF9900?style=flat-square" alt="Amazon Shopping 32.21.0.100"></a>
 </p>
 
 <p align="center">
   <strong>Custom patches by Nich87, features added by applebonkers, for use with <a href="https://morphe.software">Morphe</a>.</strong><br>
   This is an independent project based on the <a href="https://github.com/MorpheApp/morphe-patches-template">Morphe patches template</a>.<br>
-  Provides Apple Music patches (Liquid Glass bottom bar, custom fonts, LRCLIB &amp; local lyrics, on-device pronunciation guides, a full-song lyrics editor, on-device stereo &amp; Dolby Atmos vocal separation, library backup/downloads, and Japanese metadata repair). Each patch can be selected independently.
+  Provides Apple Music patches (Liquid Glass bottom bar, custom fonts, LRCLIB &amp; local lyrics, on-device pronunciation guides, a full-song lyrics editor, on-device stereo &amp; Dolby Atmos vocal separation, library backup/downloads, and Japanese metadata repair) and Amazon Shopping patches (ad removal, clean share links, hiding the Alexa AI/Rufus tab and upsells, disabling screenshot detection/telemetry/video autoplay, and opening external links in your browser). Each patch can be selected independently.
 </p>
 
 </div>
