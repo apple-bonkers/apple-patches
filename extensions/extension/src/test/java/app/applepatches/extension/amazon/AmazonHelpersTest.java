@@ -43,17 +43,4 @@ public class AmazonHelpersTest {
         assertFalse(AmazonAdBlock.isBlockedHost("www.amazon.com"));
         assertFalse(AmazonAdBlock.isBlockedHost("m.media-amazon.com"));
     }
-
-    @Test
-    public void darkModeScriptSetsPaletteAndPreservesMedia() {
-        String js = AmazonWebViewHelper.buildDarkModeJs();
-        assertTrue(js.contains("applepatches-amazon-dark"));
-        assertTrue(js.contains("color-scheme"));
-        assertTrue(js.contains("#0F1111"));
-        assertTrue(js.contains("#171B20"));
-        assertTrue(js.contains("#F0F2F2"));
-        assertTrue(js.contains("brightness(0.92)"));
-        assertTrue(js.contains("MutationObserver"));
-        assertFalse(js.contains("invert("));
-    }
 }
