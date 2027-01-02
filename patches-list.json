@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.0-dev.4",
+  "version": "1.18.0-dev.5",
   "patches": [
     {
       "name": "10-band equalizer",
@@ -1308,33 +1308,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Dark mode",
-      "description": "Forces Amazon Shopping's built-in dark mode experience and applies a custom dark WebView theme that preserves product images and icons.",
-      "default": true,
-      "category": "Amazon Shopping",
-      "compatiblePackages": [
-        {
-          "packageName": "com.amazon.mShop.android.shopping",
-          "name": "Amazon Shopping",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FF9900",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "32.21.0.100",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Disable audio ducking",

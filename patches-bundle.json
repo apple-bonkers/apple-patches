@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T09:16:42",
-  "description": "## [1.18.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.3...v1.18.0-dev.4) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* improve Amazon dark mode theme and remove price history patch ([3e62d9e](https://github.com/apple-bonkers/apple-patches/commit/3e62d9e2b7589d42381878057322394be6678dd3))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.4/patches-1.18.0-dev.4.mpp",
+  "created_at": "2027-01-02T09:46:44",
+  "description": "## [1.18.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.4...v1.18.0-dev.5) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* remove Amazon dark mode patch ([d1c773f](https://github.com/apple-bonkers/apple-patches/commit/d1c773fb5567ea8f46fecd4a6a57c970ebd6a39f))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.18.0-dev.5/patches-1.18.0-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.18.0-dev.4"
+  "version": "1.18.0-dev.5"
 }

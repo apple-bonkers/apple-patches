@@ -1,3 +1,9 @@
+## [1.18.0-dev.5](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.4...v1.18.0-dev.5) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* remove Amazon dark mode patch ([d1c773f](https://github.com/apple-bonkers/apple-patches/commit/d1c773fb5567ea8f46fecd4a6a57c970ebd6a39f))
+
 ## [1.18.0-dev.4](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0-dev.3...v1.18.0-dev.4) (2027-01-02)
 
 ### 🐛 Bug Fixes
