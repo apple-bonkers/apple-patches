@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/85db8424-fd96-4523-a3c8-d5f4a4a7e504
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0-dev.1](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.19.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;67 patches total
+> **[v1.19.0-dev.2](https://github.com/apple-bonkers/apple-patches/releases/tag/v1.19.0-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;67 patches total
 <details open>
 <summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;59 patches</summary>
 <br>

@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T10:13:14",
-  "description": "## [1.19.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0...v1.19.0-dev.1) (2027-01-02)\n\n### ✨ New Features\n\n* **Amazon Shopping:** add clean share links, upsell filter, external browser, telemetry block, and video autoplay patches ([998f694](https://github.com/apple-bonkers/apple-patches/commit/998f694035d9d90092edbab6151d9478bafcb827))\n* **Apple Music:** add sleep timer, volume fade, and default startup tab patches ([fb24ef2](https://github.com/apple-bonkers/apple-patches/commit/fb24ef2284c46cfd57c047998549f32ec7b990c2))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.19.0-dev.1/patches-1.19.0-dev.1.mpp",
+  "created_at": "2027-01-02T10:46:28",
+  "description": "## [1.19.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* **Apple Music:** override last-seen tab identifier for default startup tab ([7c9f7e7](https://github.com/apple-bonkers/apple-patches/commit/7c9f7e703f3f0c8ee65c27d3cfaa9f7fb60dede1))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.19.0-dev.2/patches-1.19.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.19.0-dev.1"
+  "version": "1.19.0-dev.2"
 }

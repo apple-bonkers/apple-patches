@@ -1,3 +1,9 @@
+## [1.19.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Apple Music:** override last-seen tab identifier for default startup tab ([7c9f7e7](https://github.com/apple-bonkers/apple-patches/commit/7c9f7e703f3f0c8ee65c27d3cfaa9f7fb60dede1))
+
 ## [1.19.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.18.0...v1.19.0-dev.1) (2027-01-02)
 
 ### ✨ New Features
