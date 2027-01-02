@@ -2,6 +2,7 @@ package app.applepatches.patches.amazon
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
@@ -26,6 +27,13 @@ private object RebuildBottomTabs : Fingerprint(
             returnType = "V",
         ),
     ),
+)
+
+private object IsRufusIngressTab : Fingerprint(
+    definingClass = "Lcom/google/android/material/tabs/AmazonTabLayout;",
+    name = "isRufusIngressTab",
+    parameters = listOf("Lcom/google/android/material/tabs/TabLayout\$Tab;"),
+    returnType = "Z",
 )
 
 @Suppress("unused")
@@ -53,6 +61,18 @@ val amazonHideRufusPatch = bytecodePatch(
         method.addInstruction(
             sortIdx,
             "invoke-static {v$listReg}, $FILTER->filterTabs(Ljava/util/List;)V",
+        )
+
+        // When configurable bottom tabs are disabled, AmazonTabLayout.isRufusIngressTab falls
+        // back to checking (position + 1 == tabCount). With Rufus removed, Browse becomes the
+        // last tab and would otherwise be treated as Rufus, preventing the selection indicator
+        // line from moving onto Browse.
+        IsRufusIngressTab.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """,
         )
     }
 }
