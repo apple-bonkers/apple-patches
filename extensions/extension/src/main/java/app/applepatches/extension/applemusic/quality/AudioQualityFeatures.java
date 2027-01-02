@@ -34,5 +34,13 @@ public final class AudioQualityFeatures {
     public static boolean eightDAudio() {
         return false;
     }
+
+    public static boolean speedPitch() {
+        return false;
+    }
+
+    public static boolean equalizer() {
+        return false;
+    }
 }
 
