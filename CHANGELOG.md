@@ -1,3 +1,9 @@
+## [1.20.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2027-01-02)
+
+### ✨ New Features
+
+* **Apple Music:** allow renaming saved AutoEq profiles ([01b52a8](https://github.com/apple-bonkers/apple-patches/commit/01b52a8e359f4a4953d6fa6c419c12a0d013688b))
+
 ## [1.20.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0...v1.20.0-dev.1) (2027-01-02)
 
 ### ✨ New Features

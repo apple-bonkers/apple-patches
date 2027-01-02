@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T16:09:51",
-  "description": "## [1.20.0-dev.1](https://github.com/apple-bonkers/apple-patches/compare/v1.19.0...v1.20.0-dev.1) (2027-01-02)\n\n### ✨ New Features\n\n* **Apple Music:** allow saving AutoEq profiles to preset menu ([6fb4bc7](https://github.com/apple-bonkers/apple-patches/commit/6fb4bc7fab1671191d40147bd7089048f82fe438))",
-  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.20.0-dev.1/patches-1.20.0-dev.1.mpp",
+  "created_at": "2027-01-02T16:21:58",
+  "description": "## [1.20.0-dev.2](https://github.com/apple-bonkers/apple-patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2027-01-02)\n\n### ✨ New Features\n\n* **Apple Music:** allow renaming saved AutoEq profiles ([01b52a8](https://github.com/apple-bonkers/apple-patches/commit/01b52a8e359f4a4953d6fa6c419c12a0d013688b))",
+  "download_url": "https://github.com/apple-bonkers/apple-patches/releases/download/v1.20.0-dev.2/patches-1.20.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.20.0-dev.1"
+  "version": "1.20.0-dev.2"
 }
