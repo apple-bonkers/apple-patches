@@ -2,6 +2,7 @@ package app.applepatches.extension.applemusic.lyrics;
 
 import android.app.Activity;
 import android.app.Fragment;
+import android.app.FragmentManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
@@ -42,15 +43,23 @@ public final class LrcPickerFragment extends Fragment {
 
     private static LrcPickerFragment obtain(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
-        LrcPickerFragment frag = (LrcPickerFragment) activity.getFragmentManager().findFragmentByTag(TAG);
+        FragmentManager fm = activity.getFragmentManager();
+        LrcPickerFragment frag = (LrcPickerFragment) fm.findFragmentByTag(TAG);
         if (frag == null) {
             frag = new LrcPickerFragment();
             try {
-                activity.getFragmentManager().beginTransaction().add(frag, TAG).commit();
-                activity.getFragmentManager().executePendingTransactions();
+                fm.beginTransaction().add(frag, TAG).commit();
             } catch (IllegalStateException e) {
-                activity.getFragmentManager().beginTransaction().add(frag, TAG).commitAllowingStateLoss();
-                activity.getFragmentManager().executePendingTransactions();
+                try {
+                    fm.beginTransaction().add(frag, TAG).commitAllowingStateLoss();
+                } catch (IllegalStateException ignored) {
+                    return null;
+                }
+            }
+            try {
+                fm.executePendingTransactions();
+            } catch (IllegalStateException ignored) {
+                if (!frag.isAdded()) return null;
             }
         }
         return frag;

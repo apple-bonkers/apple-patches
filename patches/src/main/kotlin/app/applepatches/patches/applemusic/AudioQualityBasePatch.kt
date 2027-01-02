@@ -261,7 +261,7 @@ internal val audioQualityBasePatch = bytecodePatch {
         val clickClass = PlayerProgressSeekBarClick.classDef
         val clickMethod = PlayerProgressSeekBarClick.method
         val superClassType = checkNotNull(clickClass.superclass) { "Missing superclass on seekbar binding." }
-        val superClass = mutableClassDefBy(superClassType)
+        val superClass = classDefBy(superClassType)
 
         val clickInstructions = clickMethod.instructions
         val bindingObjectReads = clickInstructions

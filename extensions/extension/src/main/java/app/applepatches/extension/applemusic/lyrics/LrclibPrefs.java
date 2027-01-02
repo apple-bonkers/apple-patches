@@ -79,7 +79,8 @@ final class LrclibPrefs {
     private LrclibPrefs() {}
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        return (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     static boolean isPredeterminedTracksOnly(Context ctx) {

@@ -13,7 +13,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -39,16 +41,31 @@ private const val BUNDLE = "Landroid/os/Bundle;"
 private const val VIEW = "Landroid/view/View;"
 private const val PREVIEW_TAG = "applepatches_landscape_lyrics"
 
-internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: MutableMethod) {
+private const val LYRICS_LINE_NATIVE = "Lcom/apple/android/music/ttml/javanative/model/LyricsLine\$LyricsLineNative;"
+private val SELECTION_LIVE_DATA_GETTERS = setOf("getPronunciationSelectedLiveResult", "getTranslationSelectedLiveResult")
+private val PRONUNCIATION_GETTER_NAMES = setOf(
+    "getHtmlPronunciationLineText",
+    "getPronunciationWords",
+    "getHtmlPronunciationBackgroundVocalsLineText",
+    "getPronunciationBackgroundWords",
+)
+
+internal class LandscapeLyricsScanResult(
+    val menuTypes: List<String>,
+    val selectionCandidates: List<Pair<String, List<MethodReference>>>,
+    val binderCandidates: List<Pair<String, List<MethodReference>>>,
+)
+
+internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: MutableMethod): List<Pair<String, List<MethodReference>>> {
     val songClass = mutableClassDefBy(SONG_FRAGMENT)
     val lyricsClass = mutableClassDefBy(LYRICS_FRAGMENT)
-    val lyricsBaseClass = mutableClassDefBy(checkNotNull(lyricsClass.superclass))
+    val lyricsBaseClass = classDefBy(checkNotNull(lyricsClass.superclass))
     val playerBaseClass = mutableClassDefBy(checkNotNull(lyricsBaseClass.superclass))
-    val mainClass = mutableClassDefBy(MAIN_FRAGMENT)
+    val mainClass = classDefBy(MAIN_FRAGMENT)
 
     // Discover obfuscated AndroidX Fragment / FragmentManager / BackStackRecord classes.
     val fragmentClass = generateSequence(lyricsBaseClass) { current ->
-        current.superclass?.takeIf { it != "Ljava/lang/Object;" }?.let(::mutableClassDefBy)
+        current.superclass?.takeIf { it != "Ljava/lang/Object;" }?.let(::classDefBy)
     }.first { clazz ->
         clazz.methods.any { it.name == "getChildFragmentManager" && it.parameterTypes.isEmpty() }
     }
@@ -57,7 +74,7 @@ internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: Muta
         it.name == "getChildFragmentManager" && it.parameterTypes.isEmpty()
     }
     val fmType = getChildFm.returnType
-    val fmClass = mutableClassDefBy(fmType)
+    val fmClass = classDefBy(fmType)
     val findByTag = fmClass.methods.single {
         it.parameterTypes == listOf("Ljava/lang/String;") && it.returnType == fragmentType
     }
@@ -67,8 +84,8 @@ internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: Muta
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .first { it.name == "<init>" && it.parameterTypes == listOf(fmType) }
         .definingClass
-    val txClass = mutableClassDefBy(txType)
-    val txBaseClass = mutableClassDefBy(checkNotNull(txClass.superclass))
+    val txClass = classDefBy(txType)
+    val txBaseClass = classDefBy(checkNotNull(txClass.superclass))
     val txReplace = txBaseClass.methods.single {
         it.parameterTypes == listOf("I", fragmentType, "Ljava/lang/String;") && it.returnType == "V"
     }
@@ -83,7 +100,7 @@ internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: Muta
     val txCommitNowAllowingStateLoss = txClass.methods.single { method ->
         method.parameterTypes.isEmpty() && method.returnType == "V" &&
             method.hasStringContaining("already being added to the back stack") &&
-            method.instructions.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 1 }
+            method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 1 } == true
     }
 
     val lyricsNewInstance = lyricsClass.methods.single {
@@ -91,9 +108,9 @@ internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: Muta
     }
     val bindMediaMethod = lyricsBaseClass.methods.single { method ->
         method.parameterTypes.isEmpty() && method.returnType == "V" &&
-            method.instructions.any {
+            method.implementation?.instructions?.any {
                 ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onMediaMetadataChanged"
-            }
+            } == true
     }
 
     patchSongFragmentHost(
@@ -113,8 +130,13 @@ internal fun BytecodePatchContext.bindLandscapeLyricsPreview(spacingMethod: Muta
     patchPlayerSheetStateLookup(playerBaseClass, fragmentType)
     patchWordHighlightIsolation(lyricsClass)
     patchLyricsFragmentPreviewMode(lyricsClass, spacingMethod, bindMediaMethod.name)
-    patchPlayerActionRow(songClass, lyricsClass)
-    patchSelectionLiveDataNullChecks()
+    val scan = scanLandscapeLyricsClasses(
+        pronunciationBase = InlinePronunciation.classDef.superclass,
+        holderType = lyricsViewHolderType(),
+    )
+    patchPlayerActionRow(songClass, lyricsClass, scan.menuTypes)
+    patchSelectionLiveDataNullChecks(scan.selectionCandidates)
+    return scan.binderCandidates
 }
 
 /**
@@ -700,7 +722,7 @@ private fun BytecodePatchContext.patchLyricsFragmentPreviewMode(
 
     // 6. Let translation/pronunciation update run on the adapter, then sync the 5-button action row
     //    and re-hide chrome buttons in preview.
-    val vmClass = mutableClassDefBy(LYRICS_VM)
+    val vmClass = classDefBy(LYRICS_VM)
     val vmField = lyricsClass.fields.single { it.type == LYRICS_VM }
     val getPronAvail = vmClass.methods.single {
         it.name == "getPronunciationAvailableLiveResult" && it.parameterTypes.isEmpty()
@@ -879,9 +901,95 @@ private fun BytecodePatchContext.patchLyricsFragmentPreviewMode(
     )
 }
 
+private fun BytecodePatchContext.scanLandscapeLyricsClasses(
+    pronunciationBase: String?,
+    holderType: String,
+): LandscapeLyricsScanResult {
+    val menuTypes = mutableListOf<String>()
+    val selectionCandidates = mutableListOf<Pair<String, List<MethodReference>>>()
+    val binderCandidates = mutableListOf<Pair<String, List<MethodReference>>>()
+    classDefForEach { classDef ->
+        if (DexIndex.mayContainType(classDef, LYRICS_FRAGMENT) &&
+            DexIndex.mayContainType(classDef, POPUP_WINDOW) &&
+            DexIndex.mayContainString(classDef, "matchToSystemLyricsScript") &&
+            DexIndex.mayContainString(classDef, "hasTranslation") &&
+            classDef.fields.any { it.type == LYRICS_FRAGMENT }
+        ) {
+            val matches = classDef.methods.any { method ->
+                method.name == "onClick" &&
+                    method.parameterTypes == listOf(VIEW) &&
+                    method.returnType == "V" &&
+                    method.implementation?.instructions?.let { insns ->
+                        var hasPron = false
+                        var hasTrans = false
+                        var hasShow = false
+                        for (insn in insns) {
+                            val op = insn.opcode
+                            if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                                op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE &&
+                                op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
+                                op != Opcode.INVOKE_DIRECT && op != Opcode.INVOKE_DIRECT_RANGE
+                            ) continue
+                            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                            if (ref.name == "matchToSystemLyricsScript") hasPron = true
+                            if (ref.name == "hasTranslation") hasTrans = true
+                            if (ref.definingClass == POPUP_WINDOW && ref.name == "showAsDropDown") hasShow = true
+                            if (hasPron && hasTrans && hasShow) return@let true
+                        }
+                        false
+                    } == true
+            }
+            if (matches) menuTypes.add(classDef.type)
+        }
+
+        if (DexIndex.mayContainType(classDef, LYRICS_VM) &&
+            DexIndex.mayContainAnyString(
+                classDef,
+                "getPronunciationSelectedLiveResult",
+                "getTranslationSelectedLiveResult",
+            )
+        ) {
+            val matching = mutableListOf<MethodReference>()
+            for (method in classDef.methods) {
+                if (method.name == "applepatchesNotifyTranslationsUpdated") continue
+                val hasGetter = method.implementation?.instructions?.any { insn ->
+                    val op = insn.opcode
+                    if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == LYRICS_VM && ref.name in SELECTION_LIVE_DATA_GETTERS
+                } == true
+                if (hasGetter) matching.add(method)
+            }
+            if (matching.isNotEmpty()) selectionCandidates.add(classDef.type to matching)
+        }
+
+        if (pronunciationBase != null &&
+            classDef.superclass == pronunciationBase &&
+            DexIndex.mayContainType(classDef, pronunciationBase)
+        ) {
+            val matching = mutableListOf<MethodReference>()
+            for (method in classDef.methods) {
+                if (method.parameterTypes != listOf(holderType, "I")) continue
+                val hasGetter = method.implementation?.instructions?.any {
+                    val op = it.opcode
+                    if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                        op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+                    ) return@any false
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == LYRICS_LINE_NATIVE && ref.name in PRONUNCIATION_GETTER_NAMES
+                } == true
+                if (hasGetter) matching.add(method)
+            }
+            if (matching.isNotEmpty()) binderCandidates.add(classDef.type to matching)
+        }
+    }
+    return LandscapeLyricsScanResult(menuTypes, selectionCandidates, binderCandidates)
+}
+
 private fun BytecodePatchContext.patchPlayerActionRow(
     songClass: MutableClass,
     lyricsClass: MutableClass,
+    menuTypes: List<String>,
 ) {
     // 1. Bind extra action buttons on Song and Up Next pages (no-op on portrait layouts).
     for (pageClass in listOf(songClass, mutableClassDefBy(QUEUE_FRAGMENT))) {
@@ -896,40 +1004,7 @@ private fun BytecodePatchContext.patchPlayerActionRow(
         )
     }
 
-    // 2. Discover translations menu click handler (Z.onClick) and redirect PopupWindow placement upward.
-    val menuTypes = mutableListOf<String>()
-    classDefForEach { classDef ->
-        if (!DexIndex.mayContainType(classDef, LYRICS_FRAGMENT) ||
-            !DexIndex.mayContainType(classDef, POPUP_WINDOW) ||
-            !DexIndex.mayContainString(classDef, "matchToSystemLyricsScript") ||
-            !DexIndex.mayContainString(classDef, "hasTranslation") ||
-            classDef.fields.none { it.type == LYRICS_FRAGMENT }
-        ) return@classDefForEach
-        val matches = classDef.methods.any { method ->
-            method.name == "onClick" &&
-                method.parameterTypes == listOf(VIEW) &&
-                method.returnType == "V" &&
-                method.implementation?.instructions?.let { insns ->
-                    var hasPron = false
-                    var hasTrans = false
-                    var hasShow = false
-                    for (insn in insns) {
-                        val op = insn.opcode
-                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
-                            op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE &&
-                            op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
-                            op != Opcode.INVOKE_DIRECT && op != Opcode.INVOKE_DIRECT_RANGE
-                        ) continue
-                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                        if (ref.name == "matchToSystemLyricsScript") hasPron = true
-                        if (ref.name == "hasTranslation") hasTrans = true
-                        if (ref.definingClass == POPUP_WINDOW && ref.name == "showAsDropDown") hasShow = true
-                    }
-                    hasPron && hasTrans && hasShow
-                } == true
-        }
-        if (matches) menuTypes.add(classDef.type)
-    }
+    // 2. Redirect translations menu click handler (Z.onClick) PopupWindow placement upward.
     val menuClass = mutableClassDefBy(menuTypes.single())
     val menuOnClick = menuClass.methods.single {
         it.name == "onClick" && it.parameterTypes == listOf(VIEW) && it.returnType == "V"
@@ -1035,34 +1110,22 @@ private fun BytecodePatchContext.patchPlayerActionRow(
  * (which are CoroutineLiveData and start null until first emission), and notifies PlayerActionRow
  * when the pronunciation/translation popup menu items toggle selection.
  */
-private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
-    val getters = setOf("getPronunciationSelectedLiveResult", "getTranslationSelectedLiveResult")
+private fun BytecodePatchContext.patchSelectionLiveDataNullChecks(
+    selectionCandidates: List<Pair<String, List<MethodReference>>>,
+) {
     var patched = 0
     var toggleHooks = 0
-    classDefForEach { classDef ->
-        if (!DexIndex.mayContainType(classDef, LYRICS_VM) ||
-            !DexIndex.mayContainAnyString(
-                classDef,
-                "getPronunciationSelectedLiveResult",
-                "getTranslationSelectedLiveResult",
-            )
-        ) return@classDefForEach
-        val candidateMethods = classDef.methods.filter { method ->
-            method.name != "applepatchesNotifyTranslationsUpdated" && method.implementation?.instructions?.any { insn ->
-                val op = insn.opcode
-                if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == LYRICS_VM && ref.name in getters
-            } == true
-        }
-        if (candidateMethods.isEmpty()) return@classDefForEach
-        val mutableClass = mutableClassDefBy(classDef.type)
+    for ((classType, candidateMethods) in selectionCandidates) {
+        val readOnlyClass = classDefBy(classType)
+        val pendingPerMethod = mutableListOf<Triple<MethodReference, Boolean, List<Triple<Int, Int, String>>>>()
         for (candidate in candidateMethods) {
-            val method = mutableClass.methods.single {
+            val readOnlyMethod = readOnlyClass.methods.single {
                 it.name == candidate.name && it.parameterTypes == candidate.parameterTypes &&
                     it.returnType == candidate.returnType
             }
-            val insns = method.instructions.toList()
+            val rawInsns = readOnlyMethod.implementation?.instructions ?: continue
+            @Suppress("UNCHECKED_CAST")
+            val insns = rawInsns as? List<Instruction> ?: rawInsns.toList()
             val dismissesPopup = insns.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == POPUP_WINDOW && ref.name == "dismiss"
@@ -1070,7 +1133,7 @@ private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
             val replacements = mutableListOf<Triple<Int, Int, String>>()
             for ((index, insn) in insns.withIndex()) {
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.definingClass != LYRICS_VM || ref.name !in getters) continue
+                if (ref.definingClass != LYRICS_VM || ref.name !in SELECTION_LIVE_DATA_GETTERS) continue
                 val read = insns.getOrNull(index + 2)
                 val getValue = (read as? ReferenceInstruction)?.reference as? MethodReference
                 if (getValue?.definingClass != ref.returnType || getValue.name != "getValue") continue
@@ -1084,11 +1147,23 @@ private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
                 val reg = when (unbox) {
                     is FiveRegisterInstruction -> unbox.registerC
                     is RegisterRangeInstruction -> unbox.startRegister
-                    else -> error("Unexpected Boolean unboxing in $method")
+                    else -> error("Unexpected Boolean unboxing in $readOnlyMethod")
                 }
                 check(reg == value.registerA)
                 replacements.add(Triple(unboxIndex, reg, ref.name))
             }
+            if (replacements.isNotEmpty()) {
+                pendingPerMethod.add(Triple(candidate, dismissesPopup, replacements))
+            }
+        }
+        if (pendingPerMethod.isEmpty()) continue
+        val mutableClass = mutableClassDefBy(classType)
+        for ((candidate, dismissesPopup, replacements) in pendingPerMethod) {
+            val method = mutableClass.methods.single {
+                it.name == candidate.name && it.parameterTypes == candidate.parameterTypes &&
+                    it.returnType == candidate.returnType
+            }
+            val insns = method.instructions
             for ((unboxIndex, reg, getterName) in replacements.distinctBy { it.first }.sortedByDescending { it.first }) {
                 if (dismissesPopup && unboxIndex + 1 < insns.size && insns[unboxIndex + 1].opcode == Opcode.MOVE_RESULT) {
                     val destReg = (insns[unboxIndex + 1] as OneRegisterInstruction).registerA
@@ -1144,8 +1219,10 @@ private fun MutableMethod.replaceVmGetter(getterName: String, helper: MethodRefe
 // A song can offer pronunciation while individual lead or backing lines have no reading.
 // Give the native binders matching text and word timings. They already hide identical
 // primary and secondary lines, including when the user prefers the original.
-internal fun BytecodePatchContext.useOriginalForMissingPronunciation() {
-    val line = mutableClassDefBy("Lcom/apple/android/music/ttml/javanative/model/LyricsLine\$LyricsLineNative;")
+internal fun BytecodePatchContext.useOriginalForMissingPronunciation(
+    preScannedBinders: List<Pair<String, List<MethodReference>>>? = null,
+) {
+    val line = mutableClassDefBy(LYRICS_LINE_NATIVE)
     val replacements = listOf(
         Triple("getHtmlPronunciationLineText", "getHtmlLineText", "getHtmlPronunciationLineText"),
         Triple("getPronunciationWords", "getWords", "getHtmlPronunciationLineText"),
@@ -1181,22 +1258,40 @@ internal fun BytecodePatchContext.useOriginalForMissingPronunciation() {
             """,
         )
     }
-    val base = InlinePronunciation.classDef.superclass
-    val holderType = lyricsViewHolderType()
+    val binderCandidates = preScannedBinders ?: run {
+        val base = InlinePronunciation.classDef.superclass
+        val holderType = lyricsViewHolderType()
+        val found = mutableListOf<Pair<String, List<MethodReference>>>()
+        classDefForEach { clazz ->
+            if (base == null || clazz.superclass != base || !DexIndex.mayContainType(clazz, base)) return@classDefForEach
+            val matching = clazz.methods.filter { method ->
+                method.parameterTypes == listOf(holderType, "I") &&
+                    method.implementation?.instructions?.any {
+                        val op = it.opcode
+                        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                            op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+                        ) return@any false
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements
+                    } == true
+            }
+            if (matching.isNotEmpty()) found.add(clazz.type to matching)
+        }
+        found
+    }
     var patchedBinders = 0
-    classDefForEach { clazz ->
-        if (base == null || clazz.superclass != base || !DexIndex.mayContainType(clazz, base)) return@classDefForEach
-        val candidate = clazz.methods.singleOrNull { method ->
-            method.parameterTypes == listOf(holderType, "I") &&
-                method.implementation?.instructions?.any {
-                    val op = it.opcode
-                    if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
-                        op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
-                    ) return@any false
-                    ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements
-                } == true
-        } ?: return@classDefForEach
-        val bind = mutableClassDefBy(clazz.type).methods.single {
+    for ((classType, candidateRefs) in binderCandidates) {
+        val clazz = classDefBy(classType)
+        val candidate = candidateRefs.singleOrNull { ref ->
+            val method = clazz.methods.single { it == ref }
+            method.implementation?.instructions?.any {
+                val op = it.opcode
+                if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                    op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+                ) return@any false
+                ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements
+            } == true
+        } ?: continue
+        val bind = mutableClassDefBy(classType).methods.single {
             it.name == candidate.name && it.parameterTypes == candidate.parameterTypes &&
                 it.returnType == candidate.returnType
         }
@@ -1266,7 +1361,7 @@ private fun MutableClass.wrapMethod(
     methods.add(wrapper)
 }
 
-private fun MutableMethod.hasStringContaining(substring: String): Boolean =
+private fun Method.hasStringContaining(substring: String): Boolean =
     implementation?.instructions?.any { insn ->
         ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains(substring) == true
     } == true

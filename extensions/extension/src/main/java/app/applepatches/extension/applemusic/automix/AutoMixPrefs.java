@@ -49,11 +49,13 @@ final class AutoMixPrefs {
     private AutoMixPrefs() {}
 
     private static SharedPreferences prefs(Context ctx) {
-        return ctx.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = ctx.getApplicationContext();
+        return (app != null ? app : ctx).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private static SharedPreferences appleDefaultPrefs(Context ctx) {
         Context app = ctx.getApplicationContext();
+        if (app == null) app = ctx;
         return app.getSharedPreferences(app.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }
 

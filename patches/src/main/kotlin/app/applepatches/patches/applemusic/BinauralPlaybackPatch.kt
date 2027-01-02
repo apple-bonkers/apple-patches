@@ -93,7 +93,7 @@ private fun BytecodePatchContext.requestBinauralStreams() {
 }
 
 private fun BytecodePatchContext.selectCachedRendition() {
-    val format = mutableClassDefBy("${PLAYER}HlsFormat;")
+    val format = classDefBy("${PLAYER}HlsFormat;")
     val extensions = mutableClassDefBy(BINAURAL)
     for ((stub, getter) in listOf(
         "cachedAudioGroup" to "getAudioGroupId",

@@ -98,7 +98,7 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
     execute {
         val fragmentClass = mutableClassDefBy(FRAGMENT)
         val midClassType = checkNotNull(fragmentClass.superclass) { "Missing superclass of $FRAGMENT" }
-        val midClass = mutableClassDefBy(midClassType)
+        val midClass = classDefBy(midClassType)
 
         // 1. Discover fields & methods from L.a(RecyclerView, int)V.
         val scrollClass = LyricsScrollStateListener.classDef
@@ -254,15 +254,15 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
         check(visibleRangeCalls.size == 2) { "Expected 2 visible range calls in e2, found ${visibleRangeCalls.size}" }
         val findFirstVisibleMethod = visibleRangeCalls[0]
         val findLastVisibleMethod = visibleRangeCalls[1]
-        val linearLayoutManagerClass = mutableClassDefBy(LAYOUT_MANAGER)
+        val linearLayoutManagerClass = classDefBy(LAYOUT_MANAGER)
         val findViewByPositionMethod = linearLayoutManagerClass.methods.single {
             it.parameterTypes == listOf("I") && it.returnType == VIEW
         }
 
         // 5. Discover adapter (g1 / RecyclerView$f) methods.
-        val adapterBaseClass = mutableClassDefBy(adapterBaseType)
+        val adapterBaseClass = classDefBy(adapterBaseType)
         val recyclerAdapterType = checkNotNull(adapterBaseClass.superclass) { "Missing superclass of $adapterBaseType" }
-        val recyclerAdapterClass = mutableClassDefBy(recyclerAdapterType)
+        val recyclerAdapterClass = classDefBy(recyclerAdapterType)
         val lineToAdapterMethod = adapterBaseClass.methods.single {
             it.parameterTypes == listOf("I", "Z") && it.returnType == "I"
         }
@@ -639,13 +639,14 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
         val midOnViewCreated = midClass.methods.single {
             it.name == "onViewCreated" && it.parameterTypes == listOf(VIEW, "Landroid/os/Bundle;")
         }
-        val setTouchIdx = midOnViewCreated.instructions.indexOfFirst {
+        val midOnViewCreatedInsns = midOnViewCreated.implementation!!.instructions.toList()
+        val setTouchIdx = midOnViewCreatedInsns.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
                 ref.definingClass == VIEW && ref.name == "setOnTouchListener"
             } == true
         }
         check(setTouchIdx > 0) { "Could not locate setOnTouchListener in $midClassType.onViewCreated" }
-        val tapTouchType = midOnViewCreated.instructions.take(setTouchIdx).asReversed()
+        val tapTouchType = midOnViewCreatedInsns.take(setTouchIdx).asReversed()
             .first { it.opcode == Opcode.NEW_INSTANCE }
             .let { ((it as ReferenceInstruction).reference as TypeReference).type }
         val tapTouchClass = mutableClassDefBy(tapTouchType)

@@ -45,6 +45,27 @@ public final class SpeedPitchDsp {
 
     private static final int HIST_LEN = 4;
     private static final float GRAIN_MS = 45.0f;
+    private static final int HANN_LUT_SIZE = 1024;
+    private static final float[] HANN_LUT = buildHannLut();
+
+    private static float[] buildHannLut() {
+        float[] lut = new float[HANN_LUT_SIZE + 1];
+        for (int i = 0; i < HANN_LUT_SIZE; i++) {
+            lut[i] = 0.5f * (1f - (float) Math.cos(2.0 * Math.PI * i / HANN_LUT_SIZE));
+        }
+        lut[HANN_LUT_SIZE] = 0f;
+        return lut;
+    }
+
+    private static float hannWindow(double phase) {
+        double pos = phase * HANN_LUT_SIZE;
+        int i0 = (int) pos;
+        if (i0 < 0) i0 = 0;
+        else if (i0 >= HANN_LUT_SIZE) i0 = HANN_LUT_SIZE - 1;
+        float frac = (float) (pos - i0);
+        float v0 = HANN_LUT[i0];
+        return v0 + (HANN_LUT[i0 + 1] - v0) * frac;
+    }
 
     public static final class Params {
         public final boolean enabled;
@@ -195,6 +216,8 @@ public final class SpeedPitchDsp {
     private int psGrain = 0;
     private int psWrite = 0;
     private double psPhase = 0.0;
+    private float outL = 0f;
+    private float outR = 0f;
 
     private int lastInputFrames = 0;
     private int lastOutputFrames = 0;
@@ -348,117 +371,124 @@ public final class SpeedPitchDsp {
             wetInitialized = true;
         }
 
-        ByteBuffer in = input.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        ByteBuffer out = output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        int inBase = in.position();
-        int outBase = out.position();
+        ByteOrder inOrder = input.order();
+        ByteOrder outOrder = output.order();
+        input.order(ByteOrder.LITTLE_ENDIAN);
+        output.order(ByteOrder.LITTLE_ENDIAN);
+        int inBase = input.position();
+        int outBase = output.position();
 
         int outFrames = 0;
-        if (useResampler) {
-            if (!historyInitialized) {
-                float firstL = readSample(in, inBase, encoding);
-                float firstR = (channelCount == 2) ? readSample(in, inBase + bps, encoding) : firstL;
-                Arrays.fill(histL, firstL);
-                Arrays.fill(histR, firstR);
+        try {
+            if (useResampler) {
+                if (!historyInitialized) {
+                    float firstL = readSample(input, inBase, encoding);
+                    float firstR = (channelCount == 2) ? readSample(input, inBase + bps, encoding) : firstL;
+                    Arrays.fill(histL, firstL);
+                    Arrays.fill(histR, firstR);
+                    readPos = 0.0;
+                    historyInitialized = true;
+                }
+
+                double estOut = Math.max(1.0, (frameCount - 2.0 - readPos) / speed);
+                float wetStep = (float) ((targetWet - smoothWet) / estOut);
+                float wet = smoothWet;
+
+                double limit = frameCount - 2.0;
+                while (readPos < limit && outFrames < maxOutFrames) {
+                    int i = (int) Math.floor(readPos);
+                    float frac = (float) (readPos - i);
+
+                    float l0 = sampleAt(input, inBase, frameSize, bps, 0, frameCount, encoding, histL, i - 1);
+                    float l1 = sampleAt(input, inBase, frameSize, bps, 0, frameCount, encoding, histL, i);
+                    float l2 = sampleAt(input, inBase, frameSize, bps, 0, frameCount, encoding, histL, i + 1);
+                    float l3 = sampleAt(input, inBase, frameSize, bps, 0, frameCount, encoding, histL, i + 2);
+                    float l = cubicHermite(l0, l1, l2, l3, frac);
+
+                    float r;
+                    if (channelCount == 2) {
+                        float r0 = sampleAt(input, inBase, frameSize, bps, 1, frameCount, encoding, histR, i - 1);
+                        float r1 = sampleAt(input, inBase, frameSize, bps, 1, frameCount, encoding, histR, i);
+                        float r2 = sampleAt(input, inBase, frameSize, bps, 1, frameCount, encoding, histR, i + 1);
+                        float r3 = sampleAt(input, inBase, frameSize, bps, 1, frameCount, encoding, histR, i + 2);
+                        r = cubicHermite(r0, r1, r2, r3, frac);
+                    } else {
+                        r = l;
+                    }
+
+                    if (usePitchShift) {
+                        processPitchShift(l, r, residualPitch);
+                        l = outL;
+                        r = outR;
+                    }
+                    if (useReverb) {
+                        wet += wetStep;
+                        processReverb(l, r, wet);
+                        l = outL;
+                        r = outR;
+                    }
+
+                    int outOff = outBase + outFrames * frameSize;
+                    writeSample(output, outOff, l, encoding);
+                    if (channelCount == 2) {
+                        writeSample(output, outOff + bps, r, encoding);
+                    }
+                    outFrames++;
+                    readPos += speed;
+                }
+
+                readPos -= frameCount;
+                // Clamp safety in case of extreme chunk discontinuities.
+                if (readPos < -HIST_LEN) readPos = -2.0;
+                updateHistory(input, inBase, frameSize, bps, frameCount, channelCount, encoding);
+            } else {
+                historyInitialized = false;
                 readPos = 0.0;
-                historyInitialized = true;
+                int frames = Math.min(frameCount, maxOutFrames);
+                float wetStep = (targetWet - smoothWet) / frames;
+                float wet = smoothWet;
+
+                for (int f = 0; f < frames; f++) {
+                    int inOff = inBase + f * frameSize;
+                    int outOff = outBase + f * frameSize;
+                    float l = readSample(input, inOff, encoding);
+                    float r = (channelCount == 2) ? readSample(input, inOff + bps, encoding) : l;
+
+                    if (usePitchShift) {
+                        processPitchShift(l, r, residualPitch);
+                        l = outL;
+                        r = outR;
+                    }
+                    if (useReverb) {
+                        wet += wetStep;
+                        processReverb(l, r, wet);
+                        l = outL;
+                        r = outR;
+                    }
+
+                    writeSample(output, outOff, l, encoding);
+                    if (channelCount == 2) {
+                        writeSample(output, outOff + bps, r, encoding);
+                    }
+                }
+                outFrames = frames;
             }
 
-            double estOut = Math.max(1.0, (frameCount - 2.0 - readPos) / speed);
-            float wetStep = (float) ((targetWet - smoothWet) / estOut);
-            float wet = smoothWet;
-
-            double limit = frameCount - 2.0;
-            while (readPos < limit && outFrames < maxOutFrames) {
-                int i = (int) Math.floor(readPos);
-                float frac = (float) (readPos - i);
-
-                float l0 = sampleAt(in, inBase, frameSize, bps, 0, frameCount, encoding, histL, i - 1);
-                float l1 = sampleAt(in, inBase, frameSize, bps, 0, frameCount, encoding, histL, i);
-                float l2 = sampleAt(in, inBase, frameSize, bps, 0, frameCount, encoding, histL, i + 1);
-                float l3 = sampleAt(in, inBase, frameSize, bps, 0, frameCount, encoding, histL, i + 2);
-                float l = cubicHermite(l0, l1, l2, l3, frac);
-
-                float r;
-                if (channelCount == 2) {
-                    float r0 = sampleAt(in, inBase, frameSize, bps, 1, frameCount, encoding, histR, i - 1);
-                    float r1 = sampleAt(in, inBase, frameSize, bps, 1, frameCount, encoding, histR, i);
-                    float r2 = sampleAt(in, inBase, frameSize, bps, 1, frameCount, encoding, histR, i + 1);
-                    float r3 = sampleAt(in, inBase, frameSize, bps, 1, frameCount, encoding, histR, i + 2);
-                    r = cubicHermite(r0, r1, r2, r3, frac);
-                } else {
-                    r = l;
-                }
-
-                if (usePitchShift) {
-                    float[] shifted = processPitchShift(l, r, residualPitch);
-                    l = shifted[0];
-                    r = shifted[1];
-                }
-                if (useReverb) {
-                    wet += wetStep;
-                    float[] rev = processReverb(l, r, wet);
-                    l = rev[0];
-                    r = rev[1];
-                }
-
-                int outOff = outBase + outFrames * frameSize;
-                writeSample(out, outOff, l, encoding);
-                if (channelCount == 2) {
-                    writeSample(out, outOff + bps, r, encoding);
-                }
-                outFrames++;
-                readPos += speed;
-            }
-
-            readPos -= frameCount;
-            // Clamp safety in case of extreme chunk discontinuities.
-            if (readPos < -HIST_LEN) readPos = -2.0;
-            updateHistory(in, inBase, frameSize, bps, frameCount, channelCount, encoding);
-        } else {
-            historyInitialized = false;
-            readPos = 0.0;
-            int frames = Math.min(frameCount, maxOutFrames);
-            float wetStep = (targetWet - smoothWet) / frames;
-            float wet = smoothWet;
-
-            for (int f = 0; f < frames; f++) {
-                int inOff = inBase + f * frameSize;
-                int outOff = outBase + f * frameSize;
-                float l = readSample(in, inOff, encoding);
-                float r = (channelCount == 2) ? readSample(in, inOff + bps, encoding) : l;
-
-                if (usePitchShift) {
-                    float[] shifted = processPitchShift(l, r, residualPitch);
-                    l = shifted[0];
-                    r = shifted[1];
-                }
-                if (useReverb) {
-                    wet += wetStep;
-                    float[] rev = processReverb(l, r, wet);
-                    l = rev[0];
-                    r = rev[1];
-                }
-
-                writeSample(out, outOff, l, encoding);
-                if (channelCount == 2) {
-                    writeSample(out, outOff + bps, r, encoding);
-                }
-            }
-            outFrames = frames;
+            smoothWet = targetWet;
+            lastInputFrames = frameCount;
+            lastOutputFrames = outFrames;
+            int consumedBytes = frameCount * frameSize;
+            int writtenBytes = outFrames * frameSize;
+            input.position(inBase + consumedBytes);
+            output.position(outBase + writtenBytes);
+            return true;
+        } finally {
+            input.order(inOrder);
+            output.order(outOrder);
         }
-
-        smoothWet = targetWet;
-        lastInputFrames = frameCount;
-        lastOutputFrames = outFrames;
-        int consumedBytes = frameCount * frameSize;
-        int writtenBytes = outFrames * frameSize;
-        input.position(input.position() + consumedBytes);
-        output.position(output.position() + writtenBytes);
-        return true;
     }
 
-    private float[] processPitchShift(float inL, float inR, float pitchRatio) {
+    private void processPitchShift(float inL, float inR, float pitchRatio) {
         int bufLen = psBufL.length;
         psBufL[psWrite] = inL;
         psBufR[psWrite] = inR;
@@ -467,7 +497,7 @@ public final class SpeedPitchDsp {
         double p1 = p0 + 0.5;
         if (p1 >= 1.0) p1 -= 1.0;
 
-        float w0 = 0.5f * (1f - (float) Math.cos(2.0 * Math.PI * p0));
+        float w0 = hannWindow(p0);
         float w1 = 1f - w0;
 
         double d0 = p0 * psGrain;
@@ -486,7 +516,8 @@ public final class SpeedPitchDsp {
         while (psPhase >= 1.0) psPhase -= 1.0;
         while (psPhase < 0.0) psPhase += 1.0;
 
-        return new float[]{w0 * l0 + w1 * l1, w0 * r0 + w1 * r1};
+        outL = w0 * l0 + w1 * l1;
+        outR = w0 * r0 + w1 * r1;
     }
 
     private static float readRingLinear(float[] buf, int writeIdx, double delay, int len) {
@@ -500,7 +531,7 @@ public final class SpeedPitchDsp {
         return buf[i0] + (buf[i1] - buf[i0]) * frac;
     }
 
-    private float[] processReverb(float l, float r, float wet) {
+    private void processReverb(float l, float r, float wet) {
         float mono = 0.5f * (l + r) * 0.25f;
         float revL = 0f;
         float revR = 0f;
@@ -513,7 +544,8 @@ public final class SpeedPitchDsp {
             revR = allpassR[i].process(revR);
         }
         float dryGain = 1.0f - wet * 0.28f;
-        return new float[]{l * dryGain + revL * wet, r * dryGain + revR * wet};
+        outL = l * dryGain + revL * wet;
+        outR = r * dryGain + revR * wet;
     }
 
     private static float sampleAt(ByteBuffer in, int inBase, int frameSize, int bps, int ch,

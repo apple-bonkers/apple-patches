@@ -489,7 +489,7 @@ private fun BytecodePatchContext.filterStreamingTracks() {
     val periodId = period.fields.single { it.name == "id" && it.type == PERIOD_ID }
     val type = create.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .first { it.definingClass == ASSET_INFO && it.name == "getType" && it.parameterTypes.isEmpty() }
-    val assetType = mutableClassDefBy(type.returnType).fields.single { it.name == "DOWNLOADED" }
+    val assetType = classDefBy(type.returnType).fields.single { it.name == "DOWNLOADED" }
     check(create.implementation!!.registerCount >= 4)
     create.addInstructionsWithLabels(0, """
         invoke-virtual/range {p1 .. p1}, $type

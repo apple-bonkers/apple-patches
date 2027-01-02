@@ -930,10 +930,16 @@ val tabletNowPlayingPatch = bytecodePatch(
             it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
         }
         // AppCompat's attachBaseContext is final. Only adjust the MainActivity instance.
-        val attach = generateSequence(activity) { mutableClassDefBy(checkNotNull(it.superclass)) }
-            .mapNotNull { owner -> owner.methods.singleOrNull {
+        val attachOwner = generateSequence(activity as com.android.tools.smali.dexlib2.iface.ClassDef) {
+            classDefBy(checkNotNull(it.superclass))
+        }.first { owner ->
+            owner.methods.any {
                 it.name == "attachBaseContext" && it.parameterTypes == listOf("Landroid/content/Context;")
-            } }.first()
+            }
+        }
+        val attach = mutableClassDefBy(attachOwner.type).methods.single {
+            it.name == "attachBaseContext" && it.parameterTypes == listOf("Landroid/content/Context;")
+        }
         check(checkNotNull(attach.implementation).registerCount in 3..16)
         attach.addInstructionsWithLabels(0, """
             instance-of v0, p0, ${activity.type}
@@ -978,8 +984,8 @@ val tabletNowPlayingPatch = bytecodePatch(
             goto :apply_inset
         """, ExternalLabel("apply_inset", spacing.getInstruction(inset.index + 1)))
 
-        bindLandscapeLyricsPreview(spacing)
-        useOriginalForMissingPronunciation()
+        val pronunciationBinders = bindLandscapeLyricsPreview(spacing)
+        useOriginalForMissingPronunciation(pronunciationBinders)
         bindTabletLyricSize()
         bindTabletLyricReflow()
 
@@ -1064,9 +1070,9 @@ private fun BytecodePatchContext.patchSplitMotionArtwork(
     isSheetStateMethod: MethodReference,
 ) {
     // Locate reduced-motion check (C5143u0.e()) right after PlayerCoverArtViewModel.isThermalThrottled().
-    val songFragment = mutableClassDefBy("Lcom/apple/android/music/player/fragment/PlayerSongViewFragment;")
+    val songFragment = classDefBy("Lcom/apple/android/music/player/fragment/PlayerSongViewFragment;")
     val reducedMotionRef = songFragment.methods.flatMap { method ->
-        val insns = method.instructions.toList()
+        val insns = method.implementation?.instructions?.toList() ?: return@flatMap emptyList()
         insns.indices.mapNotNull { i ->
             val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference
             if (ref?.definingClass == "Lcom/apple/android/music/player/viewmodel/PlayerCoverArtViewModel;" &&
@@ -1206,7 +1212,7 @@ private fun BytecodePatchContext.bindTabletLyricSize() {
     constructor.replaceInstruction(superCall, "invoke-direct {p0, p1, p2}, $nativeText-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V")
 
     val settings = mutableClassDefBy("Lcom/apple/android/music/settings2/fragment/ListPreferenceFragment;")
-    val parent = mutableClassDefBy(checkNotNull(settings.superclass))
+    val parent = classDefBy(checkNotNull(settings.superclass))
     val create = parent.methods.single { it.name == "onCreateView" }
     check(settings.methods.none { it.name == create.name })
     settings.addHelper(

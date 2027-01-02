@@ -10,7 +10,7 @@ import android.util.Log;
 import android.util.LruCache;
 
 import java.util.Collections;
-import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -19,8 +19,71 @@ public final class GlassHaze {
         void glassRefreshHaze();
     }
 
+    private static final class EffectKey {
+        final float width;
+        final float height;
+        final float left;
+        final float top;
+        final float pixels;
+        final boolean dark;
+        final GlassAppearance appearance;
+        private final int hash;
+
+        EffectKey(float width, float height, float left, float top, float pixels, boolean dark,
+                  GlassAppearance appearance) {
+            this.width = width;
+            this.height = height;
+            this.left = left;
+            this.top = top;
+            this.pixels = pixels;
+            this.dark = dark;
+            this.appearance = appearance;
+            int h = Float.floatToIntBits(width);
+            h = 31 * h + Float.floatToIntBits(height);
+            h = 31 * h + Float.floatToIntBits(left);
+            h = 31 * h + Float.floatToIntBits(top);
+            h = 31 * h + Float.floatToIntBits(pixels);
+            h = 31 * h + (dark ? 1231 : 1237);
+            h = 31 * h + (appearance != null ? appearance.hashCode() : 0);
+            this.hash = h;
+        }
+
+        boolean matches(float width, float height, float left, float top, float pixels, boolean dark,
+                        GlassAppearance appearance) {
+            return Float.floatToIntBits(this.width) == Float.floatToIntBits(width)
+                    && Float.floatToIntBits(this.height) == Float.floatToIntBits(height)
+                    && Float.floatToIntBits(this.left) == Float.floatToIntBits(left)
+                    && Float.floatToIntBits(this.top) == Float.floatToIntBits(top)
+                    && Float.floatToIntBits(this.pixels) == Float.floatToIntBits(pixels)
+                    && this.dark == dark
+                    && Objects.equals(this.appearance, appearance);
+        }
+
+        @Override public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof EffectKey other)) return false;
+            return hash == other.hash && matches(other.width, other.height, other.left, other.top,
+                    other.pixels, other.dark, other.appearance);
+        }
+
+        @Override public int hashCode() {
+            return hash;
+        }
+    }
+
+    private static final class CacheEntry {
+        final EffectKey key;
+        final RenderEffect effect;
+
+        CacheEntry(EffectKey key, RenderEffect effect) {
+            this.key = key;
+            this.effect = effect;
+        }
+    }
+
     private static final Set<Node> nodes = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final LruCache<List<?>, RenderEffect> effects = new LruCache<>(16);
+    private static final LruCache<EffectKey, RenderEffect> effects = new LruCache<>(16);
+    private static volatile CacheEntry lastEntry;
 
     private GlassHaze() {}
 
@@ -50,9 +113,16 @@ public final class GlassHaze {
     static RenderEffect effect(float width, float height, float left, float top, float pixels, boolean dark,
                                GlassAppearance appearance) {
         if (Build.VERSION.SDK_INT < 33) return null;
-        List<?> key = List.of(width, height, left, top, pixels, dark, appearance);
+        CacheEntry last = lastEntry;
+        if (last != null && last.key.matches(width, height, left, top, pixels, dark, appearance)) {
+            return last.effect;
+        }
+        EffectKey key = new EffectKey(width, height, left, top, pixels, dark, appearance);
         RenderEffect cached = effects.get(key);
-        if (cached != null) return cached;
+        if (cached != null) {
+            lastEntry = new CacheEntry(key, cached);
+            return cached;
+        }
         try {
             RuntimeShader shader = new RuntimeShader(GlassShaders.HAZE);
             shader.setFloatUniform("extent", width, height);
@@ -70,6 +140,7 @@ public final class GlassHaze {
                 effect = RenderEffect.createChainEffect(effect, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
             }
             effects.put(key, effect);
+            lastEntry = new CacheEntry(key, effect);
             return effect;
         } catch (IllegalArgumentException exception) {
             Log.w(LiquidGlass.TAG, "Using native control background", exception);

@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 private const val SESSION = "Landroid/media/session/MediaSession;"
 private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val PRESENCE = "Lapp/applepatches/extension/applemusic/discord/DiscordPresence;"
+private val DISCORD_APP_ID_REGEX = Regex("[1-9][0-9]{0,19}")
 
 // Media3 has separate platform session factories for the two Android constructor signatures.
 private class PlaybackSessionFactory(constructorParameters: List<String>) : Fingerprint(
@@ -63,7 +64,7 @@ val discordPresencePatch = resourcePatch(
         title = "Discord Application ID",
         description = "Default application for Rich Presence. You can override this ID in Apple Music settings.",
         required = true,
-        validator = { it != null && it.matches(Regex("[1-9][0-9]{0,19}")) && it.toULongOrNull() != null },
+        validator = { it != null && it.matches(DISCORD_APP_ID_REGEX) && it.toULongOrNull() != null },
     )
     execute {
         document("AndroidManifest.xml").use { manifest ->

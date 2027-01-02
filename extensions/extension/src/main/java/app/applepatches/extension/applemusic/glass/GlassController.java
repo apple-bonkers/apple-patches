@@ -38,6 +38,11 @@ final class GlassController implements View.OnAttachStateChangeListener,
     private int backdropY = Integer.MIN_VALUE;
     private ViewTreeObserver observer;
     ViewGroup menu;
+    private View cachedSelectedItem;
+    private View cachedInactiveItem;
+    private TextView cachedActiveLabel;
+    private TextView cachedInactiveLabel;
+    private int cachedMenuChildCount = -1;
     private float selectedCenter = Float.NaN;
     private float selectedWidth;
     private boolean colorsApplied;
@@ -92,6 +97,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
         surfaceMotion.stop();
         shape.snap(0f);
         publishMotion();
+        clearLabelCache();
         if (material.backdrop != null) material.backdrop.release();
     }
 
@@ -124,26 +130,55 @@ final class GlassController implements View.OnAttachStateChangeListener,
         ViewGroup currentMenu = (ViewGroup) navigation.getChildAt(0);
         if (menu != currentMenu) {
             boundItems.clear();
+            clearLabelCache();
             menu = currentMenu;
             menu.setMotionEventSplittingEnabled(false);
             menu.setOnTouchListener(touch);
         }
+        int childCount = menu.getChildCount();
+        if (childCount != cachedMenuChildCount) {
+            clearLabelCache();
+            cachedMenuChildCount = childCount;
+        }
+        View inactiveItem = null;
         TextView inactiveLabel = null;
+        View selected = null;
         boolean hovering = navigation.isHovered() || menu.isHovered();
-        for (int i = 0; i < menu.getChildCount(); i++) {
+        for (int i = 0; i < childCount; i++) {
             View item = menu.getChildAt(i);
             if (item.getVisibility() != View.VISIBLE) continue;
             hovering |= item.isHovered();
             if (boundItems.add(item)) item.setOnTouchListener(touch);
-            if (!item.isSelected() && inactiveLabel == null) inactiveLabel = visibleLabel(item);
+            if (item.isSelected()) {
+                if (selected == null) selected = item;
+            } else if (inactiveLabel == null) {
+                if (item == cachedInactiveItem && isVisibleWithin(cachedInactiveLabel, item)) {
+                    inactiveItem = item;
+                    inactiveLabel = cachedInactiveLabel;
+                } else {
+                    TextView label = visibleLabel(item);
+                    if (label != null) {
+                        inactiveItem = item;
+                        inactiveLabel = label;
+                    }
+                }
+            }
         }
+        cachedInactiveItem = inactiveItem;
+        cachedInactiveLabel = inactiveLabel;
         surfaceMotion.hover(hovering);
-        View selected = selectedItem();
         if (selected != null) {
             boolean dark = inactiveLabel == null ? material.dark
                     : Color.luminance(inactiveLabel.getCurrentTextColor()) > 0.5f;
             int targetActiveColor = activeColor(selected, dark);
-            TextView active = visibleLabel(selected);
+            TextView active;
+            if (selected == cachedSelectedItem && isVisibleWithin(cachedActiveLabel, selected)) {
+                active = cachedActiveLabel;
+            } else {
+                active = visibleLabel(selected);
+                cachedSelectedItem = selected;
+                cachedActiveLabel = active;
+            }
             if (!colorsApplied || material.dark != dark || (tintAvailable
                     && (appliedActiveColor != targetActiveColor
                     || (active != null && active.getCurrentTextColor() != targetActiveColor)))) {
@@ -152,12 +187,35 @@ final class GlassController implements View.OnAttachStateChangeListener,
                 invalidate();
             }
             if (!touch.active()) moveTo(selected, material.selectionWidth > 0f);
+        } else {
+            cachedSelectedItem = null;
+            cachedActiveLabel = null;
         }
         if (navigation.getParent() instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) navigation.getParent();
             lens.setBounds(0, 0, parent.getWidth(), parent.getHeight());
         }
         return true;
+    }
+
+    private void clearLabelCache() {
+        cachedSelectedItem = null;
+        cachedInactiveItem = null;
+        cachedActiveLabel = null;
+        cachedInactiveLabel = null;
+        cachedMenuChildCount = -1;
+    }
+
+    private static boolean isVisibleWithin(TextView label, View container) {
+        if (label == null || !label.isAttachedToWindow()) return false;
+        View current = label;
+        while (current != null) {
+            if (current.getVisibility() != View.VISIBLE) return false;
+            if (current == container) return true;
+            if (!(current.getParent() instanceof View parent)) return false;
+            current = parent;
+        }
+        return false;
     }
 
     static TextView visibleLabel(View view) {

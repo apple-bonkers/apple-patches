@@ -1121,7 +1121,7 @@ public final class UsbDirectAudioEngine {
 
                 attempt++;
                 stopAndDestroyStreamLocked();
-                if (openConnection == null || openDevice.getDeviceId() != device.getDeviceId()) {
+                if (openConnection == null || openDevice == null || openDevice.getDeviceId() != device.getDeviceId()) {
                     if (openDevice != null && !closeConnectionLocked(
                             !Boolean.FALSE.equals(devicePresent(ctx, openDevice.getDeviceId())))) {
                         throw new PreparationFailure(PlaybackFailure.OPEN_FAILED);

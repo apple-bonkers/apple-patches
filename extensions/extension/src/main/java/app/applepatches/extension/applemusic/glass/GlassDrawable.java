@@ -32,9 +32,19 @@ final class GlassDrawable extends Drawable {
     float deformation;
     boolean dark;
     int sheetFill;
+    private static final float[] STROKE_STOPS = {0f, 0.55f, 1f};
+    private static final int[] STROKE_COLORS_DARK = {0x65ffffff, 0x16ffffff, 0x40ffffff};
+    private static final int[] STROKE_COLORS_LIGHT = {0xc0ffffff, 0x20000000, 0x40ffffff};
+
     private int opacity = 255;
     private Rect transitionBounds;
     private float transitionRadius;
+    private LinearGradient strokeShader;
+    private float strokeLeft;
+    private float strokeTop;
+    private float strokeRight;
+    private float strokeBottom;
+    private boolean strokeDark;
 
     GlassDrawable(View navigation, LiquidGlass.Backdrop backdrop) {
         this.backdrop = backdrop;
@@ -88,9 +98,18 @@ final class GlassDrawable extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(density);
         paint.setAlpha(opacity);
-        paint.setShader(new LinearGradient(capsule.left, capsule.top, capsule.right, capsule.bottom,
-                new int[]{dark ? 0x65ffffff : 0xc0ffffff, dark ? 0x16ffffff : 0x20000000, 0x40ffffff},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        if (strokeShader == null || strokeDark != dark
+                || strokeLeft != capsule.left || strokeTop != capsule.top
+                || strokeRight != capsule.right || strokeBottom != capsule.bottom) {
+            strokeLeft = capsule.left;
+            strokeTop = capsule.top;
+            strokeRight = capsule.right;
+            strokeBottom = capsule.bottom;
+            strokeDark = dark;
+            strokeShader = new LinearGradient(strokeLeft, strokeTop, strokeRight, strokeBottom,
+                    dark ? STROKE_COLORS_DARK : STROKE_COLORS_LIGHT, STROKE_STOPS, Shader.TileMode.CLAMP);
+        }
+        paint.setShader(strokeShader);
         canvas.drawRoundRect(selection, radius, radius, paint);
         paint.setShader(null);
     }

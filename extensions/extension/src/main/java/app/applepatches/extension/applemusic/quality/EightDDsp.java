@@ -36,6 +36,41 @@ public final class EightDDsp {
     private static final float MAX_ITD_MS = 0.45f;
     private static final float SOFT_LIMIT_THRESHOLD = 0.88f;
 
+    private static final int SIN_LUT_SIZE = 1024;
+    private static final int SIN_LUT_MASK = SIN_LUT_SIZE - 1;
+    private static final int SIN_LUT_QUARTER = SIN_LUT_SIZE >> 2;
+    private static final double SIN_LUT_SCALE = SIN_LUT_SIZE / TWO_PI;
+    private static final float[] SIN_LUT = buildSinLut();
+
+    private static float[] buildSinLut() {
+        float[] lut = new float[SIN_LUT_SIZE + 1];
+        for (int i = 0; i < SIN_LUT_SIZE; i++) {
+            lut[i] = (float) Math.sin(TWO_PI * i / SIN_LUT_SIZE);
+        }
+        lut[SIN_LUT_SIZE] = 0f;
+        return lut;
+    }
+
+    private static float sinLutRad(double rad) {
+        double pos = rad * SIN_LUT_SCALE;
+        int raw = (int) pos;
+        if (pos < raw) raw--;
+        float frac = (float) (pos - raw);
+        int i0 = raw & SIN_LUT_MASK;
+        float v0 = SIN_LUT[i0];
+        return v0 + (SIN_LUT[i0 + 1] - v0) * frac;
+    }
+
+    private static float cosLutRad(double rad) {
+        double pos = rad * SIN_LUT_SCALE + SIN_LUT_QUARTER;
+        int raw = (int) pos;
+        if (pos < raw) raw--;
+        float frac = (float) (pos - raw);
+        int i0 = raw & SIN_LUT_MASK;
+        float v0 = SIN_LUT[i0];
+        return v0 + (SIN_LUT[i0 + 1] - v0) * frac;
+    }
+
     // Classic Freeverb/Schroeder prime-ratio comb/allpass delay lengths at 44.1 kHz.
     private static final int[] COMB_BASE_SAMPLES = {1116, 1188, 1277, 1356};
     private static final int[] ALLPASS_BASE_SAMPLES = {556, 441};
@@ -154,6 +189,7 @@ public final class EightDDsp {
     }
 
     private int sampleRate;
+    private float smoothCoeff;
     private double phase; // [0, 2*PI)
 
     // One-pole smoothed controls to keep parameter changes click-free.
@@ -235,6 +271,7 @@ public final class EightDDsp {
     private void ensurePrepared(int sampleRateHz) {
         if (this.sampleRate == sampleRateHz && itdDelayL.length > 0) return;
         this.sampleRate = sampleRateHz;
+        this.smoothCoeff = 1.0f - (float) Math.exp(-1.0 / Math.max(1.0, sampleRateHz * 0.015));
 
         this.maxItdSamples = Math.max(1f, sampleRateHz * (MAX_ITD_MS / 1000.0f));
         int minDelay = (int) Math.ceil(maxItdSamples) + 4;
@@ -286,7 +323,7 @@ public final class EightDDsp {
         double phaseInc = TWO_PI / Math.max(1.0, sampleRateHz * (double) params.speedSeconds);
         float targetWidth = params.widthPercent / 100.0f;
         float targetReverb = params.reverbPercent / 100.0f;
-        float smoothCoeff = 1.0f - (float) Math.exp(-1.0 / Math.max(1.0, sampleRateHz * 0.015));
+        float smoothCoeff = this.smoothCoeff;
 
         if (!smoothInitialized) {
             smoothWidth = targetWidth;
@@ -314,11 +351,11 @@ public final class EightDDsp {
             float pan = smoothPan * smoothWidth; // -1 .. +1
             // Equal-power pan angle in [0, PI/2]: 0 = hard L, PI/2 = hard R.
             float angle = (pan * 0.5f + 0.5f) * HALF_PI_F;
-            float gainL = (float) Math.cos(angle);
-            float gainR = (float) Math.sin(angle);
+            float gainL = cosLutRad(angle);
+            float gainR = sinLutRad(angle);
 
             // Depth cue: source moving "behind" listener slightly softens highs.
-            float frontBack = (float) Math.cos(currentPhase); // +1 front, -1 back
+            float frontBack = cosLutRad(currentPhase); // +1 front, -1 back
             float rearFactor = Math.max(0f, -frontBack) * smoothWidth;
 
             // Keep stereo clarity by blending a mono-focused virtual source with residual stereo image.
@@ -410,13 +447,13 @@ public final class EightDDsp {
     private static float computePan(double phase, int direction) {
         switch (direction) {
             case DIRECTION_COUNTER_CLOCKWISE:
-                return (float) -Math.sin(phase);
+                return -sinLutRad(phase);
             case DIRECTION_FIGURE_EIGHT:
                 // Smooth figure-8 sweep: primary azimuth oscillation with gentle double-speed contour.
-                return (float) (0.78 * Math.sin(phase) + 0.22 * Math.sin(2.0 * phase));
+                return 0.78f * sinLutRad(phase) + 0.22f * sinLutRad(2.0 * phase);
             case DIRECTION_CLOCKWISE:
             default:
-                return (float) Math.sin(phase);
+                return sinLutRad(phase);
         }
     }
 
@@ -427,10 +464,11 @@ public final class EightDDsp {
     }
 
     private static float readLinear(float[] buffer, int writePos, int mask, float delaySamples) {
-        float readPos = writePos - delaySamples;
-        int i0 = ((int) Math.floor(readPos)) & mask;
+        float readPos = writePos + (mask + 1) - delaySamples;
+        int idx = (int) readPos;
+        float frac = readPos - idx;
+        int i0 = idx & mask;
         int i1 = (i0 + 1) & mask;
-        float frac = (float) (readPos - Math.floor(readPos));
         return buffer[i0] + (buffer[i1] - buffer[i0]) * frac;
     }
 

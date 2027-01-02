@@ -27,7 +27,8 @@ import java.util.List;
  */
 public final class GlassTopNav implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener, Choreographer.FrameCallback,
-        GlassLensDrawable.Host, View.OnTouchListener {
+        GlassLensDrawable.Host, View.OnTouchListener,
+        AccessibilityManager.TouchExplorationStateChangeListener {
 
     private static WeakReference<GlassTopNav> activeRef = new WeakReference<>(null);
     private static Object savedPillModifier;
@@ -45,7 +46,9 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
     private final GlassSurfaceMotion surfaceMotion;
     private final GlassLensDrawable lens;
     private final View touchTarget;
+    private final AccessibilityManager accessibility;
     private final int slop;
+    private boolean touchExplorationEnabled;
 
     private final GlassSpring position = new GlassSpring(520f, 0.78f, 0.15f);
     private final GlassSpring width = new GlassSpring(520f, 0.85f, 0.15f);
@@ -99,6 +102,9 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         activeColor = pendingActiveColor;
         surfaceMotion = new GlassSurfaceMotion(blur, tabsView, material);
         lens = new GlassLensDrawable(this);
+        accessibility = (AccessibilityManager)
+                blur.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        touchExplorationEnabled = accessibility != null && accessibility.isTouchExplorationEnabled();
         slop = ViewConfiguration.get(blur.getContext()).getScaledTouchSlop();
 
         touchTarget = new View(blur.getContext());
@@ -296,6 +302,10 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         if (observer != null) return;
         observer = blur.getViewTreeObserver();
         observer.addOnPreDrawListener(this);
+        if (accessibility != null) {
+            accessibility.addTouchExplorationStateChangeListener(this);
+            touchExplorationEnabled = accessibility.isTouchExplorationEnabled();
+        }
         if (blur.getParent() instanceof ViewGroup parent) {
             parent.getOverlay().add(lens);
         }
@@ -327,6 +337,9 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
     @Override public void onViewDetachedFromWindow(View v) {
         if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
         observer = null;
+        if (accessibility != null) {
+            accessibility.removeTouchExplorationStateChangeListener(this);
+        }
         touchTarget.setVisibility(View.GONE);
         if (blur.getParent() instanceof ViewGroup parent) {
             parent.getOverlay().remove(lens);
@@ -470,14 +483,18 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         }
     }
 
+    @Override public void onTouchExplorationStateChanged(boolean enabled) {
+        touchExplorationEnabled = enabled;
+        if (blur.isAttachedToWindow()) {
+            updateTouchTarget();
+        }
+    }
+
     private void updateTouchTarget() {
         if (touchTarget.getParent() == null) return;
-        AccessibilityManager accessibility = (AccessibilityManager)
-                blur.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
-        boolean touchExploration = accessibility != null && accessibility.isTouchExplorationEnabled();
         int spanW = Math.round(maxTabRight - minTabLeft);
         int spanH = blur.getHeight();
-        boolean show = !touchExploration && tabCount > 0 && spanW > 0 && spanH > 0
+        boolean show = !touchExplorationEnabled && tabCount > 0 && spanW > 0 && spanH > 0
                 && blur.isShown() && blur.getAlpha() > 0.5f;
         if (!show) {
             if (touchTarget.getVisibility() != View.GONE) touchTarget.setVisibility(View.GONE);
@@ -655,9 +672,7 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
     }
 
     @Override public boolean onTouch(View view, MotionEvent event) {
-        AccessibilityManager accessibility = (AccessibilityManager)
-                view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
-        if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
+        if (touchExplorationEnabled) return false;
         if (tabCount <= 0) return false;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

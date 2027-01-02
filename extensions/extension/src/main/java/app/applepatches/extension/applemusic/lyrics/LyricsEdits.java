@@ -564,10 +564,12 @@ final class LyricsEdits {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        return (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private static SharedPreferences metaPrefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(META_PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        return (app != null ? app : context).getSharedPreferences(META_PREFS_NAME, Context.MODE_PRIVATE);
     }
 }

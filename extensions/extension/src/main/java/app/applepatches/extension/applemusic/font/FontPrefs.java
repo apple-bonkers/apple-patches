@@ -61,64 +61,142 @@ final class FontPrefs {
         }
     }
 
+    private static final class Snapshot {
+        final boolean enabled;
+        final FontSource source;
+        final FontScope scope;
+        final boolean keepSfLatin;
+        final boolean disableSfTracking;
+        final int weightOffset;
+        final long configVersion;
+        final boolean[] slotExists;
+
+        Snapshot(boolean enabled, FontSource source, FontScope scope,
+                 boolean keepSfLatin, boolean disableSfTracking, int weightOffset,
+                 long configVersion, boolean[] slotExists) {
+            this.enabled = enabled;
+            this.source = source;
+            this.scope = scope;
+            this.keepSfLatin = keepSfLatin;
+            this.disableSfTracking = disableSfTracking;
+            this.weightOffset = weightOffset;
+            this.configVersion = configVersion;
+            this.slotExists = slotExists;
+        }
+    }
+
+    private static volatile Snapshot cached;
+
     private FontPrefs() {}
 
+    private static Context appContext(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        return app != null ? app : ctx;
+    }
+
     private static SharedPreferences prefs(Context ctx) {
-        return ctx.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return appContext(ctx).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static Snapshot snapshot(Context ctx) {
+        Snapshot s = cached;
+        if (s != null) return s;
+        synchronized (FontPrefs.class) {
+            s = cached;
+            if (s != null) return s;
+            Context app = appContext(ctx);
+            SharedPreferences p = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            File dir = fontDir(app);
+            FontSlot[] slots = FontSlot.values();
+            boolean[] exists = new boolean[slots.length];
+            for (int i = 0; i < slots.length; i++) {
+                File f = new File(dir, slots[i].fileName);
+                exists[i] = f.isFile() && f.length() >= 12L;
+            }
+            s = new Snapshot(
+                    p.getBoolean(KEY_ENABLED, false),
+                    FontSource.fromName(p.getString(KEY_SOURCE, FontSource.CUSTOM_FILE.name())),
+                    FontScope.fromName(p.getString(KEY_SCOPE, FontScope.ALL.name())),
+                    p.getBoolean(KEY_KEEP_SF_LATIN, false),
+                    p.getBoolean(KEY_DISABLE_SF_TRACKING, true),
+                    clampWeightOffset(p.getInt(KEY_WEIGHT_OFFSET, 0)),
+                    p.getLong(KEY_CONFIG_VERSION, 1L),
+                    exists
+            );
+            cached = s;
+            return s;
+        }
+    }
+
+    private static void applyVersionBumpLocked(SharedPreferences p, SharedPreferences.Editor editor) {
+        editor.putLong(KEY_CONFIG_VERSION, p.getLong(KEY_CONFIG_VERSION, 1L) + 1L).apply();
+        cached = null;
     }
 
     static boolean isEnabled(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_ENABLED, false);
+        return snapshot(ctx).enabled;
     }
 
     static void setEnabled(Context ctx, boolean value) {
-        prefs(ctx).edit().putBoolean(KEY_ENABLED, value).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putBoolean(KEY_ENABLED, value));
+        }
     }
 
     static FontSource getSource(Context ctx) {
-        return FontSource.fromName(prefs(ctx).getString(KEY_SOURCE, FontSource.CUSTOM_FILE.name()));
+        return snapshot(ctx).source;
     }
 
     static void setSource(Context ctx, FontSource source) {
-        prefs(ctx).edit().putString(KEY_SOURCE, source.name()).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putString(KEY_SOURCE, source.name()));
+        }
     }
 
     static FontScope getScope(Context ctx) {
-        return FontScope.fromName(prefs(ctx).getString(KEY_SCOPE, FontScope.ALL.name()));
+        return snapshot(ctx).scope;
     }
 
     static void setScope(Context ctx, FontScope scope) {
-        prefs(ctx).edit().putString(KEY_SCOPE, scope.name()).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putString(KEY_SCOPE, scope.name()));
+        }
     }
 
     static boolean isKeepSfProLatin(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_KEEP_SF_LATIN, false);
+        return snapshot(ctx).keepSfLatin;
     }
 
     static void setKeepSfProLatin(Context ctx, boolean value) {
-        prefs(ctx).edit().putBoolean(KEY_KEEP_SF_LATIN, value).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putBoolean(KEY_KEEP_SF_LATIN, value));
+        }
     }
 
     static boolean isDisableSfTracking(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_DISABLE_SF_TRACKING, true);
+        return snapshot(ctx).disableSfTracking;
     }
 
     static void setDisableSfTracking(Context ctx, boolean value) {
-        prefs(ctx).edit().putBoolean(KEY_DISABLE_SF_TRACKING, value).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putBoolean(KEY_DISABLE_SF_TRACKING, value));
+        }
     }
 
     static int getWeightOffset(Context ctx) {
-        return clampWeightOffset(prefs(ctx).getInt(KEY_WEIGHT_OFFSET, 0));
+        return snapshot(ctx).weightOffset;
     }
 
     static void setWeightOffset(Context ctx, int value) {
-        prefs(ctx).edit().putInt(KEY_WEIGHT_OFFSET, clampWeightOffset(value)).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putInt(KEY_WEIGHT_OFFSET, clampWeightOffset(value)));
+        }
     }
 
     static int clampWeightOffset(int value) {
@@ -126,16 +204,18 @@ final class FontPrefs {
     }
 
     static long getConfigVersion(Context ctx) {
-        return prefs(ctx).getLong(KEY_CONFIG_VERSION, 1L);
+        return snapshot(ctx).configVersion;
     }
 
     static void bumpVersion(Context ctx) {
-        SharedPreferences p = prefs(ctx);
-        p.edit().putLong(KEY_CONFIG_VERSION, p.getLong(KEY_CONFIG_VERSION, 1L) + 1L).apply();
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit());
+        }
     }
 
     static File fontDir(Context ctx) {
-        File dir = new File(ctx.getApplicationContext().getFilesDir(), "applepatches_custom_font");
+        File dir = new File(appContext(ctx).getFilesDir(), "applepatches_custom_font");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }
@@ -145,8 +225,7 @@ final class FontPrefs {
     }
 
     static boolean hasSlotFile(Context ctx, FontSlot slot) {
-        File f = slotFile(ctx, slot);
-        return f.isFile() && f.length() >= 12L;
+        return snapshot(ctx).slotExists[slot.ordinal()];
     }
 
     static String getSlotDisplayName(Context ctx, FontSlot slot) {
@@ -154,14 +233,18 @@ final class FontPrefs {
     }
 
     static void setSlotDisplayName(Context ctx, FontSlot slot, String name) {
-        prefs(ctx).edit().putString("slot_name_" + slot.name(), name == null ? "" : name).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().putString("slot_name_" + slot.name(), name == null ? "" : name));
+        }
     }
 
     static void clearSlot(Context ctx, FontSlot slot) {
-        File f = slotFile(ctx, slot);
-        if (f.exists()) f.delete();
-        prefs(ctx).edit().remove("slot_name_" + slot.name()).apply();
-        bumpVersion(ctx);
+        synchronized (FontPrefs.class) {
+            File f = slotFile(ctx, slot);
+            if (f.exists()) f.delete();
+            SharedPreferences p = prefs(ctx);
+            applyVersionBumpLocked(p, p.edit().remove("slot_name_" + slot.name()));
+        }
     }
 }

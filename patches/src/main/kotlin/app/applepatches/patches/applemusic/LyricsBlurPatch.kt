@@ -13,6 +13,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -48,13 +50,13 @@ val lyricsBlurPatch = bytecodePatch(
         optimizeKaraokeMask()
 
         val karaoke = InlinePronunciation.classDef
-        val timedBase = mutableClassDefBy(checkNotNull(karaoke.superclass))
+        val timedBase = classDefBy(checkNotNull(karaoke.superclass))
         val activeLines = timedBase.blurMethod(emptyList(), "Ljava/util/TreeSet;")
         val lineIndex = timedBase.blurMethod(listOf("I", "Z"), "I")
         val setSong = timedBase.blurMethod(listOf(SONG_INFO_PTR), "V")
         val updateLines = timedBase.blurMethod(listOf("Ljava/util/List;", "I", "[Landroid/util/Pair;"), "V")
-        val adapterBase = mutableClassDefBy(ADAPTER)
-        val holderClass = mutableClassDefBy(holderType)
+        val adapterBase = classDefBy(ADAPTER)
+        val holderClass = classDefBy(holderType)
         val itemView = holderClass.fields.single { it.type == VIEW }
         val holderCallbacks = adapterBase.methods.filter {
             it.parameterTypes == listOf(holderType) && it.returnType == "V"
@@ -62,10 +64,10 @@ val lyricsBlurPatch = bytecodePatch(
         val createHolder = adapterBase.methods.single {
             it.parameterTypes == listOf(GROUP, "I") && it.returnType == holderType && it.implementation != null
         }
-        val holderViewType = createHolder.instructions.filter { it.opcode == Opcode.IPUT }
+        val holderViewType = createHolder.implementation!!.instructions.filter { it.opcode == Opcode.IPUT }
             .map { (it as ReferenceInstruction).reference as FieldReference }
             .single { it.definingClass == holderType && it.type == "I" }
-        val recycler = mutableClassDefBy(RECYCLER)
+        val recycler = classDefBy(RECYCLER)
         val childPosition = recycler.methods.single {
             it.parameterTypes == listOf(VIEW) && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags)
         }
@@ -283,8 +285,8 @@ private fun BytecodePatchContext.optimizeKaraokeMask() {
     draw.replaceInstruction(create - 1, "move-object/from16 v$first, v$maskLocal")
 }
 
-private fun MutableMethod.calls() =
-    implementation?.instructions.orEmpty().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+private fun Method.calls() =
+    (implementation?.instructions ?: emptyList()).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
 
 private fun MutableMethod.fieldsRead(opcode: Opcode, fieldType: String) = instructions.mapNotNull {
     ((it as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { field ->
@@ -292,7 +294,7 @@ private fun MutableMethod.fieldsRead(opcode: Opcode, fieldType: String) = instru
     }
 }.distinct()
 
-private fun MutableClass.blurMethod(parameters: List<String>, returnType: String) =
+private fun ClassDef.blurMethod(parameters: List<String>, returnType: String) =
     methods.single { it.parameterTypes == parameters && it.returnType == returnType }
 
 private fun MutableClass.overrideOf(method: MethodReference) = methods.single {

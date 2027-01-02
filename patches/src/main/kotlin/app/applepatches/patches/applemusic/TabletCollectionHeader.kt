@@ -56,10 +56,10 @@ private fun BytecodePatchContext.bindAlbumState(fragment: MutableClass) {
             code[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT && code[i + 2].opcode == Opcode.IPUT_OBJECT &&
             code[i + 2].field()?.type == code[i].call()?.returnType
     }.let { checkNotNull(code[it].call()) }
-    val factoryMethod = mutableClassDefBy(factory.definingClass).methods.single { it == factory }
+    val factoryMethod = classDefBy(factory.definingClass).methods.single { it == factory }
     check(AccessFlags.PUBLIC.isSet(factoryMethod.accessFlags) && AccessFlags.STATIC.isSet(factoryMethod.accessFlags))
-    val state = mutableClassDefBy(factory.returnType)
-    val base = mutableClassDefBy(checkNotNull(state.superclass))
+    val state = classDefBy(factory.returnType)
+    val base = classDefBy(checkNotNull(state.superclass))
     val get = base.methods.single { it.name == "getValue" && it.parameterTypes.isEmpty() && it.returnType == OBJECT }
     val set = base.methods.single { it.name == "setValue" && it.parameterTypes == listOf(OBJECT) && it.returnType == "V" }
     check(listOf(get, set).all { AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) })

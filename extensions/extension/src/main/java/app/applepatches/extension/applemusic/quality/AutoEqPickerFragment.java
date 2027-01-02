@@ -2,6 +2,7 @@ package app.applepatches.extension.applemusic.quality;
 
 import android.app.Activity;
 import android.app.Fragment;
+import android.app.FragmentManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
@@ -35,12 +36,12 @@ public final class AutoEqPickerFragment extends Fragment {
 
     static void pick(Activity activity, int route, Callback callback) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        FragmentManager fm = activity.getFragmentManager();
         AutoEqPickerFragment frag =
-                (AutoEqPickerFragment) activity.getFragmentManager().findFragmentByTag(TAG);
+                (AutoEqPickerFragment) fm.findFragmentByTag(TAG);
         if (frag == null) {
             frag = new AutoEqPickerFragment();
-            activity.getFragmentManager().beginTransaction().add(frag, TAG).commit();
-            activity.getFragmentManager().executePendingTransactions();
+            if (!attachFragment(fm, frag)) return;
         }
         frag.pendingRoute = route;
         frag.pendingCallback = callback;
@@ -54,6 +55,24 @@ public final class AutoEqPickerFragment extends Fragment {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(activity, str(activity, "import_autoeq_picker_unavailable"), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private static boolean attachFragment(FragmentManager fm, Fragment frag) {
+        try {
+            fm.beginTransaction().add(frag, TAG).commit();
+        } catch (IllegalStateException e) {
+            try {
+                fm.beginTransaction().add(frag, TAG).commitAllowingStateLoss();
+            } catch (IllegalStateException ignored) {
+                return false;
+            }
+        }
+        try {
+            fm.executePendingTransactions();
+        } catch (IllegalStateException ignored) {
+            return frag.isAdded();
+        }
+        return true;
     }
 
     @Override

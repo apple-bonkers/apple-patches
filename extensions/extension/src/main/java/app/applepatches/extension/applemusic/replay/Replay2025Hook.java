@@ -121,7 +121,8 @@ public final class Replay2025Hook {
         private final Context appContext;
 
         ApplepatchesReplayBridge(Context context) {
-            this.appContext = context.getApplicationContext();
+            Context app = context.getApplicationContext();
+            this.appContext = app != null ? app : context;
         }
 
         @JavascriptInterface
@@ -136,7 +137,8 @@ public final class Replay2025Hook {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        return (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private static int readStyleYear(Context context) {

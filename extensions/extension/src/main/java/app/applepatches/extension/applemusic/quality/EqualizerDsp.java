@@ -172,6 +172,7 @@ public final class EqualizerDsp {
     private static final class Biquad {
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double z1 = 0.0, z2 = 0.0;
+        boolean identity = true;
 
         void reset() {
             z1 = 0.0;
@@ -184,10 +185,17 @@ public final class EqualizerDsp {
             this.b2 = other.b2;
             this.a1 = other.a1;
             this.a2 = other.a2;
+            this.identity = other.identity;
+            if (this.identity) {
+                z1 = 0.0;
+                z2 = 0.0;
+            }
         }
 
         void setIdentity() {
             b0 = 1.0; b1 = 0.0; b2 = 0.0; a1 = 0.0; a2 = 0.0;
+            z1 = 0.0; z2 = 0.0;
+            identity = true;
         }
 
         void setPeaking(double sampleRate, double fcHz, double q, double gainDb) {
@@ -195,6 +203,7 @@ public final class EqualizerDsp {
                 setIdentity();
                 return;
             }
+            identity = false;
             double fc = Math.max(15.0, Math.min(sampleRate * 0.45, fcHz));
             double a = Math.pow(10.0, gainDb / 40.0);
             double w0 = 2.0 * Math.PI * fc / sampleRate;
@@ -213,6 +222,7 @@ public final class EqualizerDsp {
                 setIdentity();
                 return;
             }
+            identity = false;
             double fc = Math.max(20.0, Math.min(sampleRate * 0.45, fcHz));
             double a = Math.pow(10.0, gainDb / 40.0);
             double w0 = 2.0 * Math.PI * fc / sampleRate;
@@ -251,9 +261,13 @@ public final class EqualizerDsp {
     private final Biquad highShelfR = new Biquad();
     private final Biquad[] bandsL = new Biquad[BAND_COUNT];
     private final Biquad[] bandsR = new Biquad[BAND_COUNT];
+    private final Biquad[] activeL = new Biquad[BAND_COUNT + 2];
+    private final Biquad[] activeR = new Biquad[BAND_COUNT + 2];
+    private int activeCount = 0;
 
     private int lastSampleRate = -1;
     private Profile lastProfile;
+    private float cachedTargetPreamp = 1.0f;
     private float smoothPreamp = 1.0f;
     private boolean preampInitialized = false;
 
@@ -296,6 +310,7 @@ public final class EqualizerDsp {
         flush();
         lastSampleRate = -1;
         lastProfile = null;
+        cachedTargetPreamp = 1.0f;
         smoothPreamp = 1.0f;
         preampInitialized = false;
     }
@@ -320,7 +335,7 @@ public final class EqualizerDsp {
             lastProfile = profile;
         }
 
-        float targetPreamp = (float) Math.pow(10.0, profile.preampDb / 20.0);
+        float targetPreamp = cachedTargetPreamp;
         if (!preampInitialized) {
             smoothPreamp = targetPreamp;
             preampInitialized = true;
@@ -328,42 +343,45 @@ public final class EqualizerDsp {
         float preampStep = (targetPreamp - smoothPreamp) / frameCount;
         float preamp = smoothPreamp;
 
-        ByteBuffer in = input.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        ByteBuffer out = output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        int inBase = in.position();
-        int outBase = out.position();
+        ByteOrder inOrder = input.order();
+        ByteOrder outOrder = output.order();
+        input.order(ByteOrder.LITTLE_ENDIAN);
+        output.order(ByteOrder.LITTLE_ENDIAN);
+        int inBase = input.position();
+        int outBase = output.position();
+        int count = activeCount;
+        try {
+            for (int f = 0; f < frameCount; f++) {
+                preamp += preampStep;
+                int inOff = inBase + f * frameSize;
+                int outOff = outBase + f * frameSize;
 
-        for (int f = 0; f < frameCount; f++) {
-            preamp += preampStep;
-            int inOff = inBase + f * frameSize;
-            int outOff = outBase + f * frameSize;
+                float l = readSample(input, inOff, encoding) * preamp;
+                float r = (channelCount == 2) ? readSample(input, inOff + bps, encoding) * preamp : l;
 
-            float l = readSample(in, inOff, encoding) * preamp;
-            float r = (channelCount == 2) ? readSample(in, inOff + bps, encoding) * preamp : l;
+                for (int i = 0; i < count; i++) l = activeL[i].process(l);
 
-            l = lowShelfL.process(l);
-            for (int i = 0; i < BAND_COUNT; i++) l = bandsL[i].process(l);
-            l = highShelfL.process(l);
+                if (channelCount == 2) {
+                    for (int i = 0; i < count; i++) r = activeR[i].process(r);
+                } else {
+                    r = l;
+                }
 
-            if (channelCount == 2) {
-                r = lowShelfR.process(r);
-                for (int i = 0; i < BAND_COUNT; i++) r = bandsR[i].process(r);
-                r = highShelfR.process(r);
-            } else {
-                r = l;
+                writeSample(output, outOff, l, encoding);
+                if (channelCount == 2) {
+                    writeSample(output, outOff + bps, r, encoding);
+                }
             }
 
-            writeSample(out, outOff, l, encoding);
-            if (channelCount == 2) {
-                writeSample(out, outOff + bps, r, encoding);
-            }
+            smoothPreamp = targetPreamp;
+            int totalBytes = frameCount * frameSize;
+            input.position(inBase + totalBytes);
+            output.position(outBase + totalBytes);
+            return true;
+        } finally {
+            input.order(inOrder);
+            output.order(outOrder);
         }
-
-        smoothPreamp = targetPreamp;
-        int totalBytes = frameCount * frameSize;
-        input.position(input.position() + totalBytes);
-        output.position(output.position() + totalBytes);
-        return true;
     }
 
     private void updateCoefficients(int sampleRate, Profile p) {
@@ -371,10 +389,28 @@ public final class EqualizerDsp {
         lowShelfR.copyCoeffsFrom(lowShelfL);
         highShelfL.setShelf(sampleRate, TREBLE_SHELF_HZ, p.trebleShelfDb, true);
         highShelfR.copyCoeffsFrom(highShelfL);
+        int count = 0;
+        if (!lowShelfL.identity) {
+            activeL[count] = lowShelfL;
+            activeR[count] = lowShelfR;
+            count++;
+        }
         for (int i = 0; i < BAND_COUNT; i++) {
             bandsL[i].setPeaking(sampleRate, p.freqs[i], p.qs[i], p.gainsDb[i]);
             bandsR[i].copyCoeffsFrom(bandsL[i]);
+            if (!bandsL[i].identity) {
+                activeL[count] = bandsL[i];
+                activeR[count] = bandsR[i];
+                count++;
+            }
         }
+        if (!highShelfL.identity) {
+            activeL[count] = highShelfL;
+            activeR[count] = highShelfR;
+            count++;
+        }
+        activeCount = count;
+        cachedTargetPreamp = (float) Math.pow(10.0, p.preampDb / 20.0);
     }
 
     private static float readSample(ByteBuffer buf, int offset, int encoding) {

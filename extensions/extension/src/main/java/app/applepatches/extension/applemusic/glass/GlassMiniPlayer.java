@@ -164,11 +164,13 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
             }
         }
         if (material != null) {
-            content.getLocationOnScreen(location);
-            if (screenX != location[0] || screenY != location[1]) {
-                screenX = location[0];
-                screenY = location[1];
-                material.invalidateSelf();
+            if (content.isShown() && content.getAlpha() > 0f) {
+                content.getLocationOnScreen(location);
+                if (screenX != location[0] || screenY != location[1]) {
+                    screenX = location[0];
+                    screenY = location[1];
+                    material.invalidateSelf();
+                }
             }
             if (title != null) {
                 boolean dark = Color.luminance(title.getCurrentTextColor()) > 0.5f;

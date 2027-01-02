@@ -111,8 +111,7 @@ val speedPitchPatch = bytecodePatch(
         mutableClassDefBy(SP_PROCESSOR).bindSpeedPitchProcessor()
         registerAudioProcessor(SP_PROCESSOR)
         hookAudioSinkClock()
-        scaleLyricsTimers()
-        scalePlaybackStateSpeed()
+        scaleLyricsTimersAndPlaybackState()
     }
 }
 
@@ -192,24 +191,99 @@ private fun BytecodePatchContext.hookAudioSinkClock() {
     )
 }
 
-private fun BytecodePatchContext.scaleLyricsTimers() {
-    val targetTypes = linkedSetOf(SpeedPitchLyricsTimerTick.classDef.type)
+private fun BytecodePatchContext.scaleLyricsTimersAndPlaybackState() {
+    val timerTypes = linkedSetOf<String>()
+    val timerTickType = SpeedPitchLyricsTimerTick.classDef.type
+    if (classDefBy(timerTickType).methods.any { methodHasTimerCall(it) }) {
+        timerTypes.add(timerTickType)
+    }
+    val playbackStateTypes = mutableListOf<String>()
     classDefForEach { classDef ->
-        if ((classDef.type == SP_LYRICS_FRAGMENT || classDef.type.startsWith(SP_LYRICS_FRAGMENT_PREFIX)) &&
-            DexIndex.mayContainAnyType(classDef, "Landroid/os/Handler;", "Landroid/view/View;") &&
+        val mayHaveTimer = DexIndex.mayContainAnyType(classDef, "Landroid/os/Handler;", "Landroid/view/View;")
+        val mayHavePlaybackState = DexIndex.mayContainType(classDef, SP_PLAYBACK_STATE_BUILDER) &&
+            DexIndex.mayContainString(classDef, "setState")
+        if (!mayHaveTimer && !mayHavePlaybackState) return@classDefForEach
+        val type = classDef.type
+        if (mayHaveTimer &&
+            (type == SP_LYRICS_FRAGMENT || type.startsWith(SP_LYRICS_FRAGMENT_PREFIX)) &&
             classDef.methods.any { methodHasTimerCall(it) }
         ) {
-            targetTypes.add(classDef.type)
+            timerTypes.add(type)
+        }
+        if (mayHavePlaybackState &&
+            !type.startsWith("Lapp/applepatches/") &&
+            classDef.methods.any { methodHasSetStateCall(it) }
+        ) {
+            playbackStateTypes.add(type)
         }
     }
-    for (type in targetTypes) {
+    for (type in timerTypes) {
         val mutableClass = mutableClassDefBy(type)
         for (method in mutableClass.methods) {
-            rewriteTimerCalls(method)
+            if (methodHasTimerCall(method)) rewriteTimerCalls(method)
         }
     }
     // Ensure processEvents itself is covered even if matched via subclass/owner.
-    rewriteTimerCalls(SpeedPitchLyricsProcessEvents.method)
+    val processEvents = SpeedPitchLyricsProcessEvents.method
+    if (methodHasTimerCall(processEvents)) {
+        rewriteTimerCalls(processEvents)
+    }
+    for (type in playbackStateTypes) {
+        val mutableClass = mutableClassDefBy(type)
+        for (method in mutableClass.methods) {
+            if (methodHasSetStateCall(method)) rewritePlaybackStateCalls(method)
+        }
+    }
+}
+
+private fun timerReplacementMethod(ref: MethodReference): String? = when {
+    ref.definingClass == "Landroid/os/Handler;" &&
+        ref.name == "postDelayed" &&
+        ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
+        ref.returnType == "Z" ->
+        "postDelayedScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
+
+    ref.definingClass == "Landroid/os/Handler;" &&
+        ref.name == "postAtTime" &&
+        ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
+        ref.returnType == "Z" ->
+        "postAtTimeScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
+
+    ref.definingClass == "Landroid/os/Handler;" &&
+        ref.name == "sendMessageDelayed" &&
+        ref.parameterTypes == listOf("Landroid/os/Message;", "J") &&
+        ref.returnType == "Z" ->
+        "sendMessageDelayedScaled(Landroid/os/Handler;Landroid/os/Message;J)Z"
+
+    ref.definingClass == "Landroid/os/Handler;" &&
+        ref.name == "sendEmptyMessageDelayed" &&
+        ref.parameterTypes == listOf("I", "J") &&
+        ref.returnType == "Z" ->
+        "sendEmptyMessageDelayedScaled(Landroid/os/Handler;IJ)Z"
+
+    ref.definingClass == "Landroid/view/View;" &&
+        ref.name == "postDelayed" &&
+        ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
+        ref.returnType == "Z" ->
+        "viewPostDelayedScaled(Landroid/view/View;Ljava/lang/Runnable;J)Z"
+
+    else -> null
+}
+
+private fun playbackStateReplacementMethod(ref: MethodReference): String? {
+    if (ref.definingClass != SP_PLAYBACK_STATE_BUILDER ||
+        ref.name != "setState" ||
+        ref.returnType != SP_PLAYBACK_STATE_BUILDER
+    ) return null
+    return when (ref.parameterTypes) {
+        listOf("I", "J", "F") ->
+            "setPlaybackStateScaled(${SP_PLAYBACK_STATE_BUILDER}IJF)$SP_PLAYBACK_STATE_BUILDER"
+
+        listOf("I", "J", "F", "J") ->
+            "setPlaybackStateScaled(${SP_PLAYBACK_STATE_BUILDER}IJFJ)$SP_PLAYBACK_STATE_BUILDER"
+
+        else -> null
+    }
 }
 
 private fun methodHasTimerCall(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
@@ -218,13 +292,18 @@ private fun methodHasTimerCall(method: com.android.tools.smali.dexlib2.iface.Met
         val op = insn.opcode
         if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        val dc = ref.definingClass
-        if (dc == "Landroid/os/Handler;" || dc == "Landroid/view/View;") {
-            val name = ref.name
-            if (name == "postDelayed" || name == "postAtTime" ||
-                name == "sendMessageDelayed" || name == "sendEmptyMessageDelayed"
-            ) return true
-        }
+        if (timerReplacementMethod(ref) != null) return true
+    }
+    return false
+}
+
+private fun methodHasSetStateCall(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
+    val impl = method.implementation ?: return false
+    for (insn in impl.instructions) {
+        val op = insn.opcode
+        if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        if (playbackStateReplacementMethod(ref) != null) return true
     }
     return false
 }
@@ -236,39 +315,7 @@ private fun rewriteTimerCalls(method: MutableMethod) {
         val insn = insns[i]
         if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        val replacementMethod = when {
-            ref.definingClass == "Landroid/os/Handler;" &&
-                ref.name == "postDelayed" &&
-                ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
-                ref.returnType == "Z" ->
-                "postDelayedScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
-
-            ref.definingClass == "Landroid/os/Handler;" &&
-                ref.name == "postAtTime" &&
-                ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
-                ref.returnType == "Z" ->
-                "postAtTimeScaled(Landroid/os/Handler;Ljava/lang/Runnable;J)Z"
-
-            ref.definingClass == "Landroid/os/Handler;" &&
-                ref.name == "sendMessageDelayed" &&
-                ref.parameterTypes == listOf("Landroid/os/Message;", "J") &&
-                ref.returnType == "Z" ->
-                "sendMessageDelayedScaled(Landroid/os/Handler;Landroid/os/Message;J)Z"
-
-            ref.definingClass == "Landroid/os/Handler;" &&
-                ref.name == "sendEmptyMessageDelayed" &&
-                ref.parameterTypes == listOf("I", "J") &&
-                ref.returnType == "Z" ->
-                "sendEmptyMessageDelayedScaled(Landroid/os/Handler;IJ)Z"
-
-            ref.definingClass == "Landroid/view/View;" &&
-                ref.name == "postDelayed" &&
-                ref.parameterTypes == listOf("Ljava/lang/Runnable;", "J") &&
-                ref.returnType == "Z" ->
-                "viewPostDelayedScaled(Landroid/view/View;Ljava/lang/Runnable;J)Z"
-
-            else -> continue
-        }
+        val replacementMethod = timerReplacementMethod(ref) ?: continue
         val replacement = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction) {
             val start = method.formatRegister(insn.startRegister)
             val end = method.formatRegister(insn.startRegister + insn.registerCount - 1)
@@ -285,64 +332,27 @@ private fun rewriteTimerCalls(method: MutableMethod) {
     }
 }
 
-private fun BytecodePatchContext.scalePlaybackStateSpeed() {
-    val targetTypes = mutableListOf<String>()
-    classDefForEach { classDef ->
-        if (classDef.type.startsWith("Lapp/applepatches/")) return@classDefForEach
-        if (!DexIndex.mayContainType(classDef, SP_PLAYBACK_STATE_BUILDER) ||
-            !DexIndex.mayContainString(classDef, "setState")
-        ) return@classDefForEach
-        val hasSetState = classDef.methods.any { method ->
-            method.implementation?.instructions?.any { insn ->
-                (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == SP_PLAYBACK_STATE_BUILDER &&
-                            ref.name == "setState" &&
-                            ref.returnType == SP_PLAYBACK_STATE_BUILDER &&
-                            (ref.parameterTypes == listOf("I", "J", "F") ||
-                                ref.parameterTypes == listOf("I", "J", "F", "J"))
-                    } == true
-            } == true
+private fun rewritePlaybackStateCalls(method: MutableMethod) {
+    val impl = method.implementation ?: return
+    val insns = impl.instructions.toList()
+    for (i in insns.indices) {
+        val insn = insns[i]
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        val targetMethod = playbackStateReplacementMethod(ref) ?: continue
+        val replacement = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction) {
+            val start = method.formatRegister(insn.startRegister)
+            val end = method.formatRegister(insn.startRegister + insn.registerCount - 1)
+            "invoke-static/range {$start .. $end}, $SP_CONTROLLER->$targetMethod"
+        } else if (insn is FiveRegisterInstruction) {
+            val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+                .take(insn.registerCount)
+                .joinToString(", ") { method.formatRegister(it) }
+            "invoke-static {$regs}, $SP_CONTROLLER->$targetMethod"
+        } else {
+            continue
         }
-        if (hasSetState) targetTypes.add(classDef.type)
-    }
-    for (type in targetTypes) {
-        val mutableClass = mutableClassDefBy(type)
-        for (method in mutableClass.methods) {
-            val impl = method.implementation ?: continue
-            val insns = impl.instructions.toList()
-            for (i in insns.indices) {
-                val insn = insns[i]
-                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.definingClass != SP_PLAYBACK_STATE_BUILDER ||
-                    ref.name != "setState" ||
-                    ref.returnType != SP_PLAYBACK_STATE_BUILDER
-                ) continue
-                val targetMethod = when (ref.parameterTypes) {
-                    listOf("I", "J", "F") ->
-                        "setPlaybackStateScaled(${SP_PLAYBACK_STATE_BUILDER}IJF)$SP_PLAYBACK_STATE_BUILDER"
-
-                    listOf("I", "J", "F", "J") ->
-                        "setPlaybackStateScaled(${SP_PLAYBACK_STATE_BUILDER}IJFJ)$SP_PLAYBACK_STATE_BUILDER"
-
-                    else -> continue
-                }
-                val replacement = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction) {
-                    val start = method.formatRegister(insn.startRegister)
-                    val end = method.formatRegister(insn.startRegister + insn.registerCount - 1)
-                    "invoke-static/range {$start .. $end}, $SP_CONTROLLER->$targetMethod"
-                } else if (insn is FiveRegisterInstruction) {
-                    val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-                        .take(insn.registerCount)
-                        .joinToString(", ") { method.formatRegister(it) }
-                    "invoke-static {$regs}, $SP_CONTROLLER->$targetMethod"
-                } else {
-                    continue
-                }
-                method.replaceInstruction(i, replacement)
-            }
-        }
+        method.replaceInstruction(i, replacement)
     }
 }
 

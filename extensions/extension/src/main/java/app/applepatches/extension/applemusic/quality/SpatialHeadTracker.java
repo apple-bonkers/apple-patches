@@ -26,6 +26,8 @@ final class SpatialHeadTracker implements SensorEventListener {
     private final OrientationSink sink;
     private final float[] rotationMatrix = new float[9];
     private final float[] euler = new float[3];
+    private final float[] rotVec3 = new float[3];
+    private final float[] rotVec4 = new float[4];
     private volatile boolean registered;
     private volatile boolean hasReference;
     private float refYaw;
@@ -94,11 +96,20 @@ final class SpatialHeadTracker implements SensorEventListener {
                 float ry = event.values[1];
                 float rz = event.values[2];
                 float angle = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
-                float[] rotVec = new float[]{rx, ry, rz};
+                float[] rotVec;
                 if (angle > 1e-6f) {
                     float half = angle * 0.5f;
                     float sinHalf = (float) Math.sin(half) / angle;
-                    rotVec = new float[]{rx * sinHalf, ry * sinHalf, rz * sinHalf, (float) Math.cos(half)};
+                    rotVec4[0] = rx * sinHalf;
+                    rotVec4[1] = ry * sinHalf;
+                    rotVec4[2] = rz * sinHalf;
+                    rotVec4[3] = (float) Math.cos(half);
+                    rotVec = rotVec4;
+                } else {
+                    rotVec3[0] = rx;
+                    rotVec3[1] = ry;
+                    rotVec3[2] = rz;
+                    rotVec = rotVec3;
                 }
                 SensorManager.getRotationMatrixFromVector(rotationMatrix, rotVec);
                 SensorManager.getOrientation(rotationMatrix, euler);

@@ -175,8 +175,27 @@ public final class SpatialDsp {
     private volatile float headPitch;
     private volatile float headRoll;
 
-    // Scratch arrays for zero-GC buffer processing
-    private float[] frameScratch = new float[0];
+    // Reusable per-channel binaural parameters & cache key
+    private float[] binGainL = new float[0];
+    private float[] binGainR = new float[0];
+    private int[] binDelayL = new int[0];
+    private int[] binDelayR = new int[0];
+    private float[] binAlphaL = new float[0];
+    private float[] binAlphaR = new float[0];
+    private float[] binPinnaBoost = new float[0];
+    private boolean binCoeffsValid;
+    private float lastBinYaw;
+    private float lastBinPitch;
+    private float lastBinRoll;
+    private int lastBinWidthPercent;
+    private int lastBinAmbiancePercent;
+    private boolean lastBinHeadTracking;
+    private int lastBinChannels;
+    private int lastBinSampleRate;
+    private float cachedAmbAlpha;
+    private float cachedAmbGain;
+    private int cachedAmbDelayL;
+    private int cachedAmbDelayR;
 
     public synchronized void configure(int sampleRateHz, int channelCount) {
         this.sampleRate = sampleRateHz;
@@ -206,7 +225,14 @@ public final class SpatialDsp {
         binEnvL = new float[ch];
         binEnvR = new float[ch];
 
-        frameScratch = new float[ch];
+        binGainL = new float[ch];
+        binGainR = new float[ch];
+        binDelayL = new int[ch];
+        binDelayR = new int[ch];
+        binAlphaL = new float[ch];
+        binAlphaR = new float[ch];
+        binPinnaBoost = new float[ch];
+        binCoeffsValid = false;
         reset();
     }
 
@@ -232,6 +258,7 @@ public final class SpatialDsp {
         java.util.Arrays.fill(binPinnaState, 0f);
         java.util.Arrays.fill(binEnvL, 0f);
         java.util.Arrays.fill(binEnvR, 0f);
+        binCoeffsValid = false;
     }
 
     public void setHeadOrientation(float yawRad, float pitchRad, float rollRad) {
@@ -250,7 +277,7 @@ public final class SpatialDsp {
      * Processes {@code input} according to {@code params} and writes interleaved PCM into {@code output}.
      * Returns {@code false} if the format/mode should be passed through unmodified.
      */
-    public synchronized boolean process(
+    public boolean process(
             ByteBuffer input,
             ByteBuffer output,
             int sampleRateHz,
@@ -422,86 +449,114 @@ public final class SpatialDsp {
                 break;
         }
 
-        float width = params.widthPercent / 100.0f;
-        float ambiance = params.ambiancePercent / 100.0f;
         float yaw = params.headTrackingEnabled ? headYaw : 0f;
         float pitch = params.headTrackingEnabled ? headPitch : 0f;
         float roll = params.headTrackingEnabled ? headRoll : 0f;
 
-        float cosY = (float) Math.cos(-yaw);
-        float sinY = (float) Math.sin(-yaw);
-        float cosP = (float) Math.cos(-pitch);
-        float sinP = (float) Math.sin(-pitch);
-        float cosR = (float) Math.cos(-roll);
-        float sinR = (float) Math.sin(-roll);
+        float[] gainL = binGainL;
+        float[] gainR = binGainR;
+        int[] delayL = binDelayL;
+        int[] delayR = binDelayR;
+        float[] alphaL = binAlphaL;
+        float[] alphaR = binAlphaR;
+        float[] pinnaBoost = binPinnaBoost;
 
-        // Precompute per-channel binaural gains, ITD sample delays, and head-shadow cutoffs.
-        float[] gainL = new float[channels];
-        float[] gainR = new float[channels];
-        int[] delayL = new int[channels];
-        int[] delayR = new int[channels];
-        float[] alphaL = new float[channels];
-        float[] alphaR = new float[channels];
-        float[] pinnaBoost = new float[channels];
+        if (!binCoeffsValid
+                || lastBinChannels != channels
+                || lastBinSampleRate != sampleRate
+                || lastBinWidthPercent != params.widthPercent
+                || lastBinAmbiancePercent != params.ambiancePercent
+                || lastBinHeadTracking != params.headTrackingEnabled
+                || lastBinYaw != yaw
+                || lastBinPitch != pitch
+                || lastBinRoll != roll) {
+            float width = params.widthPercent / 100.0f;
+            float ambiance = params.ambiancePercent / 100.0f;
 
-        float headScale = 0.72f + width * 0.48f;
-        float normScale = channels >= 10 ? 0.30f : 0.36f;
+            float cosY = (float) Math.cos(-yaw);
+            float sinY = (float) Math.sin(-yaw);
+            float cosP = (float) Math.cos(-pitch);
+            float sinP = (float) Math.sin(-pitch);
+            float cosR = (float) Math.cos(-roll);
+            float sinR = (float) Math.sin(-roll);
 
-        for (int ch = 0; ch < channels; ch++) {
-            float[] dir = layout[ch];
-            if (dir == null) {
-                // LFE channel: gentle centered mono weight without ITD coloration.
-                gainL[ch] = 0.25f * normScale;
-                gainR[ch] = 0.25f * normScale;
-                alphaL[ch] = 1.0f;
-                alphaR[ch] = 1.0f;
-                continue;
+            float headScale = 0.72f + width * 0.48f;
+            float normScale = channels >= 10 ? 0.30f : 0.36f;
+
+            for (int ch = 0; ch < channels; ch++) {
+                float[] dir = layout[ch];
+                if (dir == null) {
+                    // LFE channel: gentle centered mono weight without ITD coloration.
+                    delayL[ch] = 0;
+                    delayR[ch] = 0;
+                    gainL[ch] = 0.25f * normScale;
+                    gainR[ch] = 0.25f * normScale;
+                    alphaL[ch] = 1.0f;
+                    alphaR[ch] = 1.0f;
+                    pinnaBoost[ch] = 0f;
+                    continue;
+                }
+                // Rotate virtual speaker position inverse to head orientation (+x = left, +y = front).
+                float x0 = dir[0] * cosY + dir[1] * sinY;
+                float y0 = -dir[0] * sinY + dir[1] * cosY;
+                float z0 = dir[2];
+
+                float y1 = y0 * cosP - z0 * sinP;
+                float z1 = y0 * sinP + z0 * cosP;
+                float x2 = x0 * cosR - z1 * sinR;
+                float z2 = x0 * sinR + z1 * cosR;
+
+                // Lateral coordinate x2 in [-1, +1] (+left, -right).
+                float lat = Math.max(-1f, Math.min(1f, x2 * headScale));
+                float azAbs = (float) Math.abs(Math.atan2(lat, Math.max(0.01f, Math.abs(y1))));
+                // Woodworth spherical head ITD formula (in seconds).
+                float itdSec = (HEAD_RADIUS_M / SPEED_OF_SOUND) * (azAbs + (float) Math.sin(azAbs));
+                int itdSamples = Math.min(binDelayMask - 2, Math.max(0, Math.round(itdSec * sampleRate)));
+
+                if (lat >= 0f) {
+                    delayL[ch] = 0;
+                    delayR[ch] = itdSamples;
+                    // Ipsilateral brighter, contralateral shadowed.
+                    gainL[ch] = (0.78f + 0.34f * lat) * normScale;
+                    gainR[ch] = (0.78f - 0.32f * lat) * normScale;
+                    alphaL[ch] = 1.0f;
+                    alphaR[ch] = onePoleAlpha(9500.0f - lat * 7200.0f, sampleRate);
+                } else {
+                    float rLat = -lat;
+                    delayL[ch] = itdSamples;
+                    delayR[ch] = 0;
+                    gainL[ch] = (0.78f - 0.32f * rLat) * normScale;
+                    gainR[ch] = (0.78f + 0.34f * rLat) * normScale;
+                    alphaL[ch] = onePoleAlpha(9500.0f - rLat * 7200.0f, sampleRate);
+                    alphaR[ch] = 1.0f;
+                }
+                // Subtle front/back & height pinna cue (presence air for elevated channels, softer rear).
+                float rearAtten = y1 < 0f ? (1.0f + y1 * 0.14f) : 1.0f;
+                gainL[ch] *= rearAtten;
+                gainR[ch] *= rearAtten;
+                pinnaBoost[ch] = z2 > 0.1f ? (z2 * 0.18f) : 0f;
             }
-            // Rotate virtual speaker position inverse to head orientation (+x = left, +y = front).
-            float x0 = dir[0] * cosY + dir[1] * sinY;
-            float y0 = -dir[0] * sinY + dir[1] * cosY;
-            float z0 = dir[2];
 
-            float y1 = y0 * cosP - z0 * sinP;
-            float z1 = y0 * sinP + z0 * cosP;
-            float x2 = x0 * cosR - z1 * sinR;
-            float z2 = x0 * sinR + z1 * cosR;
+            cachedAmbAlpha = onePoleAlpha(2800.0f, sampleRate);
+            cachedAmbGain = ambiance * 0.10f;
+            cachedAmbDelayL = Math.min(delayMask - 1, Math.max(12, Math.round(sampleRate * 0.019f)));
+            cachedAmbDelayR = Math.min(delayMask - 1, Math.max(16, Math.round(sampleRate * 0.025f)));
 
-            // Lateral coordinate x2 in [-1, +1] (+left, -right).
-            float lat = Math.max(-1f, Math.min(1f, x2 * headScale));
-            float azAbs = (float) Math.abs(Math.atan2(lat, Math.max(0.01f, Math.abs(y1))));
-            // Woodworth spherical head ITD formula (in seconds).
-            float itdSec = (HEAD_RADIUS_M / SPEED_OF_SOUND) * (azAbs + (float) Math.sin(azAbs));
-            int itdSamples = Math.min(binDelayMask - 2, Math.max(0, Math.round(itdSec * sampleRate)));
-
-            if (lat >= 0f) {
-                delayL[ch] = 0;
-                delayR[ch] = itdSamples;
-                // Ipsilateral brighter, contralateral shadowed.
-                gainL[ch] = (0.78f + 0.34f * lat) * normScale;
-                gainR[ch] = (0.78f - 0.32f * lat) * normScale;
-                alphaL[ch] = 1.0f;
-                alphaR[ch] = onePoleAlpha(9500.0f - lat * 7200.0f, sampleRate);
-            } else {
-                float rLat = -lat;
-                delayL[ch] = itdSamples;
-                delayR[ch] = 0;
-                gainL[ch] = (0.78f - 0.32f * rLat) * normScale;
-                gainR[ch] = (0.78f + 0.34f * rLat) * normScale;
-                alphaL[ch] = onePoleAlpha(9500.0f - rLat * 7200.0f, sampleRate);
-                alphaR[ch] = 1.0f;
-            }
-            // Subtle front/back & height pinna cue (presence air for elevated channels, softer rear).
-            float rearAtten = y1 < 0f ? (1.0f + y1 * 0.14f) : 1.0f;
-            gainL[ch] *= rearAtten;
-            gainR[ch] *= rearAtten;
-            pinnaBoost[ch] = z2 > 0.1f ? (z2 * 0.18f) : 0f;
+            lastBinChannels = channels;
+            lastBinSampleRate = sampleRate;
+            lastBinWidthPercent = params.widthPercent;
+            lastBinAmbiancePercent = params.ambiancePercent;
+            lastBinHeadTracking = params.headTrackingEnabled;
+            lastBinYaw = yaw;
+            lastBinPitch = pitch;
+            lastBinRoll = roll;
+            binCoeffsValid = true;
         }
 
-        float ambAlpha = onePoleAlpha(2800.0f, sampleRate);
-        float ambGain = ambiance * 0.10f;
-        int ambDelayL = Math.min(delayMask - 1, Math.max(12, Math.round(sampleRate * 0.019f)));
-        int ambDelayR = Math.min(delayMask - 1, Math.max(16, Math.round(sampleRate * 0.025f)));
+        float ambAlpha = cachedAmbAlpha;
+        float ambGain = cachedAmbGain;
+        int ambDelayL = cachedAmbDelayL;
+        int ambDelayR = cachedAmbDelayR;
 
         for (int f = 0; f < frames; f++) {
             float sumL = 0f;
@@ -510,7 +565,6 @@ public final class SpatialDsp {
 
             for (int ch = 0; ch < channels; ch++) {
                 float s = readSample(in, encoding);
-                frameScratch[ch] = s;
                 float[] line = binDelay[ch];
                 line[binWritePos] = s;
 

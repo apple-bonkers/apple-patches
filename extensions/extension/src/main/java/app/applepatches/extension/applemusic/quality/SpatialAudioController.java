@@ -9,7 +9,9 @@ import android.media.MediaCodecList;
 import android.os.Build;
 import android.util.Log;
 
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.WeakHashMap;
 
 /**
@@ -27,7 +29,11 @@ public final class SpatialAudioController {
     private static final String KEY_REMEMBER_PREFIX = "dev_enabled:";
     private static final String KEY_DEV_PREFIX = "dev:";
 
+    @SuppressWarnings("unchecked")
+    private static final WeakReference<SpatialDsp>[] EMPTY_DSP_REFS = (WeakReference<SpatialDsp>[]) new WeakReference<?>[0];
+
     private static final WeakHashMap<Object, SpatialDsp> PROCESSORS = new WeakHashMap<>();
+    private static volatile WeakReference<SpatialDsp>[] processorRefs = EMPTY_DSP_REFS;
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
     private static volatile SpatialDsp.Params cachedParams = SpatialDsp.Params.defaults();
@@ -40,13 +46,14 @@ public final class SpatialAudioController {
     public static void initialize(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
+        if (app == null) app = context;
         appContext = app;
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         headTracker = new SpatialHeadTracker(app, (yaw, pitch, roll) -> {
-            synchronized (PROCESSORS) {
-                for (SpatialDsp dsp : PROCESSORS.values()) {
-                    dsp.setHeadOrientation(yaw, pitch, roll);
-                }
+            WeakReference<SpatialDsp>[] refs = processorRefs;
+            for (WeakReference<SpatialDsp> ref : refs) {
+                SpatialDsp dsp = ref.get();
+                if (dsp != null) dsp.setHeadOrientation(yaw, pitch, roll);
             }
         });
         AudioPipelineHooks.registerPassthroughPolicy(SpatialAudioController::allowPassthrough);
@@ -197,7 +204,7 @@ public final class SpatialAudioController {
         SpatializerBridge.PlatformState plat = SpatializerBridge.queryPlatformState(ctx);
         DeviceInfo active = probeActiveDevice(ctx);
         boolean binauralPlaying = SpatialRenditions.playingBinaural();
-        boolean bitPerfect = isBitPerfectOrDirectActive(ctx);
+        boolean bitPerfect = EightDAudioController.isBypassedForBitPerfectFresh(ctx);
         return new SpatialDeviceProfiles.StatusSnapshot(
                 plat.immersiveLevel,
                 plat.available,
@@ -216,19 +223,7 @@ public final class SpatialAudioController {
     }
 
     static boolean isBitPerfectOrDirectActive(Context context) {
-        if (!AudioQualityFeatures.usbDacOutput() || context == null) return false;
-        try {
-            if (UsbDirectAudioEngine.isEnabled(context)) {
-                UsbDirectAudioEngine.StatusSnapshot snap = UsbDirectAudioEngine.captureStatus(context);
-                if (snap.streamActive) return true;
-            }
-            android.media.AudioTrack liveTrack = AudioQualityMonitor.getActiveAudioTrack();
-            if (liveTrack == null) return false;
-            android.media.AudioDeviceInfo routed = liveTrack.getRoutedDevice();
-            return AudioQualityBitPerfect.isBitPerfectTrackActive(liveTrack, routed != null ? routed.getId() : -1);
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return EightDAudioController.isBypassedForBitPerfect(context);
     }
 
     // =========================================================================
@@ -237,7 +232,6 @@ public final class SpatialAudioController {
 
     public static int outputChannelCount(int sampleRateHz, int channelCount, int encoding) {
         if (!AudioQualityFeatures.spatialAudio()) return channelCount;
-        reloadActiveParams();
         SpatialDsp.Params params = cachedParams;
         if (!params.usesBuiltInDsp()) return channelCount;
         if (SpatialRenditions.playingBinaural() || isBitPerfectOrDirectActive(appContext)) return channelCount;
@@ -271,29 +265,61 @@ public final class SpatialAudioController {
             int sampleRateHz,
             int channelCount,
             int encoding) {
-        if (!shouldProcess(processor, sampleRateHz, channelCount, encoding)) return false;
+        SpatialDsp.Params params = cachedParams;
+        if (!shouldProcess(processor, sampleRateHz, channelCount, encoding, params)) return false;
         SpatialDsp dsp;
         synchronized (PROCESSORS) {
             dsp = PROCESSORS.get(processor);
             if (dsp == null) {
                 dsp = new SpatialDsp();
                 PROCESSORS.put(processor, dsp);
+                rebuildProcessorRefsLocked();
             }
         }
-        return dsp.process(input, output, sampleRateHz, channelCount, encoding, cachedParams);
+        return dsp.process(input, output, sampleRateHz, channelCount, encoding, params);
+    }
+
+    private static boolean shouldProcess(
+            Object processor, int sampleRateHz, int channelCount, int encoding, SpatialDsp.Params params) {
+        if (!AudioQualityFeatures.spatialAudio()) return false;
+        if (!params.usesBuiltInDsp()) return false;
+        if (SpatialRenditions.playingBinaural() || isBitPerfectOrDirectActive(appContext)) return false;
+        return SpatialDsp.isSupportedEncoding(encoding)
+                && SpatialDsp.isSupportedSampleRate(sampleRateHz)
+                && SpatialDsp.isSupportedChannelCount(params.mode, channelCount);
     }
 
     public static void flush(Object processor) {
+        SpatialDsp dsp;
         synchronized (PROCESSORS) {
-            SpatialDsp dsp = PROCESSORS.get(processor);
-            if (dsp != null) dsp.reset();
+            dsp = PROCESSORS.get(processor);
         }
+        if (dsp != null) dsp.reset();
     }
 
     public static void reset(Object processor) {
         synchronized (PROCESSORS) {
-            PROCESSORS.remove(processor);
+            if (PROCESSORS.remove(processor) != null) {
+                rebuildProcessorRefsLocked();
+            }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void rebuildProcessorRefsLocked() {
+        int size = PROCESSORS.size();
+        if (size == 0) {
+            processorRefs = EMPTY_DSP_REFS;
+            return;
+        }
+        WeakReference<SpatialDsp>[] next = (WeakReference<SpatialDsp>[]) new WeakReference<?>[size];
+        int i = 0;
+        for (SpatialDsp dsp : PROCESSORS.values()) {
+            if (dsp != null) {
+                next[i++] = new WeakReference<>(dsp);
+            }
+        }
+        processorRefs = i == next.length ? next : Arrays.copyOf(next, i);
     }
 
     // =========================================================================

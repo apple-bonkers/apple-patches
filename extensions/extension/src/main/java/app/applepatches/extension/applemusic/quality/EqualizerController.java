@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import android.media.AudioTrack;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,6 +29,7 @@ public final class EqualizerController {
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_SAVED_PROFILES = "saved_profiles";
     private static final int MAX_SAVED_PROFILES = 64;
+    private static final long ROUTE_CACHE_TTL_MS = 100L;
 
     public static final class SavedProfile {
         public final String name;
@@ -42,6 +44,7 @@ public final class EqualizerController {
     private static volatile Context appContext;
     private static volatile boolean enabledCached = false;
     private static volatile int activeRoute = ROUTE_SPEAKER;
+    private static volatile long routeCacheUntilMs;
     private static final AtomicReferenceArray<EqualizerDsp.Profile> ROUTE_PROFILES =
             new AtomicReferenceArray<>(new EqualizerDsp.Profile[] {
                     EqualizerDsp.Profile.flat(),
@@ -62,6 +65,8 @@ public final class EqualizerController {
             ROUTE_PROFILES.set(route, loadProfile(appContext, route));
         }
         activeRoute = detectCurrentRoute();
+        long now = SystemClock.uptimeMillis();
+        routeCacheUntilMs = now > 0L ? now + ROUTE_CACHE_TTL_MS : 0L;
     }
 
     public static boolean isEnabled() {
@@ -336,21 +341,32 @@ public final class EqualizerController {
         return EightDAudioController.isBypassedForBitPerfect(context);
     }
 
+    private static int getCachedOrDetectRoute() {
+        long now = SystemClock.uptimeMillis();
+        if (now > 0L && now < routeCacheUntilMs) {
+            return activeRoute;
+        }
+        int route = detectCurrentRoute();
+        activeRoute = route;
+        if (now > 0L) {
+            routeCacheUntilMs = now + ROUTE_CACHE_TTL_MS;
+        }
+        return route;
+    }
+
     public static boolean shouldProcess(Object processor, int sampleRateHz, int channelCount, int encoding) {
         if (!AudioQualityFeatures.equalizer()) return false;
         if (!enabledCached) return false;
         if (!EqualizerDsp.isSupportedFormat(sampleRateHz, channelCount, encoding)) return false;
         if (isBypassedForBitPerfect(appContext)) return false;
-        int route = detectCurrentRoute();
-        activeRoute = route;
+        int route = getCachedOrDetectRoute();
         return !ROUTE_PROFILES.get(route).isUnity();
     }
 
     public static boolean process(Object processor, ByteBuffer input, ByteBuffer output,
                                   int sampleRateHz, int channelCount, int encoding) {
         if (!AudioQualityFeatures.equalizer() || !enabledCached) return false;
-        int route = detectCurrentRoute();
-        activeRoute = route;
+        int route = getCachedOrDetectRoute();
         EqualizerDsp.Profile profile = ROUTE_PROFILES.get(route);
         if (profile.isUnity()) return false;
         EqualizerDsp dsp;

@@ -25,12 +25,14 @@ public final class SilenceTrimmerDsp {
         public final int thresholdDb;
         public final int minSilenceMs;
         public final boolean edgesOnly;
+        public final float thresholdLinear;
 
         public Params(boolean enabled, int thresholdDb, int minSilenceMs, boolean edgesOnly) {
             this.enabled = enabled;
             this.thresholdDb = Math.max(MIN_THRESHOLD_DB, Math.min(MAX_THRESHOLD_DB, thresholdDb));
             this.minSilenceMs = Math.max(MIN_SILENCE_MS, Math.min(MAX_SILENCE_MS, minSilenceMs));
             this.edgesOnly = edgesOnly;
+            this.thresholdLinear = (float) Math.pow(10.0, this.thresholdDb / 20.0);
         }
 
         public static Params defaults() {
@@ -38,7 +40,7 @@ public final class SilenceTrimmerDsp {
         }
 
         public float thresholdLinear() {
-            return (float) Math.pow(10.0, thresholdDb / 20.0);
+            return thresholdLinear;
         }
 
         public Params withEnabled(boolean v) {
@@ -116,64 +118,70 @@ public final class SilenceTrimmerDsp {
             lastSampleRate = sampleRateHz;
         }
 
-        float threshold = params.thresholdLinear();
+        float threshold = params.thresholdLinear;
         int minSilentFrames = Math.max(1, Math.round((params.minSilenceMs * (float) sampleRateHz) / 1000f));
         int fadeFrames = Math.max(1, Math.round((15f * sampleRateHz) / 1000f));
 
-        ByteBuffer in = input.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        ByteBuffer out = output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        int inBase = in.position();
-        int outBase = out.position();
+        ByteOrder inOrder = input.order();
+        ByteOrder outOrder = output.order();
+        input.order(ByteOrder.LITTLE_ENDIAN);
+        output.order(ByteOrder.LITTLE_ENDIAN);
+        int inBase = input.position();
+        int outBase = output.position();
         int writtenFrames = 0;
+        try {
+            for (int f = 0; f < frameCount; f++) {
+                int inOff = inBase + f * frameSize;
+                float l = readSample(input, inOff, encoding);
+                float r = (channelCount == 2) ? readSample(input, inOff + bps, encoding) : l;
+                float peak = Math.max(Math.abs(l), Math.abs(r));
 
-        for (int f = 0; f < frameCount; f++) {
-            int inOff = inBase + f * frameSize;
-            float l = readSample(in, inOff, encoding);
-            float r = (channelCount == 2) ? readSample(in, inOff + bps, encoding) : l;
-            float peak = Math.max(Math.abs(l), Math.abs(r));
+                boolean isSilent = peak < threshold;
+                if (isSilent) {
+                    consecutiveSilentFrames++;
+                    // In edges-only mode, trim leading silence immediately before first audible frame,
+                    // and leave mid-track silences intact.
+                    if (params.edgesOnly && !sawAudio) {
+                        trimming = true;
+                        continue;
+                    }
+                    if (!params.edgesOnly && consecutiveSilentFrames > minSilentFrames) {
+                        trimming = true;
+                        continue;
+                    }
+                } else {
+                    sawAudio = true;
+                    consecutiveSilentFrames = 0;
+                    if (trimming) {
+                        trimming = false;
+                        fadeInRemaining = fadeFrames;
+                    }
+                }
 
-            boolean isSilent = peak < threshold;
-            if (isSilent) {
-                consecutiveSilentFrames++;
-                // In edges-only mode, trim leading silence immediately before first audible frame,
-                // and leave mid-track silences intact.
-                if (params.edgesOnly && !sawAudio) {
-                    trimming = true;
-                    continue;
+                if (fadeInRemaining > 0) {
+                    float g = 1.0f - ((float) fadeInRemaining / fadeFrames);
+                    l *= g;
+                    r *= g;
+                    fadeInRemaining--;
                 }
-                if (!params.edgesOnly && consecutiveSilentFrames > minSilentFrames) {
-                    trimming = true;
-                    continue;
+
+                int outOff = outBase + writtenFrames * frameSize;
+                writeSample(output, outOff, l, encoding);
+                if (channelCount == 2) {
+                    writeSample(output, outOff + bps, r, encoding);
                 }
-            } else {
-                sawAudio = true;
-                consecutiveSilentFrames = 0;
-                if (trimming) {
-                    trimming = false;
-                    fadeInRemaining = fadeFrames;
-                }
+                writtenFrames++;
             }
 
-            if (fadeInRemaining > 0) {
-                float g = 1.0f - ((float) fadeInRemaining / fadeFrames);
-                l *= g;
-                r *= g;
-                fadeInRemaining--;
-            }
-
-            int outOff = outBase + writtenFrames * frameSize;
-            writeSample(out, outOff, l, encoding);
-            if (channelCount == 2) {
-                writeSample(out, outOff + bps, r, encoding);
-            }
-            writtenFrames++;
+            int consumedBytes = frameCount * frameSize;
+            int writtenBytes = writtenFrames * frameSize;
+            input.position(inBase + consumedBytes);
+            output.position(outBase + writtenBytes);
+            return writtenBytes;
+        } finally {
+            input.order(inOrder);
+            output.order(outOrder);
         }
-
-        int consumedBytes = frameCount * frameSize;
-        int writtenBytes = writtenFrames * frameSize;
-        input.position(input.position() + consumedBytes);
-        output.position(output.position() + writtenBytes);
-        return writtenBytes;
     }
 
     private static float readSample(ByteBuffer buf, int offset, int encoding) {

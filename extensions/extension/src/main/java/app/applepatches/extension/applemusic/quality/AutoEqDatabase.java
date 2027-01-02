@@ -61,8 +61,9 @@ public final class AutoEqDatabase {
         public String parametricEqUrl() {
             String path = relativePath.startsWith("/") ? relativePath.substring(1) : relativePath;
             if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
+            String encodedPath = encodeRelativePath(path);
             String fileName = encodePathSegment(name + " ParametricEQ.txt");
-            return RAW_RESULTS_BASE + path + "/" + fileName;
+            return RAW_RESULTS_BASE + (encodedPath.isEmpty() ? "" : encodedPath + "/") + fileName;
         }
     }
 
@@ -218,6 +219,48 @@ public final class AutoEqDatabase {
                 });
             }
         });
+    }
+
+    private static String encodeRelativePath(String path) {
+        if (path == null || path.isEmpty()) return "";
+        String[] segments = path.split("/");
+        StringBuilder out = new StringBuilder(path.length() + 16);
+        for (String seg : segments) {
+            if (seg.isEmpty()) continue;
+            if (out.length() > 0) out.append('/');
+            out.append(encodePathSegmentPreservingEscapes(seg));
+        }
+        return out.toString();
+    }
+
+    private static String encodePathSegmentPreservingEscapes(String segment) {
+        StringBuilder out = new StringBuilder(segment.length() + 8);
+        int runStart = 0;
+        int len = segment.length();
+        for (int i = 0; i < len; ) {
+            if (segment.charAt(i) == '%' && i + 2 < len
+                    && isHexDigit(segment.charAt(i + 1))
+                    && isHexDigit(segment.charAt(i + 2))) {
+                if (i > runStart) {
+                    out.append(encodePathSegment(segment.substring(runStart, i)));
+                }
+                out.append(segment, i, i + 3);
+                i += 3;
+                runStart = i;
+            } else {
+                i++;
+            }
+        }
+        if (runStart < len) {
+            out.append(encodePathSegment(segment.substring(runStart)));
+        }
+        return out.toString();
+    }
+
+    private static boolean isHexDigit(char c) {
+        return (c >= '0' && c <= '9')
+                || (c >= 'a' && c <= 'f')
+                || (c >= 'A' && c <= 'F');
     }
 
     static String encodePathSegment(String segment) {

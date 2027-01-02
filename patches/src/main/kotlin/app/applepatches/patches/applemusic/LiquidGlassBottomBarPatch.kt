@@ -731,17 +731,28 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
         }
     }
     val optCandidate = owners.flatMap { classDefBy(it).methods }.single { method ->
-        val calls = method.implementation?.instructions?.mapNotNull {
-            val op = it.opcode
-            if (op == Opcode.INVOKE_VIRTUAL || op == Opcode.INVOKE_VIRTUAL_RANGE ||
-                op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE ||
-                op == Opcode.INVOKE_DIRECT || op == Opcode.INVOKE_DIRECT_RANGE ||
-                op == Opcode.INVOKE_INTERFACE || op == Opcode.INVOKE_INTERFACE_RANGE
-            ) {
-                (it as ReferenceInstruction).reference as? MethodReference
-            } else null
-        }.orEmpty()
-        calls.containsAll(listOf(androidViewRef, refs.shadowRef, refs.bgRef, refs.borderRef))
+        val insns = method.implementation?.instructions ?: return@single false
+        var hasAndroidView = false
+        var hasShadow = false
+        var hasBg = false
+        var hasBorder = false
+        for (insn in insns) {
+            val op = insn.opcode
+            if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE &&
+                op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE &&
+                op != Opcode.INVOKE_DIRECT && op != Opcode.INVOKE_DIRECT_RANGE &&
+                op != Opcode.INVOKE_INTERFACE && op != Opcode.INVOKE_INTERFACE_RANGE
+            ) continue
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: continue
+            when (ref) {
+                androidViewRef -> hasAndroidView = true
+                refs.shadowRef -> hasShadow = true
+                refs.bgRef -> hasBg = true
+                refs.borderRef -> hasBorder = true
+            }
+            if (hasAndroidView && hasShadow && hasBg && hasBorder) return@single true
+        }
+        false
     }
     val optMethod = mutableClassDefBy(optCandidate.definingClass).methods.single {
         it.name == optCandidate.name && it.parameterTypes == optCandidate.parameterTypes &&
@@ -879,8 +890,14 @@ private fun BytecodePatchContext.patchHazeControls() {
 }
 
 private fun MutableClass.addHazeRefreshBridge() {
-    val bodies = methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
-        .mapNotNull { it.implementation?.instructions?.toList() }
+    val bodies = methods.asSequence()
+        .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
+        .mapNotNull { method ->
+            val insns = method.implementation?.instructions ?: return@mapNotNull null
+            @Suppress("UNCHECKED_CAST")
+            insns as? List<Instruction> ?: insns.toList()
+        }
+        .toList()
     val (read, draw) = bodies.flatMap { body ->
         body.indices.mapNotNull { index ->
             if (body[index].opcode != Opcode.CONST || (body[index] as NarrowLiteralInstruction).narrowLiteral != 524283 ||

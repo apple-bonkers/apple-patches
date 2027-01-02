@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import android.media.AudioTrack;
+import android.os.SystemClock;
 
 import java.nio.ByteBuffer;
 import java.util.WeakHashMap;
@@ -21,9 +22,12 @@ public final class EightDAudioController {
     private static final String KEY_WIDTH = "width_percent";
     private static final String KEY_REVERB = "reverb_percent";
     private static final String KEY_DIRECTION = "direction";
+    private static final long BYPASS_CACHE_TTL_MS = 100L;
 
     private static volatile Context appContext;
     private static volatile EightDDsp.Params cachedParams = EightDDsp.Params.defaults();
+    private static volatile long bitPerfectCacheUntilMs;
+    private static volatile boolean bitPerfectCacheValue;
     private static final WeakHashMap<Object, EightDDsp> PROCESSORS = new WeakHashMap<>();
     // Shared phase bits so new/flushed processors resume rotation without jumping to center.
     private static final AtomicLong SHARED_PHASE_BITS = new AtomicLong(Double.doubleToLongBits(0.0));
@@ -71,10 +75,40 @@ public final class EightDAudioController {
     static boolean isBypassedForBitPerfect(Context context) {
         if (!AudioQualityFeatures.usbDacOutput() || context == null) return false;
         try {
-            if (UsbDirectAudioEngine.isEnabled(context)) {
-                UsbDirectAudioEngine.StatusSnapshot snap = UsbDirectAudioEngine.captureStatus(context);
-                if (snap.streamActive) return true;
-            }
+            if (UsbDirectAudioEngine.isStreamOrClaimActiveFast()) return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (now > 0L && now < bitPerfectCacheUntilMs) {
+            return bitPerfectCacheValue;
+        }
+        boolean active = queryBitPerfectTrackActive();
+        if (now > 0L) {
+            bitPerfectCacheValue = active;
+            bitPerfectCacheUntilMs = now + BYPASS_CACHE_TTL_MS;
+        }
+        return active;
+    }
+
+    static boolean isBypassedForBitPerfectFresh(Context context) {
+        if (!AudioQualityFeatures.usbDacOutput() || context == null) return false;
+        try {
+            if (UsbDirectAudioEngine.isStreamOrClaimActiveFast()) return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+        boolean active = queryBitPerfectTrackActive();
+        long now = SystemClock.uptimeMillis();
+        if (now > 0L) {
+            bitPerfectCacheValue = active;
+            bitPerfectCacheUntilMs = now + BYPASS_CACHE_TTL_MS;
+        }
+        return active;
+    }
+
+    private static boolean queryBitPerfectTrackActive() {
+        try {
             AudioTrack liveTrack = AudioQualityMonitor.getActiveAudioTrack();
             if (liveTrack == null) return false;
             AudioDeviceInfo routed = liveTrack.getRoutedDevice();
